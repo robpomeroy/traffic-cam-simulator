@@ -88,14 +88,13 @@ export class ThreeSceneCompositor {
     const camCfg = sceneDef.camera3d ?? sceneDef.camera;
     const aspect = width / Math.max(1, height);
 
-    // Match cover-fitted 16:9 backdrop scaling
+    // Match cover-fitted 16:9 backdrop scaling for both horizontal (focalX) and vertical (focalY) axes
     const imgAspect = 16 / 9;
+    let effectiveFocalX = camCfg.focalX;
     let effectiveFocalY = camCfg.focalY;
     if (aspect < imgAspect) {
-      // Backdrop cropped horizontally, vertical scale matches viewport height
-      effectiveFocalY = camCfg.focalY;
+      effectiveFocalX = camCfg.focalX * (imgAspect / aspect);
     } else {
-      // Backdrop wider than 16:9: vertical FOV narrows proportionally
       effectiveFocalY = camCfg.focalY * (aspect / imgAspect);
     }
 
@@ -106,8 +105,10 @@ export class ThreeSceneCompositor {
     this.camera.lookAt(0, camCfg.cameraHeightM, -1);
     this.camera.updateProjectionMatrix();
 
-    // Skew frustum to align 3D vanishing point with backdrop (vpX, vpY)
+    // Apply calibrated horizontal focal factor and skew frustum to align vanishing point (vpX, vpY)
     const proj = this.camera.projectionMatrix;
+    proj.elements[0] = 2 * effectiveFocalX;
+    proj.elements[5] = 2 * effectiveFocalY;
     proj.elements[8] = -(2 * camCfg.vpX - 1);
     proj.elements[9] = -(1 - 2 * camCfg.vpY);
   }

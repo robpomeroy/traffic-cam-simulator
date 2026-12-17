@@ -30,27 +30,66 @@ const DEFAULT_SETTINGS: SimulatorSettings = {
 function loadSettings(): SimulatorSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : {};
+    const parsed = (raw ? JSON.parse(raw) : {}) as Record<string, unknown>;
     const params = new URLSearchParams(window.location.search);
 
-    const sceneParam = params.get('scene') as SceneId | null;
-    const paceParam = params.get('pace') as PaceLevel | null;
-    const qualityParam = params.get('quality') as QualityTier | null;
-    const sideParam = params.get('side') as DrivingSide | null;
+    const isScene = (v: unknown): v is SceneId => typeof v === 'string' && v in SCENES;
+    const isPace = (v: unknown): v is PaceLevel =>
+      v === 'quiet' || v === 'normal' || v === 'busy';
+    const isQuality = (v: unknown): v is QualityTier =>
+      v === 'low' || v === 'medium' || v === 'high' || v === 'ultra';
+    const isSide = (v: unknown): v is DrivingSide => v === 'left' || v === 'right';
+    const isSpeed = (v: unknown): v is 0.5 | 1 | 1.5 => v === 0.5 || v === 1 || v === 1.5;
+    const isPlateScale = (v: unknown): v is 1 | 1.35 => v === 1 || v === 1.35;
+    const isRenderMode = (v: unknown): v is '3d' | '2.5d' => v === '3d' || v === '2.5d';
+
+    const sceneParam = params.get('scene');
+    const paceParam = params.get('pace');
+    const qualityParam = params.get('quality');
+    const sideParam = params.get('side');
+
+    const rawWeights =
+      parsed.plateWeights && typeof parsed.plateWeights === 'object'
+        ? (parsed.plateWeights as Record<string, unknown>)
+        : {};
+    const plateWeights = { ...DEFAULT_UK_PLATE_WEIGHTS };
+    for (const key of Object.keys(DEFAULT_UK_PLATE_WEIGHTS) as Array<keyof typeof DEFAULT_UK_PLATE_WEIGHTS>) {
+      const val = rawWeights[key];
+      if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
+        plateWeights[key] = val;
+      }
+    }
 
     return {
-      ...DEFAULT_SETTINGS,
-      ...parsed,
-      ...(sceneParam && SCENES[sceneParam] ? { sceneId: sceneParam } : {}),
-      ...(paceParam && ['quiet', 'normal', 'busy'].includes(paceParam) ? { pace: paceParam } : {}),
-      ...(qualityParam && ['low', 'medium', 'high', 'ultra'].includes(qualityParam)
-        ? { quality: qualityParam }
-        : {}),
-      ...(sideParam && ['left', 'right'].includes(sideParam) ? { drivingSide: sideParam } : {}),
-      plateWeights: {
-        ...DEFAULT_UK_PLATE_WEIGHTS,
-        ...(parsed.plateWeights ?? {}),
-      },
+      sceneId: isScene(sceneParam)
+        ? sceneParam
+        : isScene(parsed.sceneId)
+          ? parsed.sceneId
+          : DEFAULT_SETTINGS.sceneId,
+      pace: isPace(paceParam)
+        ? paceParam
+        : isPace(parsed.pace)
+          ? parsed.pace
+          : DEFAULT_SETTINGS.pace,
+      quality: isQuality(qualityParam)
+        ? qualityParam
+        : isQuality(parsed.quality)
+          ? parsed.quality
+          : DEFAULT_SETTINGS.quality,
+      drivingSide: isSide(sideParam)
+        ? sideParam
+        : isSide(parsed.drivingSide)
+          ? parsed.drivingSide
+          : DEFAULT_SETTINGS.drivingSide,
+      simSpeed: isSpeed(parsed.simSpeed) ? parsed.simSpeed : DEFAULT_SETTINGS.simSpeed,
+      paused: typeof parsed.paused === 'boolean' ? parsed.paused : DEFAULT_SETTINGS.paused,
+      plateScale: isPlateScale(parsed.plateScale)
+        ? parsed.plateScale
+        : DEFAULT_SETTINGS.plateScale,
+      renderMode: isRenderMode(parsed.renderMode)
+        ? parsed.renderMode
+        : DEFAULT_SETTINGS.renderMode,
+      plateWeights,
     };
   } catch {
     return { ...DEFAULT_SETTINGS, plateWeights: { ...DEFAULT_UK_PLATE_WEIGHTS } };
@@ -98,12 +137,27 @@ export function initTrafficCamApp(): void {
   let selectedVehicleUid: number | null = null;
 
   let activeFleet = UK_VEHICLE_CATALOG;
-  const compositor3d = new ThreeSceneCompositor(canvas3d, backdropImg);
+  let compositor3d: ThreeSceneCompositor | null = null;
+  let webglUnavailable = false;
   const compositor2d = new SceneCompositor(canvas2d);
   const sim = new TrafficSimulation(SCENES[settings.sceneId], activeFleet, settings);
 
-  function getActiveCompositor() {
-    return settings.renderMode === '3d' ? compositor3d : compositor2d;
+  function getActiveCompositor(): ThreeSceneCompositor | SceneCompositor {
+    if (settings.renderMode === '3d' && !webglUnavailable) {
+      if (!compositor3d) {
+        try {
+          compositor3d = new ThreeSceneCompositor(canvas3d, backdropImg);
+        } catch {
+          webglUnavailable = true;
+          settings.renderMode = '2.5d';
+          saveSettings(settings);
+          syncUiFromSettings();
+          return compositor2d;
+        }
+      }
+      return compositor3d;
+    }
+    return compositor2d;
   }
 
   // Preload initial scene & vehicles, then spawn starter cars and lazily load extended fleet
@@ -254,7 +308,6 @@ export function initTrafficCamApp(): void {
   });
 
   btnReset.addEventListener('click', async () => {
-    const sceneChanged = settings.sceneId !== DEFAULT_SETTINGS.sceneId;
     settings = {
       ...DEFAULT_SETTINGS,
       plateWeights: { ...DEFAULT_UK_PLATE_WEIGHTS },
@@ -265,10 +318,8 @@ export function initTrafficCamApp(): void {
     syncUiFromSettings();
 
     const scene = SCENES[settings.sceneId];
-    if (sceneChanged) {
-      await getActiveCompositor().preloadSceneAndFleet(scene, UK_VEHICLE_CATALOG);
-      sim.setScene(scene);
-    }
+    await getActiveCompositor().preloadSceneAndFleet(scene, activeFleet);
+    sim.setScene(scene);
   });
 
   function enterWatchMode(): void {
@@ -315,10 +366,13 @@ export function initTrafficCamApp(): void {
 
   document.querySelectorAll<HTMLButtonElement>('[data-render-mode]').forEach((btn) => {
     btn.addEventListener('click', async () => {
-      settings.renderMode = btn.dataset.renderMode === '2.5d' ? '2.5d' : '3d';
+      const requested = btn.dataset.renderMode === '2.5d' ? '2.5d' : '3d';
+      if (requested === '3d' && webglUnavailable) return;
+      settings.renderMode = requested;
+      const comp = getActiveCompositor();
       saveSettings(settings);
       syncUiFromSettings();
-      await getActiveCompositor().preloadSceneAndFleet(SCENES[settings.sceneId], UK_VEHICLE_CATALOG);
+      await comp.preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet);
     });
   });
 

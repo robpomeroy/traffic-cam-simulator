@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 
-const ARTIFACT_DIR = 'C:/Users/rob/.gemini/antigravity/brain/e48ba6ec-1539-46d3-91bf-df1c35448ff9';
+const ARTIFACT_DIR = process.env.ASSET_INPUT_DIR
+  ? path.resolve(process.env.ASSET_INPUT_DIR)
+  : path.resolve('raw-assets');
 const ROSTER_PATH = path.resolve('scripts/fleet-roster.json');
 const VEHICLES_OUT = path.resolve('public/assets/vehicles');
 const FLEET_JSON_PATH = path.join(VEHICLES_OUT, 'fleet.json');
@@ -12,6 +14,7 @@ fs.mkdirSync(VEHICLES_OUT, { recursive: true });
 const DEFAULT_COLORS = ['#cbd5e1', '#1e293b', '#2563eb', '#dc2626', '#f8fafc', '#475569'];
 
 function findLatestArtifact(prefix) {
+  if (!fs.existsSync(ARTIFACT_DIR)) return null;
   const files = fs
     .readdirSync(ARTIFACT_DIR)
     .filter((f) => f.startsWith(prefix) && (f.endsWith('.jpg') || f.endsWith('.png')))

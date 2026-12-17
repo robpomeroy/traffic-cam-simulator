@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 
-const ARTIFACT_DIR = 'C:/Users/rob/.gemini/antigravity/brain/e48ba6ec-1539-46d3-91bf-df1c35448ff9';
+const ARTIFACT_DIR = process.env.ASSET_INPUT_DIR
+  ? path.resolve(process.env.ASSET_INPUT_DIR)
+  : path.resolve('raw-assets');
 const SCENES_OUT = path.resolve('public/assets/scenes');
 const VEHICLES_OUT = path.resolve('public/assets/vehicles');
 
@@ -10,6 +12,7 @@ fs.mkdirSync(SCENES_OUT, { recursive: true });
 fs.mkdirSync(VEHICLES_OUT, { recursive: true });
 
 function findLatestArtifact(prefix) {
+  if (!fs.existsSync(ARTIFACT_DIR)) return null;
   const files = fs
     .readdirSync(ARTIFACT_DIR)
     .filter((f) => f.startsWith(prefix) && (f.endsWith('.jpg') || f.endsWith('.png')))
