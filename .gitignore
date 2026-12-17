@@ -2,6 +2,4 @@ findings/
 node_modules/
 dist/
 .astro/
-.antigravity/
-.vscode/
 tools/sprite-baker/out/
