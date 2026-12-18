@@ -110,6 +110,14 @@ function saveSettings(settings: SimulatorSettings): void {
   }
 }
 
+const QUALITY_TIERS: QualityTier[] = ['low', 'medium', 'high', 'ultra'];
+const QUALITY_NAMES: Record<QualityTier, string> = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+  ultra: 'Ultra',
+};
+
 export function initTrafficCamApp(): void {
   const shell = document.getElementById('app-shell')!;
   const backdropImg = document.getElementById('scene-backdrop') as HTMLImageElement;
@@ -191,14 +199,6 @@ export function initTrafficCamApp(): void {
       if (pressedOutside && outside(e, settingsDialog)) settingsDialog.close();
     });
   }
-
-  const QUALITY_TIERS: QualityTier[] = ['low', 'medium', 'high', 'ultra'];
-  const QUALITY_NAMES: Record<QualityTier, string> = {
-    low: 'Low',
-    medium: 'Medium',
-    high: 'High',
-    ultra: 'Ultra',
-  };
 
   function syncUiFromSettings(): void {
     const is3d = settings.renderMode === '3d';

@@ -44,7 +44,7 @@ export class SceneCompositor {
       if (v.rear.paintMaskSrc) urls.add(v.rear.paintMaskSrc);
       if (v.rear.brakeOverlaySrc) urls.add(v.rear.brakeOverlaySrc);
     }
-    await Promise.all([...urls].map((u) => this.loadImage(u)));
+    await Promise.allSettled([...urls].map((u) => this.loadImage(u)));
   }
 
   private loadImage(src: string): Promise<HTMLImageElement> {
