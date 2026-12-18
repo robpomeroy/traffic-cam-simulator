@@ -1,0 +1,5 @@
+findings/
+node_modules/
+dist/
+.astro/
+tools/sprite-baker/out/

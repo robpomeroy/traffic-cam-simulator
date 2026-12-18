@@ -1,0 +1,253 @@
+import * as THREE from 'three';
+import { versionedAssetUrl } from '../assets';
+import type {
+  ActiveVehicle,
+  QualityTier,
+  SceneDefinition,
+  VehicleDefinition,
+} from '../types';
+import { buildVehicleMesh, type BuiltVehicleMesh } from './threeVehicles';
+
+export const QUALITY_CONFIG: Record<
+  QualityTier,
+  { maxDpr: number; targetFps: number; antialias: boolean }
+> = {
+  low: { maxDpr: 1, targetFps: 30, antialias: false },
+  medium: { maxDpr: 1.25, targetFps: 45, antialias: true },
+  high: { maxDpr: 1.75, targetFps: 60, antialias: true },
+  ultra: { maxDpr: 2.5, targetFps: 60, antialias: true },
+};
+
+interface VehicleRenderEntry {
+  built: BuiltVehicleMesh;
+  frontTex: THREE.CanvasTexture;
+  rearTex: THREE.CanvasTexture;
+  lastDepth: number;
+}
+
+export class ThreeSceneCompositor {
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera: THREE.PerspectiveCamera;
+  private entries = new Map<number, VehicleRenderEntry>();
+  private backdropImg: HTMLImageElement;
+  private selectionRing: THREE.Mesh;
+
+  constructor(
+    private canvas: HTMLCanvasElement,
+    backdropEl: HTMLImageElement
+  ) {
+    this.backdropImg = backdropEl;
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: true,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    // Neutral daylight rig matching UK overcast sky
+    const hemi = new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.45);
+    this.scene.add(hemi);
+
+    const sun = new THREE.DirectionalLight(0xffffff, 1.25);
+    sun.position.set(8, 18, 12);
+    this.scene.add(sun);
+
+    this.camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.5, 220);
+
+    // Subtle selection highlight ring on the ground
+    const ringGeo = new THREE.RingGeometry(1.4, 1.65, 32);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xfacc15,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.9,
+    });
+    this.selectionRing = new THREE.Mesh(ringGeo, ringMat);
+    this.selectionRing.visible = false;
+    this.scene.add(this.selectionRing);
+  }
+
+  public async preloadSceneAndFleet(
+    sceneDef: SceneDefinition,
+    _fleet: VehicleDefinition[]
+  ): Promise<void> {
+    const versionedSrc = versionedAssetUrl(sceneDef.backdropSrc);
+    if (this.backdropImg.getAttribute('src') !== versionedSrc) {
+      await new Promise<void>((resolve) => {
+        this.backdropImg.onload = () => resolve();
+        this.backdropImg.onerror = () => resolve();
+        this.backdropImg.src = versionedSrc;
+      });
+    }
+  }
+
+  private syncCamera(sceneDef: SceneDefinition, width: number, height: number): void {
+    const camCfg = sceneDef.camera3d ?? sceneDef.camera;
+    const aspect = width / Math.max(1, height);
+
+    // Match cover-fitted 16:9 backdrop scaling for both horizontal (focalX) and vertical (focalY) axes
+    const imgAspect = 16 / 9;
+    let effectiveFocalX = camCfg.focalX;
+    let effectiveFocalY = camCfg.focalY;
+    if (aspect < imgAspect) {
+      effectiveFocalX = camCfg.focalX * (imgAspect / aspect);
+    } else {
+      effectiveFocalY = camCfg.focalY * (aspect / imgAspect);
+    }
+
+    const fovRad = 2 * Math.atan(0.5 / effectiveFocalY);
+    this.camera.fov = THREE.MathUtils.radToDeg(fovRad);
+    this.camera.aspect = aspect;
+    this.camera.far = Math.max(300, camCfg.farZ + 40);
+    this.camera.position.set(0, camCfg.cameraHeightM, 0);
+
+    // Aim the camera downward toward the road plane so the horizon aligns naturally with vpY
+    const tanPitch = (1 - 2 * camCfg.vpY) / (2 * effectiveFocalY);
+    this.camera.lookAt(0, camCfg.cameraHeightM - tanPitch, -1);
+    this.camera.updateProjectionMatrix();
+
+    // Apply calibrated horizontal focal factor and horizontal vanishing-point offset
+    const proj = this.camera.projectionMatrix;
+    proj.elements[0] = 2 * effectiveFocalX;
+    proj.elements[5] = 2 * effectiveFocalY;
+    proj.elements[8] = -(2 * camCfg.vpX - 1);
+  }
+
+  private getOrCreateEntry(v: ActiveVehicle): VehicleRenderEntry {
+    const existing = this.entries.get(v.uid);
+    if (existing) return existing;
+
+    const built = buildVehicleMesh(v.def, v.colorHex);
+    const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+
+    const frontTex = new THREE.CanvasTexture(v.frontPlateCanvas);
+    frontTex.colorSpace = THREE.SRGBColorSpace;
+    frontTex.anisotropy = maxAniso;
+    (built.frontPlateMesh.material as THREE.MeshBasicMaterial).map = frontTex;
+    (built.frontPlateMesh.material as THREE.MeshBasicMaterial).needsUpdate = true;
+
+    const rearTex = new THREE.CanvasTexture(v.rearPlateCanvas);
+    rearTex.colorSpace = THREE.SRGBColorSpace;
+    rearTex.anisotropy = maxAniso;
+    (built.rearPlateMesh.material as THREE.MeshBasicMaterial).map = rearTex;
+    (built.rearPlateMesh.material as THREE.MeshBasicMaterial).needsUpdate = true;
+
+    this.scene.add(built.group);
+
+    const entry: VehicleRenderEntry = {
+      built,
+      frontTex,
+      rearTex,
+      lastDepth: v.depthZM,
+    };
+    this.entries.set(v.uid, entry);
+    return entry;
+  }
+
+  private disposeEntry(entry: VehicleRenderEntry): void {
+    this.scene.remove(entry.built.group);
+    entry.frontTex.dispose();
+    entry.rearTex.dispose();
+    entry.built.group.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.geometry.dispose();
+        if (Array.isArray(obj.material)) {
+          obj.material.forEach((m) => m.dispose());
+        } else {
+          obj.material.dispose();
+        }
+      }
+    });
+  }
+
+  public render(
+    sceneDef: SceneDefinition,
+    vehicles: ActiveVehicle[],
+    quality: QualityTier,
+    selectedVehicleUid: number | null,
+    drivingSideFlipped: boolean,
+    plateScale = 1.35
+  ): void {
+    const q = QUALITY_CONFIG[quality];
+    const rect = this.canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, q.maxDpr);
+
+    if (
+      this.canvas.width !== Math.round(rect.width * dpr) ||
+      this.canvas.height !== Math.round(rect.height * dpr)
+    ) {
+      this.renderer.setPixelRatio(dpr);
+      this.renderer.setSize(rect.width, rect.height, false);
+    }
+
+    this.backdropImg.style.transform = drivingSideFlipped ? 'scaleX(-1)' : '';
+    this.syncCamera(sceneDef, rect.width, rect.height);
+
+    // Prune exited vehicles
+    const activeIds = new Set(vehicles.map((v) => v.uid));
+    for (const [uid, entry] of this.entries.entries()) {
+      if (!activeIds.has(uid)) {
+        this.disposeEntry(entry);
+        this.entries.delete(uid);
+      }
+    }
+
+    this.selectionRing.visible = false;
+
+    const projVec = new THREE.Vector3();
+
+    for (const v of vehicles) {
+      const entry = this.getOrCreateEntry(v);
+      const { built } = entry;
+
+      built.group.visible = v.opacity > 0.02;
+      built.group.position.set(v.lateralXM, 0, -v.depthZM);
+      // Approaching vehicles face +Z (toward camera); departing face -Z (away from camera)
+      built.group.rotation.y = v.direction === 'approaching' ? 0 : Math.PI;
+
+      // Apply plate readability scale
+      built.frontPlateMesh.scale.set(plateScale, plateScale, 1);
+      built.rearPlateMesh.scale.set(plateScale, plateScale, 1);
+
+      // Smoothly illuminate 3D taillights when braking
+      built.brakeMat.emissiveIntensity = 0.25 + v.brakeIntensity * 2.2;
+
+      // Spin wheels proportionally to distance travelled
+      const deltaZ = Math.abs(v.depthZM - entry.lastDepth);
+      entry.lastDepth = v.depthZM;
+      for (const w of built.wheels) {
+        w.rotation.x += deltaZ * 2.5;
+      }
+
+      // Selection ring
+      if (v.uid === selectedVehicleUid) {
+        this.selectionRing.visible = true;
+        this.selectionRing.position.set(v.lateralXM, 0.03, -v.depthZM);
+      }
+
+      // Compute 2D screen bounding box for Tap-to-Inspect hit testing
+      const halfW = v.def.widthMetres * 0.55;
+      const centerH = built.heightM * 0.5;
+      projVec.set(v.lateralXM, centerH, -v.depthZM).project(this.camera);
+      const sx = ((projVec.x + 1) * 0.5) * rect.width;
+      const sy = ((1 - projVec.y) * 0.5) * rect.height;
+
+      projVec.set(v.lateralXM + halfW, centerH, -v.depthZM).project(this.camera);
+      const edgeX = ((projVec.x + 1) * 0.5) * rect.width;
+      const boxW = Math.max(24, Math.abs(edgeX - sx) * 2);
+      const boxH = boxW * 0.85;
+
+      v.screenRect = {
+        x: sx - boxW / 2,
+        y: sy - boxH / 2,
+        w: boxW,
+        h: boxH,
+      };
+    }
+
+    this.renderer.render(this.scene, this.camera);
+  }
+}

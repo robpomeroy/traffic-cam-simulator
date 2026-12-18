@@ -1,0 +1,27 @@
+{
+  "name": "traffic-cam-simulator",
+  "version": "0.1.0",
+  "description": "Open-source static Astro traffic camera simulator with realistic date-validated UK, Irish, and international number plates.",
+  "license": "GPL-3.0",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "bake": "node tools/sprite-baker/bake.mjs"
+  },
+  "dependencies": {
+    "@types/three": "^0.187.0",
+    "astro": "^5.7.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "sharp": "^0.34.5",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
+  }
+}

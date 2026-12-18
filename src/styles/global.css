@@ -1,0 +1,370 @@
+:root {
+  --bg: #0b1120;
+  --surface: rgba(15, 23, 42, 0.88);
+  --surface-solid: #0f172a;
+  --surface-hover: rgba(30, 41, 59, 0.96);
+  --border: rgba(148, 163, 184, 0.25);
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent: #facc15;
+  --accent-text: #0f172a;
+  --target-size: 52px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  overflow: hidden;
+}
+
+.app-shell {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  background: #000;
+}
+
+.scene-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cam-canvas {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cam-canvas[hidden],
+.scene-backdrop[hidden] {
+  display: none;
+}
+
+/* Subtle top-left live camera badge (discreet, non-distracting) */
+.cam-badge {
+  position: fixed;
+  top: max(0.75rem, env(safe-area-inset-top, 0px));
+  left: max(0.75rem, env(safe-area-inset-left, 0px));
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.cam-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+}
+
+.app-shell.watch-mode .cam-badge,
+.app-shell.watch-mode .quick-bar {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Discreet Watch Mode exit button (only visible in watch mode; bottom-right avoids browser fullscreen top bar) */
+.exit-watch-btn {
+  position: fixed;
+  bottom: max(0.85rem, env(safe-area-inset-bottom, 0px));
+  right: max(0.85rem, env(safe-area-inset-right, 0px));
+  z-index: 30;
+  min-block-size: 48px;
+  min-inline-size: 48px;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.55);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, background 0.15s ease;
+}
+
+.app-shell.watch-mode .exit-watch-btn {
+  opacity: 0.85;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.app-shell.watch-mode .exit-watch-btn:hover,
+.app-shell.watch-mode .exit-watch-btn:focus-visible {
+  opacity: 1;
+  background: var(--surface-solid);
+}
+
+/* Bottom Accessible Quick Bar */
+.quick-bar {
+  position: fixed;
+  left: 50%;
+  bottom: max(0.7rem, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.45rem 0.6rem;
+  border-radius: 1.15rem;
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.25s ease;
+  z-index: 10;
+}
+
+.quick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-block-size: var(--target-size);
+  min-inline-size: var(--target-size);
+  padding: 0.5rem 0.85rem;
+  border-radius: 0.8rem;
+  border: 1px solid var(--border);
+  background: rgba(30, 41, 59, 0.78);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.quick-btn:hover {
+  background: var(--surface-hover);
+  border-color: rgba(250, 204, 21, 0.5);
+}
+
+.quick-btn:active {
+  transform: scale(0.97);
+}
+
+.quick-btn:focus-visible,
+.exit-watch-btn:focus-visible,
+.dialog-close-btn:focus-visible,
+.pill-btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.quick-btn.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.quick-btn.primary:hover {
+  background: #fde047;
+}
+
+/* Tap-to-Inspect Plate Popup */
+.plate-popup {
+  position: fixed;
+  top: max(1rem, env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.9rem 1.15rem;
+  border-radius: 1.1rem;
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(12px);
+  border: 2px solid var(--accent);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+  z-index: 20;
+  max-width: calc(100vw - 2rem);
+}
+
+.plate-popup[hidden] {
+  display: none;
+}
+
+#popup-plate-canvas {
+  width: min(360px, 82vw);
+  height: auto;
+  border-radius: 6px;
+  display: block;
+}
+
+.plate-popup-meta {
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  text-align: center;
+  text-wrap: pretty;
+}
+
+/* Native Settings Modal Dialog */
+dialog.settings-dialog {
+  width: min(560px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--surface-solid);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+}
+
+dialog.settings-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.settings-dialog::backdrop {
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.dialog-inner {
+  padding: 1.35rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.dialog-header h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  text-wrap: balance;
+}
+
+.dialog-close-btn {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--border);
+  background: rgba(30, 41, 59, 0.9);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.setting-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.setting-label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.setting-hint {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pill-btn {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0.45rem 0.9rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--border);
+  background: rgba(30, 41, 59, 0.75);
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pill-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.range-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.range-row input[type="range"] {
+  flex: 1;
+  min-block-size: 44px;
+  accent-color: var(--accent);
+}
+
+.range-value {
+  min-width: 4.5rem;
+  text-align: right;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+@media (max-width: 720px) {
+  .quick-bar {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0.45rem;
+  }
+  .quick-btn {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.9rem;
+  }
+}

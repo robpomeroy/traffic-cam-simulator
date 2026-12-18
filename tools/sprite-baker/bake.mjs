@@ -1,0 +1,150 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import sharp from 'sharp';
+
+const MODELS_DIR = path.resolve('tools/sprite-baker/models');
+const RAW_OUT_DIR = path.resolve('tools/sprite-baker/out');
+const VEHICLES_OUT = path.resolve('public/assets/vehicles');
+const CONFIG_PATH = path.resolve('tools/sprite-baker/config.json');
+const SCRIPT_PATH = path.resolve('tools/sprite-baker/bake_vehicles.py');
+
+function findBlenderExecutable() {
+  if (process.env.BLENDER_BIN && fs.existsSync(process.env.BLENDER_BIN)) {
+    return process.env.BLENDER_BIN;
+  }
+  const winDefault = 'C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe';
+  if (fs.existsSync(winDefault)) {
+    return winDefault;
+  }
+  return 'blender';
+}
+
+async function trimAndSaveWebp(rawPngPath, outWebpPath, targetWidth) {
+  const { data, info } = await sharp(rawPngPath).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height, channels } = info;
+
+  let minX = width, minY = height, maxX = -1, maxY = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const a = data[(y * width + x) * channels + 3];
+      if (a > 12) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  if (maxX < minX || maxY < minY) {
+    throw new Error(`Rendered PNG is empty: ${rawPngPath}`);
+  }
+
+  const cropW = maxX - minX + 1;
+  const cropH = maxY - minY + 1;
+
+  const res = await sharp(rawPngPath)
+    .extract({ left: minX, top: minY, width: cropW, height: cropH })
+    .resize({ width: targetWidth })
+    .webp({ quality: 92, alphaQuality: 95 })
+    .toFile(outWebpPath);
+
+  return {
+    width: res.width,
+    height: res.height,
+    crop: { minX, minY, cropW, cropH, origW: width, origH: height },
+  };
+}
+
+function remapQuadToCrop(quad, crop) {
+  const remap = ([u, v]) => {
+    const px = u * crop.origW;
+    const py = v * crop.origH;
+    return [
+      Number(((px - crop.minX) / crop.cropW).toFixed(4)),
+      Number(((py - crop.minY) / crop.cropH).toFixed(4)),
+    ];
+  };
+  return {
+    tl: remap(quad.tl),
+    tr: remap(quad.tr),
+    br: remap(quad.br),
+    bl: remap(quad.bl),
+  };
+}
+
+async function main() {
+  fs.mkdirSync(MODELS_DIR, { recursive: true });
+  fs.mkdirSync(RAW_OUT_DIR, { recursive: true });
+  fs.mkdirSync(VEHICLES_OUT, { recursive: true });
+
+  const blender = findBlenderExecutable();
+  try {
+    const ver = execFileSync(blender, ['--version'], { encoding: 'utf8' }).split('\n')[0].trim();
+    console.log(`[baker] Using ${ver} (${blender})`);
+  } catch {
+    console.error(`[baker] Could not run Blender at "${blender}". Set BLENDER_BIN or add Blender to PATH.`);
+    process.exit(1);
+  }
+
+  const glbFiles = fs.readdirSync(MODELS_DIR).filter((f) => f.endsWith('.glb') || f.endsWith('.gltf'));
+  if (glbFiles.length === 0) {
+    console.log(`[baker] No .glb/.gltf models found in ${MODELS_DIR}. Drop models there and re-run npm run bake.`);
+    return;
+  }
+
+  const candidatesPath = path.join(VEHICLES_OUT, 'candidates.json');
+  const candidates = [];
+
+  for (const file of glbFiles) {
+    const id = path.basename(file, path.extname(file));
+    const glbPath = path.join(MODELS_DIR, file);
+    console.log(`[baker] Baking ${id} from ${file}...`);
+
+    execFileSync(
+      blender,
+      ['--background', '--python', SCRIPT_PATH, '--', glbPath, RAW_OUT_DIR, id, '1.85', CONFIG_PATH],
+      { stdio: 'inherit' }
+    );
+
+    const meta = JSON.parse(fs.readFileSync(path.join(RAW_OUT_DIR, `${id}-meta.json`), 'utf8'));
+    const frontOut = path.join(VEHICLES_OUT, `${id}-front.webp`);
+    const rearOut = path.join(VEHICLES_OUT, `${id}-rear.webp`);
+
+    const fTrim = await trimAndSaveWebp(meta.views.front.rawPng, frontOut, 640);
+    const rTrim = await trimAndSaveWebp(meta.views.rear.rawPng, rearOut, 640);
+
+    candidates.push({
+      id,
+      makeModel: id.replace(/-/g, ' '),
+      category: 'hatchback',
+      isElectric: false,
+      isClassic: false,
+      allowRecolor: false,
+      colors: ['#cbd5e1'],
+      ukWeight: 15,
+      widthMetres: meta.widthMetres,
+      front: {
+        src: `/assets/vehicles/${id}-front.webp`,
+        width: fTrim.width,
+        height: fTrim.height,
+        plateQuad: remapQuadToCrop(meta.views.front.plateQuad, fTrim.crop),
+      },
+      rear: {
+        src: `/assets/vehicles/${id}-rear.webp`,
+        width: rTrim.width,
+        height: rTrim.height,
+        plateQuad: remapQuadToCrop(meta.views.rear.plateQuad, rTrim.crop),
+      },
+    });
+  }
+
+  fs.writeFileSync(candidatesPath, JSON.stringify(candidates, null, 2));
+  console.log(`[baker] Wrote ${candidates.length} baked vehicle(s) to ${candidatesPath}. Inspect them at /review!`);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
