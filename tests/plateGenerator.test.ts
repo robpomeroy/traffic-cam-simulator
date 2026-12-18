@@ -48,7 +48,8 @@ describe('Plate Engine — Strict Real-World Date Validation', () => {
 
     for (let i = 0; i < 1000; i++) {
       const plate = generatePlate({ now, forceFormat: 'gb-current' });
-      expect(plate.text).toMatch(/^[A-HJ-PR-Y]{2}\d{2} [A-HJ-PR-Z]{3}$/);
+      // Memory tag: valid DVLA region + A-Y (excl. I, Q, Z); Suffix: A-Z (excl. I, Q)
+      expect(plate.text).toMatch(/^[ABCDEFGHKLMNOPRSVWY][A-HJ-PR-Y]\d{2} [A-HJ-PR-Z]{3}$/);
       const ageCode = plate.text.slice(2, 4);
       expect(validAges.has(ageCode)).toBe(true);
       expect(plate.frontBg).toBe('#f8fafc');

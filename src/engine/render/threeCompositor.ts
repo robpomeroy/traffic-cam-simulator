@@ -103,15 +103,17 @@ export class ThreeSceneCompositor {
     this.camera.aspect = aspect;
     this.camera.far = Math.max(300, camCfg.farZ + 40);
     this.camera.position.set(0, camCfg.cameraHeightM, 0);
-    this.camera.lookAt(0, camCfg.cameraHeightM, -1);
+
+    // Aim the camera downward toward the road plane so the horizon aligns naturally with vpY
+    const tanPitch = (1 - 2 * camCfg.vpY) / (2 * effectiveFocalY);
+    this.camera.lookAt(0, camCfg.cameraHeightM - tanPitch, -1);
     this.camera.updateProjectionMatrix();
 
-    // Apply calibrated horizontal focal factor and skew frustum to align vanishing point (vpX, vpY)
+    // Apply calibrated horizontal focal factor and horizontal vanishing-point offset
     const proj = this.camera.projectionMatrix;
     proj.elements[0] = 2 * effectiveFocalX;
     proj.elements[5] = 2 * effectiveFocalY;
     proj.elements[8] = -(2 * camCfg.vpX - 1);
-    proj.elements[9] = -(1 - 2 * camCfg.vpY);
   }
 
   private getOrCreateEntry(v: ActiveVehicle): VehicleRenderEntry {
