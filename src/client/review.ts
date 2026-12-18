@@ -73,10 +73,13 @@ export async function initReviewPage(): Promise<void> {
     // Ignore if no candidates.json exists
   }
 
+  const builtInById = new Map(UK_VEHICLE_CATALOG.map((v) => [v.id, v]));
   const combined = new Map<string, { def: VehicleDefinition; source: string }>();
   for (const v of UK_VEHICLE_CATALOG) combined.set(v.id, { def: v, source: 'Built-in Fleet' });
   for (const v of fleet) {
-    if (!combined.has(v.id)) combined.set(v.id, { def: v, source: 'fleet.json' });
+    if (builtInById.get(v.id) !== v) {
+      combined.set(v.id, { def: v, source: 'fleet.json' });
+    }
   }
   for (const v of candidates) {
     combined.set(v.id, { def: v, source: 'Candidate' });

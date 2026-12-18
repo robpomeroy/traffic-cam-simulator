@@ -101,6 +101,7 @@ export class ThreeSceneCompositor {
     const fovRad = 2 * Math.atan(0.5 / effectiveFocalY);
     this.camera.fov = THREE.MathUtils.radToDeg(fovRad);
     this.camera.aspect = aspect;
+    this.camera.far = Math.max(300, camCfg.farZ + 40);
     this.camera.position.set(0, camCfg.cameraHeightM, 0);
     this.camera.lookAt(0, camCfg.cameraHeightM, -1);
     this.camera.updateProjectionMatrix();

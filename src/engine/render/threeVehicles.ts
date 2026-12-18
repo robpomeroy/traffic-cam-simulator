@@ -211,6 +211,91 @@ function getProfileSpec(category: VehicleDefinition['category']): ProfileSpec {
         headlightY: 0.74,
         taillightY: 0.86,
       };
+    case 'saloon':
+      return {
+        length: 4.68,
+        height: 1.44,
+        wheelRadius: 0.33,
+        bodyProfile: [
+          [-2.34, 0.19],
+          [2.3, 0.19],
+          [2.34, 0.68],
+          [1.88, 0.92],
+          [1.02, 0.98],
+          [0.34, 1.42],
+          [-1.08, 1.42],
+          [-1.78, 0.98],
+          [-2.3, 0.94],
+          [-2.34, 0.72],
+        ],
+        glassProfile: [
+          [-1.65, 0.98],
+          [0.95, 0.98],
+          [0.32, 1.36],
+          [-1.05, 1.36],
+        ],
+        plateY: 0.44,
+        frontPlateZ: 2.36,
+        rearPlateZ: -2.36,
+        headlightY: 0.74,
+        taillightY: 0.86,
+      };
+    case 'supermini':
+      return {
+        length: 3.62,
+        height: 1.48,
+        wheelRadius: 0.29,
+        bodyProfile: [
+          [-1.81, 0.18],
+          [1.77, 0.18],
+          [1.81, 0.7],
+          [1.48, 0.94],
+          [0.85, 1.0],
+          [0.28, 1.46],
+          [-1.25, 1.46],
+          [-1.72, 0.98],
+          [-1.81, 0.72],
+        ],
+        glassProfile: [
+          [-1.38, 0.96],
+          [0.8, 0.96],
+          [0.26, 1.38],
+          [-1.18, 1.38],
+        ],
+        plateY: 0.42,
+        frontPlateZ: 1.84,
+        rearPlateZ: -1.84,
+        headlightY: 0.74,
+        taillightY: 0.86,
+      };
+    case 'taxi':
+      return {
+        length: 4.86,
+        height: 1.86,
+        wheelRadius: 0.35,
+        bodyProfile: [
+          [-2.43, 0.22],
+          [2.39, 0.22],
+          [2.43, 0.84],
+          [2.05, 1.08],
+          [1.25, 1.14],
+          [0.68, 1.82],
+          [-1.85, 1.82],
+          [-2.35, 1.16],
+          [-2.43, 0.86],
+        ],
+        glassProfile: [
+          [-1.92, 1.12],
+          [1.18, 1.12],
+          [0.64, 1.74],
+          [-1.78, 1.74],
+        ],
+        plateY: 0.5,
+        frontPlateZ: 2.46,
+        rearPlateZ: -2.46,
+        headlightY: 0.84,
+        taillightY: 0.96,
+      };
     case 'hatchback':
     default:
       return {

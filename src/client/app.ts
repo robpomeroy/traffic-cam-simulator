@@ -169,7 +169,7 @@ export function initTrafficCamApp(): void {
       if (scene.lanes[1]) sim.spawnInLane(scene.lanes[1], 18);
 
       loadExtendedFleet().then(async (extended) => {
-        if (extended.length > activeFleet.length) {
+        if (extended !== activeFleet && extended.length > 0) {
           activeFleet = extended;
           await getActiveCompositor().preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet);
           sim.updateFleet(activeFleet);
@@ -271,7 +271,7 @@ export function initTrafficCamApp(): void {
     saveSettings(settings);
     syncUiFromSettings();
     const scene = SCENES[settings.sceneId];
-    await getActiveCompositor().preloadSceneAndFleet(scene, UK_VEHICLE_CATALOG);
+    await getActiveCompositor().preloadSceneAndFleet(scene, activeFleet);
     sim.setScene(scene);
   });
 
@@ -300,7 +300,7 @@ export function initTrafficCamApp(): void {
 
     const scene = SCENES[settings.sceneId];
     if (sceneChanged) {
-      await getActiveCompositor().preloadSceneAndFleet(scene, UK_VEHICLE_CATALOG);
+      await getActiveCompositor().preloadSceneAndFleet(scene, activeFleet);
       sim.setScene(scene);
     } else {
       if (scene.lanes[0]) sim.spawnInLane(scene.lanes[0], 32);
