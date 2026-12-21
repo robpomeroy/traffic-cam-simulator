@@ -127,13 +127,16 @@ export function initTrafficCamApp(): void {
 
   const btnScene = document.getElementById('btn-scene')!;
   const btnPace = document.getElementById('btn-pace')!;
+  const btnPause = document.getElementById('btn-pause')!;
   const btnRandom = document.getElementById('btn-random')!;
   const btnReset = document.getElementById('btn-reset')!;
   const btnWatch = document.getElementById('btn-watch')!;
   const btnExitWatch = document.getElementById('btn-exit-watch')!;
   const btnSettings = document.getElementById('btn-settings')!;
+  const btnAbout = document.getElementById('btn-about')!;
 
   const settingsDialog = document.getElementById('settings-dialog') as HTMLDialogElement;
+  const aboutDialog = document.getElementById('about-dialog') as HTMLDialogElement;
   const qualityRange = document.getElementById('quality-range') as HTMLInputElement;
   const qualityLabel = document.getElementById('quality-label')!;
 
@@ -199,19 +202,23 @@ export function initTrafficCamApp(): void {
     });
 
   // Safari fallback for <dialog closedby="any"> per modern-web-guidance
-  if (!('closedBy' in HTMLDialogElement.prototype)) {
-    const outside = (e: PointerEvent, dialog: HTMLDialogElement) => {
+  function attachDialogLightDismiss(dialog: HTMLDialogElement): void {
+    if ('closedBy' in HTMLDialogElement.prototype) return;
+    const outside = (e: PointerEvent) => {
       const r = dialog.getBoundingClientRect();
       return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     };
     let pressedOutside = false;
-    settingsDialog.addEventListener('pointerdown', (e) => {
-      pressedOutside = outside(e, settingsDialog);
+    dialog.addEventListener('pointerdown', (e) => {
+      pressedOutside = outside(e);
     });
-    settingsDialog.addEventListener('pointerup', (e) => {
-      if (pressedOutside && outside(e, settingsDialog)) settingsDialog.close();
+    dialog.addEventListener('pointerup', (e) => {
+      if (pressedOutside && outside(e)) dialog.close();
     });
   }
+
+  attachDialogLightDismiss(settingsDialog);
+  attachDialogLightDismiss(aboutDialog);
 
   function syncUiFromSettings(): void {
     const is3d = settings.renderMode === '3d';
@@ -225,6 +232,9 @@ export function initTrafficCamApp(): void {
       settings.sceneId === 'abbey-road' ? 'Abbey Road' : 'Car Park';
     btnPace.querySelector('.btn-label')!.textContent =
       `Pace: ${settings.pace.charAt(0).toUpperCase() + settings.pace.slice(1)}`;
+    btnPause.setAttribute('aria-pressed', String(settings.paused));
+    btnPause.querySelector('.btn-icon')!.textContent = settings.paused ? '▶' : '⏸';
+    btnPause.querySelector('.btn-label')!.textContent = settings.paused ? 'Play' : 'Pause';
 
     const qIdx = QUALITY_TIERS.indexOf(settings.quality);
     qualityRange.value = String(qIdx >= 0 ? qIdx : 2);
@@ -297,6 +307,15 @@ export function initTrafficCamApp(): void {
     syncUiFromSettings();
   });
 
+  function togglePause(): void {
+    settings.paused = !settings.paused;
+    sim.updateSettings(settings);
+    saveSettings(settings);
+    syncUiFromSettings();
+  }
+
+  btnPause.addEventListener('click', togglePause);
+
   btnRandom.addEventListener('click', async () => {
     const scenes: SceneId[] = ['abbey-road', 'car-park'];
     const paces: PaceLevel[] = ['quiet', 'normal', 'busy'];
@@ -362,12 +381,30 @@ export function initTrafficCamApp(): void {
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && shell.classList.contains('watch-mode')) {
       exitWatchMode();
+      return;
+    }
+    if (
+      e.key === ' ' &&
+      !settingsDialog.open &&
+      !aboutDialog.open &&
+      !(
+        document.activeElement instanceof HTMLButtonElement ||
+        document.activeElement instanceof HTMLInputElement ||
+        document.activeElement instanceof HTMLAnchorElement
+      )
+    ) {
+      e.preventDefault();
+      togglePause();
     }
   });
 
-  // Settings Dialog
+  // Settings & About Dialogs
   btnSettings.addEventListener('click', () => {
     settingsDialog.showModal();
+  });
+
+  btnAbout.addEventListener('click', () => {
+    aboutDialog.showModal();
   });
 
   qualityRange.addEventListener('input', () => {

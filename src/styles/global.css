@@ -162,7 +162,7 @@ body {
   gap: 0.45rem;
   min-block-size: var(--target-size);
   min-inline-size: var(--target-size);
-  padding: 0.5rem 0.85rem;
+  padding: 0.5rem 0.75rem;
   border-radius: 0.8rem;
   border: 1px solid var(--border);
   background: rgba(30, 41, 59, 0.78);
@@ -186,17 +186,20 @@ body {
 .quick-btn:focus-visible,
 .exit-watch-btn:focus-visible,
 .dialog-close-btn:focus-visible,
-.pill-btn:focus-visible {
+.pill-btn:focus-visible,
+.about-link-btn:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
+.quick-btn[aria-pressed="true"],
 .quick-btn.primary {
   background: var(--accent);
   color: var(--accent-text);
   border-color: var(--accent);
 }
 
+.quick-btn[aria-pressed="true"]:hover,
 .quick-btn.primary:hover {
   background: #fde047;
 }
@@ -357,14 +360,56 @@ dialog.settings-dialog::backdrop {
   color: var(--accent);
 }
 
-@media (max-width: 720px) {
+.about-meta {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.about-copy {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: var(--text);
+  text-wrap: pretty;
+}
+
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.about-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding: 0.55rem 1rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--border);
+  background: rgba(30, 41, 59, 0.85);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.about-link-btn:hover {
+  background: var(--surface-hover);
+  border-color: rgba(250, 204, 21, 0.6);
+}
+
+@media (max-width: 960px) {
   .quick-bar {
     flex-wrap: wrap;
     gap: 0.4rem;
     padding: 0.45rem;
   }
   .quick-btn {
-    padding: 0.5rem 0.75rem;
+    padding: 0.5rem 0.7rem;
     font-size: 0.9rem;
   }
 }

@@ -1,4 +1,5 @@
 ---
+import pkg from '../../package.json';
 import '../styles/global.css';
 ---
 
@@ -63,6 +64,11 @@ import '../styles/global.css';
           <span class="btn-label">Pace: Normal</span>
         </button>
 
+        <button id="btn-pause" class="quick-btn" type="button" aria-pressed="false">
+          <span class="btn-icon" aria-hidden="true">⏸</span>
+          <span class="btn-label">Pause</span>
+        </button>
+
         <button id="btn-random" class="quick-btn" type="button">
           <span aria-hidden="true">🎲</span>
           <span class="btn-label">Randomise</span>
@@ -81,6 +87,11 @@ import '../styles/global.css';
         <button id="btn-settings" class="quick-btn" type="button" aria-label="Open settings">
           <span aria-hidden="true">⚙</span>
           <span class="btn-label">Settings</span>
+        </button>
+
+        <button id="btn-about" class="quick-btn" type="button" aria-label="About Traffic Cam Simulator">
+          <span aria-hidden="true">ℹ</span>
+          <span class="btn-label">About</span>
         </button>
       </nav>
 
@@ -146,6 +157,45 @@ import '../styles/global.css';
               <button class="pill-btn" type="button" data-plate-preset="uk-classic" aria-pressed="false">More Classics &amp; Prefix</button>
               <button class="pill-btn" type="button" data-plate-preset="uk-visitors" aria-pressed="false">More ROI &amp; Visitors</button>
             </div>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- Native Modal About Dialog -->
+      <dialog id="about-dialog" class="settings-dialog" closedby="any" aria-labelledby="about-title">
+        <div class="dialog-inner">
+          <div class="dialog-header">
+            <h1 id="about-title">About Traffic Cam Simulator</h1>
+            <form method="dialog">
+              <button class="dialog-close-btn" type="submit" autofocus>Done</button>
+            </form>
+          </div>
+
+          <p class="about-meta">Version {pkg.version} · Open Source (GPL-3.0)</p>
+
+          <p class="about-copy">
+            An open-source, static traffic camera simulator featuring realistic, date-validated UK,
+            Irish, and visiting European number plates. Created by Rob Pomeroy for his son James
+            and anyone else who enjoys watching traffic and spotting registrations.
+          </p>
+
+          <div class="about-links">
+            <a
+              class="about-link-btn"
+              href="https://github.com/robpomeroy/traffic-cam-simulator"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub Repository
+            </a>
+            <a
+              class="about-link-btn"
+              href="https://pomeroy.me/about/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              About Rob Pomeroy
+            </a>
           </div>
         </div>
       </dialog>

@@ -169,7 +169,7 @@ export function renderPlateToCanvas(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  let mainCenterY = height * 0.53;
+  let mainCenterY = height * 0.5;
   let maxMainHeight = height * 0.72;
 
   // Optional Irish county name at top
@@ -177,7 +177,7 @@ export function renderPlateToCanvas(
     const topSize = Math.round(height * 0.14);
     ctx.font = `700 ${topSize}px Arial, sans-serif`;
     ctx.fillText(plate.topLabel, textCenterX, height * 0.17, textAreaWidth * 0.9);
-    mainCenterY = height * 0.61;
+    mainCenterY = height * 0.59;
     maxMainHeight = height * 0.6;
   }
 
@@ -185,15 +185,30 @@ export function renderPlateToCanvas(
   let fontSize = Math.round(maxMainHeight);
   const fontFamily = '"UKNumberPlate", "Bahnschrift SemiBold Condensed", "Arial Narrow", "Impact", sans-serif';
   ctx.font = `800 ${fontSize}px ${fontFamily}`;
+  // Set alphabetic baseline BEFORE measuring so actualBoundingBoxAscent/Descent are relative to the baseline
+  ctx.textBaseline = 'alphabetic';
 
   const maxAllowedWidth = textAreaWidth * 0.9;
-  const measured = ctx.measureText(plate.text).width;
-  if (measured > maxAllowedWidth) {
-    fontSize = Math.floor((fontSize * maxAllowedWidth) / measured);
+  const initialMetrics = ctx.measureText(plate.text);
+  let metrics = initialMetrics;
+  if (initialMetrics.width > maxAllowedWidth) {
+    fontSize = Math.floor((fontSize * maxAllowedWidth) / initialMetrics.width);
     ctx.font = `800 ${fontSize}px ${fontFamily}`;
+    metrics = ctx.measureText(plate.text);
   }
 
-  ctx.fillText(plate.text, textCenterX, mainCenterY);
+  // Optically centre glyphs using actual bounding-box metrics when supported
+  const hasBoxMetrics =
+    typeof metrics.actualBoundingBoxAscent === 'number' &&
+    typeof metrics.actualBoundingBoxDescent === 'number' &&
+    metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent > 0;
+  if (hasBoxMetrics) {
+    const drawY = mainCenterY + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+    ctx.fillText(plate.text, textCenterX, drawY);
+  } else {
+    ctx.textBaseline = 'middle';
+    ctx.fillText(plate.text, textCenterX, mainCenterY);
+  }
   ctx.restore();
 
   // Outer border
