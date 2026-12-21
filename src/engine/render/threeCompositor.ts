@@ -17,12 +17,16 @@ export function applyCameraConfig(
   camera: THREE.PerspectiveCamera,
   camCfg: RoadCameraConfig,
   width: number,
-  height: number
+  height: number,
+  drivingSideFlipped = false
 ): void {
   const aspect = width / Math.max(1, height);
   const imgAspect = 16 / 9;
   const effectiveFocalY =
     aspect > imgAspect ? camCfg.focalY * (aspect / imgAspect) : camCfg.focalY;
+  const effectiveVpY =
+    aspect > imgAspect ? 0.5 + (camCfg.vpY - 0.5) * (aspect / imgAspect) : camCfg.vpY;
+  const effectiveVpX = drivingSideFlipped ? 1 - camCfg.vpX : camCfg.vpX;
 
   const fovRad = 2 * Math.atan(0.5 / effectiveFocalY);
   camera.fov = THREE.MathUtils.radToDeg(fovRad);
@@ -31,13 +35,13 @@ export function applyCameraConfig(
   camera.position.set(0, camCfg.cameraHeightM, 0);
 
   // Aim the camera downward toward the road plane so the horizon aligns naturally with vpY
-  const tanPitch = (1 - 2 * camCfg.vpY) / (2 * effectiveFocalY);
+  const tanPitch = (1 - 2 * effectiveVpY) / (2 * effectiveFocalY);
   camera.lookAt(0, camCfg.cameraHeightM - tanPitch, -1);
   camera.updateProjectionMatrix();
 
   // Shift horizontal vanishing point while keeping proj.elements[0] and [5] at square pixel ratio
   const vpXScale = aspect < imgAspect ? imgAspect / aspect : 1;
-  camera.projectionMatrix.elements[8] = -(2 * camCfg.vpX - 1) * vpXScale;
+  camera.projectionMatrix.elements[8] = -(2 * effectiveVpX - 1) * vpXScale;
 }
 
 export const QUALITY_CONFIG: Record<
@@ -64,6 +68,9 @@ export class ThreeSceneCompositor {
   private entries = new Map<number, VehicleRenderEntry>();
   private backdropImg: HTMLImageElement;
   private selectionRing: THREE.Mesh;
+  private pendingBackdropSrc: string | null = null;
+  private pendingBackdropPromise: Promise<void> | null = null;
+  private resolvePendingBackdrop: (() => void) | null = null;
   public readonly antialiasEnabled: boolean;
 
   constructor(
@@ -110,17 +117,53 @@ export class ThreeSceneCompositor {
     _fleet: VehicleDefinition[]
   ): Promise<void> {
     const versionedSrc = versionedAssetUrl(sceneDef.backdropSrc);
-    if (this.backdropImg.getAttribute('src') !== versionedSrc) {
-      await new Promise<void>((resolve) => {
-        this.backdropImg.onload = () => resolve();
-        this.backdropImg.onerror = () => resolve();
-        this.backdropImg.src = versionedSrc;
-      });
+    if (this.pendingBackdropSrc === versionedSrc && this.pendingBackdropPromise) {
+      return this.pendingBackdropPromise;
     }
+    if (this.backdropImg.getAttribute('src') === versionedSrc && this.backdropImg.complete) {
+      return;
+    }
+
+    // Settle any superseded pending backdrop request so callers never hang
+    if (this.resolvePendingBackdrop) {
+      const prevResolve = this.resolvePendingBackdrop;
+      this.resolvePendingBackdrop = null;
+      this.pendingBackdropPromise = null;
+      this.pendingBackdropSrc = null;
+      prevResolve();
+    }
+
+    this.pendingBackdropSrc = versionedSrc;
+    this.pendingBackdropPromise = new Promise<void>((resolve) => {
+      const settle = () => {
+        if (this.resolvePendingBackdrop === settle) {
+          this.resolvePendingBackdrop = null;
+          this.pendingBackdropPromise = null;
+          this.pendingBackdropSrc = null;
+        }
+        resolve();
+      };
+      this.resolvePendingBackdrop = settle;
+      this.backdropImg.onload = settle;
+      this.backdropImg.onerror = settle;
+      this.backdropImg.src = versionedSrc;
+    });
+    return this.pendingBackdropPromise;
   }
 
-  private syncCamera(sceneDef: SceneDefinition, width: number, height: number): void {
-    applyCameraConfig(this.camera, sceneDef.camera3d ?? sceneDef.camera, width, height);
+  private syncCamera(
+    sceneDef: SceneDefinition,
+    width: number,
+    height: number,
+    drivingSideFlipped: boolean
+  ): void {
+    applyCameraConfig(
+      this.camera,
+      sceneDef.camera3d ?? sceneDef.camera,
+      width,
+      height,
+      drivingSideFlipped
+    );
   }
 
   private getOrCreateEntry(v: ActiveVehicle): VehicleRenderEntry {
@@ -201,7 +244,7 @@ export class ThreeSceneCompositor {
     }
 
     this.backdropImg.style.transform = drivingSideFlipped ? 'scaleX(-1)' : '';
-    this.syncCamera(sceneDef, rect.width, rect.height);
+    this.syncCamera(sceneDef, rect.width, rect.height, drivingSideFlipped);
 
     // Prune exited vehicles
     const activeIds = new Set(vehicles.map((v) => v.uid));
@@ -259,21 +302,25 @@ export class ThreeSceneCompositor {
         this.selectionRing.position.set(v.lateralXM, 0.03, -v.depthZM);
       }
 
-      // Compute 2D screen bounding box for Tap-to-Inspect hit testing
+      // Compute 2D screen bounding box from actual 3D vehicle width & height
       const halfW = v.def.widthMetres * 0.55;
       const centerH = built.heightM * 0.5;
       projVec.set(v.lateralXM, centerH, -v.depthZM).project(this.camera);
       const sx = ((projVec.x + 1) * 0.5) * rect.width;
-      const sy = ((1 - projVec.y) * 0.5) * rect.height;
 
       projVec.set(v.lateralXM + halfW, centerH, -v.depthZM).project(this.camera);
       const edgeX = ((projVec.x + 1) * 0.5) * rect.width;
       const boxW = Math.max(24, Math.abs(edgeX - sx) * 2);
-      const boxH = boxW * 0.85;
+
+      projVec.set(v.lateralXM, built.heightM, -v.depthZM).project(this.camera);
+      const topY = ((1 - projVec.y) * 0.5) * rect.height;
+      projVec.set(v.lateralXM, 0, -v.depthZM).project(this.camera);
+      const bottomY = ((1 - projVec.y) * 0.5) * rect.height;
+      const boxH = Math.max(24, Math.abs(bottomY - topY));
 
       v.screenRect = {
         x: sx - boxW / 2,
-        y: sy - boxH / 2,
+        y: Math.min(topY, bottomY),
         w: boxW,
         h: boxH,
       };

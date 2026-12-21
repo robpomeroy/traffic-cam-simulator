@@ -104,7 +104,7 @@ async function main() {
 
     execFileSync(
       blender,
-      ['--background', '--python', SCRIPT_PATH, '--', glbPath, RAW_OUT_DIR, id, '1.85', CONFIG_PATH],
+      ['--background', '--python-exit-code', '1', '--python', SCRIPT_PATH, '--', glbPath, RAW_OUT_DIR, id, '1.85', CONFIG_PATH],
       { stdio: 'inherit' }
     );
 

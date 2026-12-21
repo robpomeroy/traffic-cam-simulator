@@ -108,4 +108,28 @@ describe('Plate Engine — Strict Real-World Date Validation', () => {
       expect(plate.text.length).toBeGreaterThan(3);
     }
   });
+
+  it('excludes Z from historic prefix/suffix plates and keeps dateless letters grouped', () => {
+    for (let i = 0; i < 300; i++) {
+      const prefix = generatePlate({ forceFormat: 'gb-prefix' });
+      expect(prefix.text).toMatch(/^[ABCDEFGHJKLMNOPRSTUVWXY]\d{1,3} [ABCDEFGHJKLMNOPRSTUVWXY]{3}$/);
+
+      const suffix = generatePlate({ forceFormat: 'gb-suffix' });
+      expect(suffix.text).toMatch(/^[ABCDEFGHJKLMNOPRSTUVWXY]{3} \d{1,3}[ABCDEFGHJKLMNOPRSTUVWXY]$/);
+
+      const dateless = generatePlate({ forceFormat: 'gb-dateless' });
+      // Must be a single letter group and a single digit group in either order
+      expect(dateless.text).toMatch(/^(\d{1,3} [A-Z]{2}|[A-Z]{2} \d{1,3}|[A-Z] \d{1,3})$/);
+    }
+  });
+
+  it('excludes vowels from Spanish and Dutch visitor plates', () => {
+    for (let i = 0; i < 200; i++) {
+      const es = generatePlate({ forceFormat: 'foreign-es' });
+      expect(es.text).toMatch(/^\d{4} [BCDFGHJKLMNPRSTVWXYZ]{3}$/);
+
+      const nl = generatePlate({ forceFormat: 'foreign-nl' });
+      expect(nl.text).toMatch(/^[BCDFGHJKLMNPRSTVWXYZ]-\d{3}-[BCDFGHJKLMNPRSTVWXYZ]{2}$/);
+    }
+  });
 });

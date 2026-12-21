@@ -24,11 +24,16 @@ If you are contributing 2D studio renders instead of 3D `.glb` models:
 - **Background:** Solid flat pure magenta (`#FF00FF`) with **no ground shadow**.
 - **Paint & Plates:** Neutral light silver/white if `allowRecolor: true`, with a blank **white** front plate and blank **yellow** rear plate.
 
-1. Map the raw files in `scripts/process-assets.mjs` (or `scripts/process-batch.mjs`) and run:
+1. Either map the raw files in `scripts/process-assets.mjs` and run:
    ```bash
    node scripts/process-assets.mjs
    node scripts/detect-plates.mjs
    ```
+   Or add the vehicle metadata to `scripts/fleet-roster.json` and run the batch script:
+   ```bash
+   node scripts/process-batch.mjs
+   ```
+   (Pass `--force` to regenerate existing outputs even if timestamps haven't changed.)
 2. Add the vehicle entry to `public/assets/vehicles/fleet.json` (or `src/engine/vehicles/catalog.ts`) and inspect it on `http://localhost:4321/review`.
 
 ---

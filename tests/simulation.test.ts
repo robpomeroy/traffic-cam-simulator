@@ -59,4 +59,21 @@ describe('TrafficSimulation — Deadlock & Flow Regression', () => {
     expect(seenUids.size).toBeGreaterThan(14);
     expect(sim.vehicles.length).toBeGreaterThan(0);
   });
+
+  it('refreshes vehicle lateral positions immediately when settings change while paused', () => {
+    const sim = new TrafficSimulation(SCENES['abbey-road'], UK_VEHICLE_CATALOG, {
+      ...BASE_SETTINGS,
+      paused: true,
+    });
+    const v = sim.spawnInLane(SCENES['abbey-road'].lanes[0], 20);
+    expect(v).not.toBeNull();
+    const initialLateral = v!.lateralXM;
+    const initialX = v!.x;
+
+    sim.updateSettings({ ...BASE_SETTINGS, paused: true, drivingSide: 'right' });
+
+    expect(v!.lateralXM).toBeCloseTo(-initialLateral, 5);
+    expect(v!.x).not.toBeCloseTo(initialX, 3);
+    expect(v!.flipX).toBe(true);
+  });
 });

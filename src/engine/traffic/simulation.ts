@@ -26,6 +26,22 @@ function pickWeightedVehicle(fleet: VehicleDefinition[]): VehicleDefinition {
   return fleet[0];
 }
 
+function vehicleLengthMetres(def: VehicleDefinition): number {
+  switch (def.category) {
+    case 'bus':
+      return 10.2;
+    case 'van':
+      return 5.0;
+    default:
+      return 4.4;
+  }
+}
+
+function getNearExitDepth(nearZ: number, def: VehicleDefinition): number {
+  // Keep tall vehicles (buses) active longer so their upper deck clears the viewport before removal
+  return def.category === 'bus' ? Math.max(1.2, nearZ - 1.8) : nearZ;
+}
+
 export class TrafficSimulation {
   private nextUid = 1;
   private laneTimers = new Map<string, number>();
@@ -50,6 +66,24 @@ export class TrafficSimulation {
 
   public updateSettings(settings: SimulatorSettings): void {
     this.settings = settings;
+    // Immediately refresh lateral lane positions & projections so toggling driving side while paused updates visually
+    for (const v of this.vehicles) {
+      const lane = this.scene.lanes.find((l) => l.id === v.laneId);
+      if (!lane) continue;
+      const eff = this.getEffectiveLateralX(lane);
+      v.lateralXM = eff.lateralXM;
+      v.flipX = eff.flipX;
+      const proj = projectRoadPoint(
+        this.scene.camera,
+        v.lateralXM,
+        v.depthZM,
+        v.def.widthMetres
+      );
+      v.x = proj.x;
+      v.y = proj.y;
+      v.widthNorm = proj.widthNorm;
+      v.opacity = proj.opacity;
+    }
   }
 
   public updateFleet(fleet: VehicleDefinition[]): void {
@@ -161,30 +195,40 @@ export class TrafficSimulation {
       v.flipX = eff.flipX;
 
       // Measure physical gap in metres to the vehicle ahead in the same lane
+      const decel = 5.8;
+      const stopDist = (v.speedMps * v.speedMps) / (2 * decel);
+      const myHalfLen = vehicleLengthMetres(v.def) * 0.5;
       let gapAheadM = Infinity;
+      let leaderHalfLen = 2.2;
       for (const other of this.vehicles) {
         if (other.uid === v.uid || other.laneId !== v.laneId) continue;
-        if (v.direction === 'approaching' && other.depthZM < v.depthZM) {
-          gapAheadM = Math.min(gapAheadM, v.depthZM - other.depthZM);
-        } else if (v.direction === 'departing' && other.depthZM > v.depthZM) {
-          gapAheadM = Math.min(gapAheadM, other.depthZM - v.depthZM);
+        const delta =
+          v.direction === 'approaching'
+            ? v.depthZM - other.depthZM
+            : other.depthZM - v.depthZM;
+        if (delta > 0 && delta < gapAheadM) {
+          gapAheadM = delta;
+          leaderHalfLen = vehicleLengthMetres(other.def) * 0.5;
         }
       }
 
-      let shouldStop = gapAheadM < 11.5;
+      const desiredClearance = myHalfLen + leaderHalfLen + 3.0 + stopDist;
+      let shouldStop = gapAheadM < desiredClearance;
 
-      // Stop zone (e.g., Abbey Road zebra crossing)
-      if (
-        !shouldStop &&
-        lane.stopZone &&
-        !v.hasStoppedAtZone &&
-        Math.abs(v.depthZM - lane.stopZone.depthZM) < 1.2
-      ) {
-        v.hasStoppedAtZone = true;
-        if (Math.random() < lane.stopZone.stopProbability) {
-          v.waitTimer =
-            lane.stopZone.minWaitSec +
-            Math.random() * (lane.stopZone.maxWaitSec - lane.stopZone.minWaitSec);
+      // Stop zone (e.g., Abbey Road zebra crossing): begin braking at stopping distance before the line
+      if (!shouldStop && lane.stopZone && !v.hasStoppedAtZone) {
+        const distToStop =
+          v.direction === 'approaching'
+            ? v.depthZM - lane.stopZone.depthZM
+            : lane.stopZone.depthZM - v.depthZM;
+        const triggerDist = Math.max(1.2, stopDist + 0.8);
+        if (distToStop >= 0 && distToStop <= triggerDist) {
+          v.hasStoppedAtZone = true;
+          if (Math.random() < lane.stopZone.stopProbability) {
+            v.waitTimer =
+              lane.stopZone.minWaitSec +
+              Math.random() * (lane.stopZone.maxWaitSec - lane.stopZone.minWaitSec);
+          }
         }
       }
 
@@ -230,9 +274,11 @@ export class TrafficSimulation {
       v.opacity = proj.opacity;
     }
 
-    // 3. Remove only once completely past nearZ (off bottom edge) or farZ (faded into horizon)
+    // 3. Remove only once completely past near exit (accounting for tall vehicles) or farZ
     this.vehicles = this.vehicles.filter((v) =>
-      v.direction === 'approaching' ? v.depthZM >= nearZ : v.depthZM <= farZ
+      v.direction === 'approaching'
+        ? v.depthZM >= getNearExitDepth(nearZ, v.def)
+        : v.depthZM <= farZ
     );
   }
 }

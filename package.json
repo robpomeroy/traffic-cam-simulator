@@ -4,6 +4,9 @@
   "description": "Open-source static Astro traffic camera simulator with realistic date-validated UK, Irish, and international number plates.",
   "license": "GPL-3.0",
   "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",

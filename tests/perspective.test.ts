@@ -60,4 +60,25 @@ describe('PerspectiveRoadCamera', () => {
       expect(elements[0] * aspect).toBeCloseTo(elements[5], 5);
     }
   });
+
+  it('mirrors principal point X when driving side is flipped and aligns ultrawide horizon', () => {
+    const offCenterCam: RoadCameraConfig = { ...ABBEY_CAM, vpX: 0.52, vpY: 0.2 };
+    const camNormal = new THREE.PerspectiveCamera(45, 16 / 9, 0.5, 220);
+    const camFlipped = new THREE.PerspectiveCamera(45, 16 / 9, 0.5, 220);
+    applyCameraConfig(camNormal, offCenterCam, 1920, 1080, false);
+    applyCameraConfig(camFlipped, offCenterCam, 1920, 1080, true);
+    expect(camFlipped.projectionMatrix.elements[8]).toBeCloseTo(
+      -camNormal.projectionMatrix.elements[8],
+      5
+    );
+
+    // Ultrawide viewport: horizon should match cover-cropped backdrop vpY
+    const ultrawide = new THREE.PerspectiveCamera(45, 2560 / 1080, 0.5, 220);
+    applyCameraConfig(ultrawide, ABBEY_CAM, 2560, 1080, false);
+    ultrawide.updateMatrixWorld();
+    const farPoint = new THREE.Vector3(0, ABBEY_CAM.cameraHeightM, -10000).project(ultrawide);
+    const projectedY = (1 - farPoint.y) * 0.5;
+    const expectedVpY = 0.5 + (ABBEY_CAM.vpY - 0.5) * ((2560 / 1080) / (16 / 9));
+    expect(projectedY).toBeCloseTo(expectedVpY, 3);
+  });
 });

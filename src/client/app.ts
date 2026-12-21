@@ -33,7 +33,8 @@ function loadSettings(): SimulatorSettings {
     const parsed = (raw ? JSON.parse(raw) : {}) as Record<string, unknown>;
     const params = new URLSearchParams(window.location.search);
 
-    const isScene = (v: unknown): v is SceneId => typeof v === 'string' && v in SCENES;
+    const isScene = (v: unknown): v is SceneId =>
+      typeof v === 'string' && Object.prototype.hasOwnProperty.call(SCENES, v);
     const isPace = (v: unknown): v is PaceLevel =>
       v === 'quiet' || v === 'normal' || v === 'busy';
     const isQuality = (v: unknown): v is QualityTier =>
@@ -155,11 +156,14 @@ export function initTrafficCamApp(): void {
   const compositor2d = new SceneCompositor(canvas2d);
   const sim = new TrafficSimulation(SCENES[settings.sceneId], activeFleet, settings);
 
+  let sceneLoadSeq = 0;
+
   function fallbackTo2d(): void {
     webglUnavailable = true;
     settings.renderMode = '2.5d';
     saveSettings(settings);
     syncUiFromSettings();
+    void compositor2d.preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet);
   }
 
   function loadThreeModule(): Promise<typeof import('../engine/render/threeCompositor') | null> {
@@ -338,12 +342,14 @@ export function initTrafficCamApp(): void {
 
   // Quick Bar Actions
   btnScene.addEventListener('click', async () => {
+    const seq = ++sceneLoadSeq;
     settings.sceneId = settings.sceneId === 'abbey-road' ? 'car-park' : 'abbey-road';
     closePopup();
     saveSettings(settings);
     syncUiFromSettings();
     const scene = SCENES[settings.sceneId];
     await getActiveCompositor().preloadSceneAndFleet(scene, activeFleet);
+    if (seq !== sceneLoadSeq) return;
     sim.setScene(scene);
   });
 
@@ -366,6 +372,7 @@ export function initTrafficCamApp(): void {
   btnPause.addEventListener('click', togglePause);
 
   btnRandom.addEventListener('click', async () => {
+    const seq = ++sceneLoadSeq;
     const scenes: SceneId[] = ['abbey-road', 'car-park'];
     const paces: PaceLevel[] = ['quiet', 'normal', 'busy'];
     const nextScene = scenes[Math.floor(Math.random() * scenes.length)];
@@ -382,6 +389,7 @@ export function initTrafficCamApp(): void {
     const scene = SCENES[settings.sceneId];
     if (sceneChanged) {
       await getActiveCompositor().preloadSceneAndFleet(scene, activeFleet);
+      if (seq !== sceneLoadSeq) return;
       sim.setScene(scene);
     } else {
       if (scene.lanes[0]) sim.spawnInLane(scene.lanes[0], 32);
@@ -389,6 +397,7 @@ export function initTrafficCamApp(): void {
   });
 
   btnReset.addEventListener('click', async () => {
+    const seq = ++sceneLoadSeq;
     settings = {
       ...DEFAULT_SETTINGS,
       plateWeights: { ...DEFAULT_UK_PLATE_WEIGHTS },
@@ -400,6 +409,7 @@ export function initTrafficCamApp(): void {
 
     const scene = SCENES[settings.sceneId];
     await getActiveCompositor().preloadSceneAndFleet(scene, activeFleet);
+    if (seq !== sceneLoadSeq) return;
     sim.setScene(scene);
   });
 

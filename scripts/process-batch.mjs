@@ -10,10 +10,15 @@ const VEHICLES_OUT = path.resolve('public/assets/vehicles');
 const FLEET_JSON_PATH = path.join(VEHICLES_OUT, 'fleet.json');
 const FORCE_REBUILD = process.argv.includes('--force');
 
-function shouldRebuild(rawPath, outPath) {
-  if (!rawPath) return false;
-  if (FORCE_REBUILD || !fs.existsSync(outPath)) return true;
+function isStaleOrMissing(rawPath, outPath) {
+  if (!fs.existsSync(outPath)) return true;
   return fs.statSync(rawPath).mtimeMs > fs.statSync(outPath).mtimeMs;
+}
+
+function shouldRebuild(rawPath, outPath, derivedPaths = []) {
+  if (!rawPath) return false;
+  if (FORCE_REBUILD || isStaleOrMissing(rawPath, outPath)) return true;
+  return derivedPaths.some((p) => isStaleOrMissing(rawPath, p) || fs.statSync(outPath).mtimeMs > fs.statSync(p).mtimeMs);
 }
 
 fs.mkdirSync(VEHICLES_OUT, { recursive: true });
@@ -282,21 +287,26 @@ async function main() {
     const frontOut = path.join(VEHICLES_OUT, `${item.id}-front.webp`);
     const rearOut = path.join(VEHICLES_OUT, `${item.id}-rear.webp`);
 
-    if (shouldRebuild(frontRaw, frontOut)) {
+    const frontMaskOut = path.join(VEHICLES_OUT, `${item.id}-front-mask.png`);
+    const frontDerived = item.allowRecolor ? [frontMaskOut] : [];
+    if (shouldRebuild(frontRaw, frontOut, frontDerived)) {
       const targetW = item.category === 'bus' ? 760 : item.category === 'van' ? 680 : 640;
       const meta = await chromaKeyAndTrim(frontRaw, frontOut, targetW);
       if (item.allowRecolor) {
-        await extractPaintMask(frontOut, path.join(VEHICLES_OUT, `${item.id}-front-mask.png`));
+        await extractPaintMask(frontOut, frontMaskOut);
       }
       console.log(`[batch] Processed ${item.id}-front (${meta.width}x${meta.height})`);
     }
 
-    if (shouldRebuild(rearRaw, rearOut)) {
+    const rearBrakesOut = path.join(VEHICLES_OUT, `${item.id}-rear-brakes.webp`);
+    const rearMaskOut = path.join(VEHICLES_OUT, `${item.id}-rear-mask.png`);
+    const rearDerived = item.allowRecolor ? [rearBrakesOut, rearMaskOut] : [rearBrakesOut];
+    if (shouldRebuild(rearRaw, rearOut, rearDerived)) {
       const targetW = item.category === 'bus' ? 760 : item.category === 'van' ? 680 : 640;
       const meta = await chromaKeyAndTrim(rearRaw, rearOut, targetW);
-      await extractBrakeOverlay(rearOut, path.join(VEHICLES_OUT, `${item.id}-rear-brakes.webp`), item.category === 'bus');
+      await extractBrakeOverlay(rearOut, rearBrakesOut, item.category === 'bus');
       if (item.allowRecolor) {
-        await extractPaintMask(rearOut, path.join(VEHICLES_OUT, `${item.id}-rear-mask.png`));
+        await extractPaintMask(rearOut, rearMaskOut);
       }
       console.log(`[batch] Processed ${item.id}-rear (${meta.width}x${meta.height})`);
     }

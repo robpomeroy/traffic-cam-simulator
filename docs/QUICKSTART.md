@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- **Node.js** `20+` (tested on `v22.22.2`)
+- **Node.js** `22.19+` (tested on `v22.22.2`)
 - **npm** `10+`
 - **Optional (for baking new vehicle sprites only):** [Blender 5.3+](SPRITE_BAKER.md)
 
@@ -55,6 +55,7 @@ Upload or connect the repository to any static host:
 - **GitHub Pages / Cloudflare Pages / Netlify / Vercel:**
   - Build command: `npm run build`
   - Publish / output directory: `dist`
+  - **GitHub project Pages subpath** (e.g. `https://<user>.github.io/traffic-cam-simulator/`): set `base: '/traffic-cam-simulator/'` in `astro.config.mjs` before building. Keep the default `'/'` for root-domain deployments.
 
 ## Adding to iPad Home Screen (PWA)
 

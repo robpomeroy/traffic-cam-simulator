@@ -41,7 +41,7 @@ Large, high-contrast, clearly labelled buttons (minimum `52×52 px` touch target
 - **On-Car Only by Default:** Number plates appear *only* on the vehicles themselves—no permanent HUD or ANPR ticker bar.
 - **Tap-to-Inspect Popup:** Tapping/clicking any vehicle displays a clean popup **prominently showcasing that car's registration plate** in large, crisp high-contrast form.
   - Secondary, subtle metadata (e.g., vehicle make/model and plate region/country of origin) appears quietly underneath for curious viewers without competing with the plate.
-  - The popup **remains visible while the car stays in view**, closing automatically when the car exits the frame—or immediately when the user taps anywhere else.
+  - The popup **remains visible while the car stays in view**, closing automatically when the car fades out or exits the frame—or immediately when the user taps the popup or elsewhere on the camera view. Pressing **Pause** keeps the popup open so viewers can freeze a vehicle to read its plate.
 
 ---
 

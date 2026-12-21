@@ -215,15 +215,20 @@ function generateGbNi(isElectric: boolean, rng: () => number): GeneratedPlate {
   };
 }
 
+// DVLA excludes I, Q, and Z from historic prefix & suffix 3-letter groups
+const GB_HISTORIC_LETTERS = 'ABCDEFGHJKLMNOPRSTUVWXY';
+// Consonant-only alphabet for Spanish (DGT) and Dutch (RDW) plates (excludes vowels)
+const EU_CONSONANTS = 'BCDFGHJKLMNPRSTVWXYZ';
+
 function generateGbPrefix(rng: () => number): GeneratedPlate {
   // 1983 (A) to 2001 (Y)
   const yearIdx = randInt(0, GB_YEAR_LETTERS.length - 1, rng);
   const yearChar = GB_YEAR_LETTERS[yearIdx];
   const digits = randInt(1, 999, rng);
   const suffix =
-    pickChar(GB_SUFFIX_LETTERS, rng) +
-    pickChar(GB_SUFFIX_LETTERS, rng) +
-    pickChar(GB_SUFFIX_LETTERS, rng);
+    pickChar(GB_HISTORIC_LETTERS, rng) +
+    pickChar(GB_HISTORIC_LETTERS, rng) +
+    pickChar(GB_HISTORIC_LETTERS, rng);
 
   return {
     text: `${yearChar}${digits} ${suffix}`,
@@ -245,9 +250,9 @@ function generateGbSuffix(isClassic: boolean, rng: () => number): GeneratedPlate
   const yearChar = pickChar(GB_YEAR_LETTERS, rng);
   const digits = randInt(1, 999, rng);
   const letters =
-    pickChar(GB_SUFFIX_LETTERS, rng) +
-    pickChar(GB_SUFFIX_LETTERS, rng) +
-    pickChar(GB_SUFFIX_LETTERS, rng);
+    pickChar(GB_HISTORIC_LETTERS, rng) +
+    pickChar(GB_HISTORIC_LETTERS, rng) +
+    pickChar(GB_HISTORIC_LETTERS, rng);
 
   const blackAndSilver = isClassic && rng() < 0.75;
 
@@ -275,7 +280,7 @@ function generateGbDateless(isElectric: boolean, isClassic: boolean, rng: () => 
   } else if (pattern < 0.7) {
     text = `${letters()} ${randInt(1, 999, rng)}`;
   } else {
-    text = `${pickChar(GB_SUFFIX_LETTERS, rng)}${randInt(1, 99, rng)} ${letters()}`;
+    text = `${pickChar(GB_HISTORIC_LETTERS, rng)} ${randInt(1, 999, rng)}`;
   }
 
   return {
@@ -340,6 +345,7 @@ function generateRoi(now: Date, isElectric: boolean, rng: () => number): Generat
 
 function generateForeign(format: PlateFormat, isElectric: boolean, rng: () => number): GeneratedPlate {
   const L = () => pickChar('ABCDEFGHJKLMNPRSTUVWXYZ', rng);
+  const C = () => pickChar(EU_CONSONANTS, rng);
   const D = (min: number, max: number) => randInt(min, max, rng);
 
   switch (format) {
@@ -375,7 +381,7 @@ function generateForeign(format: PlateFormat, isElectric: boolean, rng: () => nu
     }
     case 'foreign-nl':
       return {
-        text: `${L()}-${D(100, 999)}-${L()}${L()}`,
+        text: `${C()}-${D(100, 999)}-${C()}${C()}`,
         format,
         countryCode: 'NL',
         countryName: 'Netherlands',
@@ -405,7 +411,7 @@ function generateForeign(format: PlateFormat, isElectric: boolean, rng: () => nu
     }
     case 'foreign-es':
       return {
-        text: `${D(1000, 9999)} ${L()}${L()}${L()}`,
+        text: `${D(1000, 9999)} ${C()}${C()}${C()}`,
         format,
         countryCode: 'E',
         countryName: 'Spain',

@@ -96,12 +96,16 @@ export async function initReviewPage(): Promise<void> {
   const items = [...combined.values()];
   countLabel.textContent = `${items.length} vehicle(s) loaded`;
 
+  let renderSeq = 0;
+
   async function renderAllCards(): Promise<void> {
+    const seq = ++renderSeq;
     const colorHex = colorSelect.value;
     const showBrakes = brakesCheck.checked;
     grid.innerHTML = '';
 
     for (const { def, source } of items) {
+      if (seq !== renderSeq) return;
       const card = document.createElement('article');
       card.className = 'review-card';
 
@@ -137,6 +141,7 @@ export async function initReviewPage(): Promise<void> {
         def.rear.brakeOverlaySrc ? loadImage(def.rear.brakeOverlaySrc) : Promise.resolve(null),
       ]);
 
+      if (seq !== renderSeq) return;
       drawLanePreview(frontCanvas, backdrop, fImg, fMask, null, def.front.plateQuad, frontPlateCanvas, colorHex, def.allowRecolor, 'front', false);
       drawLanePreview(rearCanvas, backdrop, rImg, rMask, rBrakes, def.rear.plateQuad, rearPlateCanvas, colorHex, def.allowRecolor, 'rear', showBrakes);
     }

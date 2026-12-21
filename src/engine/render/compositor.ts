@@ -204,7 +204,8 @@ export class SceneCompositor {
       const vw = v.widthNorm * drawW;
       const vh = vw * (angle.height / angle.width);
 
-      const cx = drawX + v.x * drawW;
+      const screenXNorm = drivingSideFlipped ? 1 - v.x : v.x;
+      const cx = drawX + screenXNorm * drawW;
       const by = drawY + v.y * drawH;
       const vx = cx - vw / 2;
       const vy = by - vh;
