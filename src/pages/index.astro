@@ -1,5 +1,6 @@
 ---
 import pkg from '../../package.json';
+import { versionedAssetUrl, withBase } from '../engine/assets';
 import '../styles/global.css';
 ---
 
@@ -16,15 +17,15 @@ import '../styles/global.css';
     <meta name="theme-color" content="#0f172a" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="manifest" href={withBase('/manifest.webmanifest')} />
+    <link rel="icon" type="image/svg+xml" href={withBase('/icon.svg')} />
   </head>
   <body>
     <main id="app-shell" class="app-shell">
       <img
         id="scene-backdrop"
         class="scene-backdrop"
-        src="/assets/scenes/abbey-road.webp"
+        src={versionedAssetUrl('/assets/scenes/abbey-road.webp')}
         alt=""
         hidden
         aria-hidden="true"

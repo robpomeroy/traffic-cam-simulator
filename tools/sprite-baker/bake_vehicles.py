@@ -70,21 +70,7 @@ def setup_overcast_lighting(scene, samples=48, denoise=True):
     sun_obj.rotation_euler = (math.radians(38), math.radians(15), math.radians(25))
 
 
-def import_and_normalise(glb_path, target_width_m):
-    bpy.ops.import_scene.gltf(filepath=glb_path)
-    meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
-    if not meshes:
-        raise RuntimeError(f"No meshes found in {glb_path}")
-
-    root = bpy.data.objects.new("VehicleRoot", None)
-    bpy.context.scene.collection.objects.link(root)
-    for obj in meshes:
-        if obj.parent is None:
-            obj.parent = root
-
-    bpy.context.view_layer.update()
-
-    # Compute world bounding box
+def compute_world_bbox(meshes):
     min_v = Vector((float("inf"), float("inf"), float("inf")))
     max_v = Vector((float("-inf"), float("-inf"), float("-inf")))
     for obj in meshes:
@@ -96,24 +82,35 @@ def import_and_normalise(glb_path, target_width_m):
             max_v.x = max(max_v.x, wc.x)
             max_v.y = max(max_v.y, wc.y)
             max_v.z = max(max_v.z, wc.z)
+    return min_v, max_v
 
+
+def import_and_normalise(glb_path, target_width_m):
+    existing = set(bpy.context.scene.objects)
+    bpy.ops.import_scene.gltf(filepath=glb_path)
+    imported = [obj for obj in bpy.context.scene.objects if obj not in existing]
+    meshes = [obj for obj in imported if obj.type == "MESH"]
+    if not meshes:
+        raise RuntimeError(f"No meshes found in {glb_path}")
+
+    root = bpy.data.objects.new("VehicleRoot", None)
+    bpy.context.scene.collection.objects.link(root)
+    # Parent ALL newly imported top-level nodes (including EMPTY wrappers), not just MESHes
+    for obj in imported:
+        if obj.parent is None:
+            obj.parent = root
+
+    bpy.context.view_layer.update()
+
+    # Compute world bounding box
+    min_v, max_v = compute_world_bbox(meshes)
     size = max_v - min_v
     # Normalise longest horizontal axis if needed: assume X=width, Y=length or vice-versa
     if size.x > size.y:
         # Rotate 90 deg so length runs along Y and width along X
         root.rotation_euler.z = math.radians(90)
         bpy.context.view_layer.update()
-        min_v = Vector((float("inf"), float("inf"), float("inf")))
-        max_v = Vector((float("-inf"), float("-inf"), float("-inf")))
-        for obj in meshes:
-            for corner in obj.bound_box:
-                wc = obj.matrix_world @ Vector(corner)
-                min_v.x = min(min_v.x, wc.x)
-                min_v.y = min(min_v.y, wc.y)
-                min_v.z = min(min_v.z, wc.z)
-                max_v.x = max(max_v.x, wc.x)
-                max_v.y = max(max_v.y, wc.y)
-                max_v.z = max(max_v.z, wc.z)
+        min_v, max_v = compute_world_bbox(meshes)
         size = max_v - min_v
 
     scale_factor = target_width_m / max(0.1, size.x)
@@ -121,16 +118,14 @@ def import_and_normalise(glb_path, target_width_m):
     bpy.context.view_layer.update()
 
     # Re-centre X=0, Y=0 and place bottom of tyres at Z=0
-    center_x = (min_v.x + max_v.x) * 0.5 * scale_factor
-    center_y = (min_v.y + max_v.y) * 0.5 * scale_factor
-    bottom_z = min_v.z * scale_factor
+    min_v, max_v = compute_world_bbox(meshes)
+    center_x = (min_v.x + max_v.x) * 0.5
+    center_y = (min_v.y + max_v.y) * 0.5
+    bottom_z = min_v.z
     root.location = (-center_x, -center_y, -bottom_z)
     bpy.context.view_layer.update()
 
-    return (
-        Vector((min_v.x * scale_factor - center_x, min_v.y * scale_factor - center_y, 0.0)),
-        Vector((max_v.x * scale_factor - center_x, max_v.y * scale_factor - center_y, size.z * scale_factor)),
-    )
+    return compute_world_bbox(meshes)
 
 
 def position_camera(cam_obj, target, distance_m, elev_deg, yaw_deg, focal_mm):

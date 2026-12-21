@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../engine/assets';
 ---
 
 <!doctype html>
@@ -91,7 +92,7 @@
     <header class="review-header">
       <div>
         <h1>Sprite Quality Gate</h1>
-        <span id="review-count">Loading vehicles...</span> · <a class="back-link" href="/">← Back to Live Cam</a>
+        <span id="review-count">Loading vehicles...</span> · <a class="back-link" href={withBase('/')}>← Back to Live Cam</a>
       </div>
       <div class="review-controls">
         <label>

@@ -573,19 +573,12 @@ export function initTrafficCamApp(): void {
 
     sim.step(dt);
 
-    // Auto-close popup when inspected vehicle exits the frame
-    if (selectedVehicleUid !== null) {
-      const stillVisible = sim.vehicles.some((v) => v.uid === selectedVehicleUid);
-      if (!stillVisible) {
-        closePopup();
-      }
-    }
-
     const minFrameMs = 1000 / QUALITY_CONFIG[settings.quality].targetFps;
     if (now - lastRenderTime >= minFrameMs - 1) {
       lastRenderTime = now;
       const scene = SCENES[settings.sceneId];
       const flipped = settings.drivingSide !== scene.defaultDrivingSide;
+      const activeCanvas = settings.renderMode === '3d' && !webglUnavailable ? canvas3d : canvas2d;
       getActiveCompositor().render(
         scene,
         sim.vehicles,
@@ -594,6 +587,22 @@ export function initTrafficCamApp(): void {
         flipped,
         settings.plateScale
       );
+
+      // Auto-close popup once inspected vehicle exits frame, fades out, or leaves sim
+      if (selectedVehicleUid !== null) {
+        const selected = sim.vehicles.find((v) => v.uid === selectedVehicleUid);
+        if (!selected || selected.opacity <= 0.02) {
+          closePopup();
+        } else if (selected.screenRect.w > 0 && selected.screenRect.h > 0) {
+          const rect = activeCanvas.getBoundingClientRect();
+          const r = selected.screenRect;
+          const offScreen =
+            r.x + r.w < 0 || r.x > rect.width || r.y + r.h < 0 || r.y > rect.height;
+          if (offScreen) {
+            closePopup();
+          }
+        }
+      }
     }
 
     requestAnimationFrame(frame);
