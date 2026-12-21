@@ -560,6 +560,10 @@ export function initTrafficCamApp(): void {
 
   canvas3d.addEventListener('pointerdown', (e) => handleCanvasTap(e, canvas3d));
   canvas2d.addEventListener('pointerdown', (e) => handleCanvasTap(e, canvas2d));
+  popup.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    closePopup();
+  });
 
   syncUiFromSettings();
 

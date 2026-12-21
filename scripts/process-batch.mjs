@@ -8,6 +8,13 @@ const ARTIFACT_DIR = process.env.ASSET_INPUT_DIR
 const ROSTER_PATH = path.resolve('scripts/fleet-roster.json');
 const VEHICLES_OUT = path.resolve('public/assets/vehicles');
 const FLEET_JSON_PATH = path.join(VEHICLES_OUT, 'fleet.json');
+const FORCE_REBUILD = process.argv.includes('--force');
+
+function shouldRebuild(rawPath, outPath) {
+  if (!rawPath) return false;
+  if (FORCE_REBUILD || !fs.existsSync(outPath)) return true;
+  return fs.statSync(rawPath).mtimeMs > fs.statSync(outPath).mtimeMs;
+}
 
 fs.mkdirSync(VEHICLES_OUT, { recursive: true });
 
@@ -275,7 +282,7 @@ async function main() {
     const frontOut = path.join(VEHICLES_OUT, `${item.id}-front.webp`);
     const rearOut = path.join(VEHICLES_OUT, `${item.id}-rear.webp`);
 
-    if (frontRaw && !fs.existsSync(frontOut)) {
+    if (shouldRebuild(frontRaw, frontOut)) {
       const targetW = item.category === 'bus' ? 760 : item.category === 'van' ? 680 : 640;
       const meta = await chromaKeyAndTrim(frontRaw, frontOut, targetW);
       if (item.allowRecolor) {
@@ -284,7 +291,7 @@ async function main() {
       console.log(`[batch] Processed ${item.id}-front (${meta.width}x${meta.height})`);
     }
 
-    if (rearRaw && !fs.existsSync(rearOut)) {
+    if (shouldRebuild(rearRaw, rearOut)) {
       const targetW = item.category === 'bus' ? 760 : item.category === 'van' ? 680 : 640;
       const meta = await chromaKeyAndTrim(rearRaw, rearOut, targetW);
       await extractBrakeOverlay(rearOut, path.join(VEHICLES_OUT, `${item.id}-rear-brakes.webp`), item.category === 'bus');

@@ -12,6 +12,9 @@ describe('asset URL resolution', () => {
     expect(withBase('/assets/scenes/abbey-road.webp', '/traffic-cam-simulator/')).toBe(
       '/traffic-cam-simulator/assets/scenes/abbey-road.webp'
     );
+    expect(
+      withBase('/traffic-cam-simulator/assets/scenes/abbey-road.webp', '/traffic-cam-simulator/')
+    ).toBe('/traffic-cam-simulator/assets/scenes/abbey-road.webp');
   });
 
   it('leaves relative and protocol-relative URLs untouched', () => {
