@@ -1,7 +1,7 @@
 import { DEFAULT_UK_PLATE_WEIGHTS } from '../engine/plate/generator';
 import { renderPlateToCanvas } from '../engine/plate/renderer';
-import { SceneCompositor } from '../engine/render/compositor';
-import { QUALITY_CONFIG, ThreeSceneCompositor } from '../engine/render/threeCompositor';
+import { QUALITY_CONFIG, SceneCompositor } from '../engine/render/compositor';
+import type { ThreeSceneCompositor } from '../engine/render/threeCompositor';
 import { SCENES } from '../engine/traffic/scenes';
 import { TrafficSimulation } from '../engine/traffic/simulation';
 import type {
@@ -149,12 +149,31 @@ export function initTrafficCamApp(): void {
 
   let activeFleet = UK_VEHICLE_CATALOG;
   let compositor3d: ThreeSceneCompositor | null = null;
+  let threeModule: typeof import('../engine/render/threeCompositor') | null = null;
+  let threeLoadingPromise: Promise<typeof import('../engine/render/threeCompositor') | null> | null = null;
   let webglUnavailable = false;
   const compositor2d = new SceneCompositor(canvas2d);
   const sim = new TrafficSimulation(SCENES[settings.sceneId], activeFleet, settings);
 
+  function loadThreeModule(): Promise<typeof import('../engine/render/threeCompositor') | null> {
+    if (threeModule) return Promise.resolve(threeModule);
+    if (threeLoadingPromise) return threeLoadingPromise;
+    threeLoadingPromise = import('../engine/render/threeCompositor')
+      .then((mod) => {
+        threeModule = mod;
+        return mod;
+      })
+      .catch(() => {
+        threeLoadingPromise = null;
+        return null;
+      });
+    return threeLoadingPromise;
+  }
+
   function recreateCanvas3dIfNeeded(): void {
-    const desiredAntialias = QUALITY_CONFIG[settings.quality].antialias;
+    const desiredAntialias = threeModule
+      ? threeModule.QUALITY_CONFIG[settings.quality].antialias
+      : settings.quality !== 'low';
     if (compositor3d && compositor3d.antialiasEnabled !== desiredAntialias) {
       compositor3d.dispose();
       compositor3d = null;
@@ -165,28 +184,52 @@ export function initTrafficCamApp(): void {
     }
   }
 
+  function ensureCompositor3dSync(): ThreeSceneCompositor | null {
+    if (!threeModule || webglUnavailable) return null;
+    recreateCanvas3dIfNeeded();
+    if (!compositor3d) {
+      try {
+        compositor3d = new threeModule.ThreeSceneCompositor(canvas3d, backdropImg, settings.quality);
+      } catch {
+        webglUnavailable = true;
+        settings.renderMode = '2.5d';
+        saveSettings(settings);
+        syncUiFromSettings();
+        return null;
+      }
+    }
+    return compositor3d;
+  }
+
   function getActiveCompositor(): ThreeSceneCompositor | SceneCompositor {
     if (settings.renderMode === '3d' && !webglUnavailable) {
-      recreateCanvas3dIfNeeded();
-      if (!compositor3d) {
-        try {
-          compositor3d = new ThreeSceneCompositor(canvas3d, backdropImg, settings.quality);
-        } catch {
-          webglUnavailable = true;
-          settings.renderMode = '2.5d';
-          saveSettings(settings);
-          syncUiFromSettings();
-          return compositor2d;
+      const comp3d = ensureCompositor3dSync();
+      if (comp3d) return comp3d;
+      void loadThreeModule().then((mod) => {
+        if (mod && settings.renderMode === '3d' && !webglUnavailable) {
+          const ready = ensureCompositor3dSync();
+          if (ready) {
+            void ready.preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet);
+            syncUiFromSettings();
+          }
         }
-      }
-      return compositor3d;
+      });
+    }
+    return compositor2d;
+  }
+
+  async function resolveActiveCompositor(): Promise<ThreeSceneCompositor | SceneCompositor> {
+    if (settings.renderMode === '3d' && !webglUnavailable) {
+      await loadThreeModule();
+      const comp3d = ensureCompositor3dSync();
+      if (comp3d) return comp3d;
     }
     return compositor2d;
   }
 
   // Preload initial scene & vehicles, then spawn starter cars and lazily load extended fleet
-  getActiveCompositor()
-    .preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet)
+  resolveActiveCompositor()
+    .then((comp) => comp.preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet))
     .then(() => {
       const scene = SCENES[settings.sceneId];
       if (scene.lanes[0]) sim.spawnInLane(scene.lanes[0], 26);
@@ -195,7 +238,8 @@ export function initTrafficCamApp(): void {
       loadExtendedFleet().then(async (extended) => {
         if (extended !== activeFleet && extended.length > 0) {
           activeFleet = extended;
-          await getActiveCompositor().preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet);
+          const comp = await resolveActiveCompositor();
+          await comp.preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet);
           sim.updateFleet(activeFleet);
         }
       });
@@ -420,7 +464,7 @@ export function initTrafficCamApp(): void {
       const requested = btn.dataset.renderMode === '2.5d' ? '2.5d' : '3d';
       if (requested === '3d' && webglUnavailable) return;
       settings.renderMode = requested;
-      const comp = getActiveCompositor();
+      const comp = await resolveActiveCompositor();
       saveSettings(settings);
       syncUiFromSettings();
       await comp.preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet);
