@@ -7,6 +7,38 @@ import type {
   VehicleDefinition,
 } from '../types';
 import { buildVehicleMesh, type BuiltVehicleMesh } from './threeVehicles';
+import type { RoadCameraConfig } from '../traffic/perspective';
+
+/**
+ * Configures a Three.js PerspectiveCamera to match a cover-fitted 16:9 backdrop
+ * while strictly preserving square pixels (no horizontal/vertical squashing).
+ */
+export function applyCameraConfig(
+  camera: THREE.PerspectiveCamera,
+  camCfg: RoadCameraConfig,
+  width: number,
+  height: number
+): void {
+  const aspect = width / Math.max(1, height);
+  const imgAspect = 16 / 9;
+  const effectiveFocalY =
+    aspect > imgAspect ? camCfg.focalY * (aspect / imgAspect) : camCfg.focalY;
+
+  const fovRad = 2 * Math.atan(0.5 / effectiveFocalY);
+  camera.fov = THREE.MathUtils.radToDeg(fovRad);
+  camera.aspect = aspect;
+  camera.far = Math.max(300, camCfg.farZ + 40);
+  camera.position.set(0, camCfg.cameraHeightM, 0);
+
+  // Aim the camera downward toward the road plane so the horizon aligns naturally with vpY
+  const tanPitch = (1 - 2 * camCfg.vpY) / (2 * effectiveFocalY);
+  camera.lookAt(0, camCfg.cameraHeightM - tanPitch, -1);
+  camera.updateProjectionMatrix();
+
+  // Shift horizontal vanishing point while keeping proj.elements[0] and [5] at square pixel ratio
+  const vpXScale = aspect < imgAspect ? imgAspect / aspect : 1;
+  camera.projectionMatrix.elements[8] = -(2 * camCfg.vpX - 1) * vpXScale;
+}
 
 export const QUALITY_CONFIG: Record<
   QualityTier,
@@ -88,35 +120,7 @@ export class ThreeSceneCompositor {
   }
 
   private syncCamera(sceneDef: SceneDefinition, width: number, height: number): void {
-    const camCfg = sceneDef.camera3d ?? sceneDef.camera;
-    const aspect = width / Math.max(1, height);
-
-    // Match cover-fitted 16:9 backdrop scaling for both horizontal (focalX) and vertical (focalY) axes
-    const imgAspect = 16 / 9;
-    let effectiveFocalX = camCfg.focalX;
-    let effectiveFocalY = camCfg.focalY;
-    if (aspect < imgAspect) {
-      effectiveFocalX = camCfg.focalX * (imgAspect / aspect);
-    } else {
-      effectiveFocalY = camCfg.focalY * (aspect / imgAspect);
-    }
-
-    const fovRad = 2 * Math.atan(0.5 / effectiveFocalY);
-    this.camera.fov = THREE.MathUtils.radToDeg(fovRad);
-    this.camera.aspect = aspect;
-    this.camera.far = Math.max(300, camCfg.farZ + 40);
-    this.camera.position.set(0, camCfg.cameraHeightM, 0);
-
-    // Aim the camera downward toward the road plane so the horizon aligns naturally with vpY
-    const tanPitch = (1 - 2 * camCfg.vpY) / (2 * effectiveFocalY);
-    this.camera.lookAt(0, camCfg.cameraHeightM - tanPitch, -1);
-    this.camera.updateProjectionMatrix();
-
-    // Apply calibrated horizontal focal factor and horizontal vanishing-point offset
-    const proj = this.camera.projectionMatrix;
-    proj.elements[0] = 2 * effectiveFocalX;
-    proj.elements[5] = 2 * effectiveFocalY;
-    proj.elements[8] = -(2 * camCfg.vpX - 1);
+    applyCameraConfig(this.camera, sceneDef.camera3d ?? sceneDef.camera, width, height);
   }
 
   private getOrCreateEntry(v: ActiveVehicle): VehicleRenderEntry {

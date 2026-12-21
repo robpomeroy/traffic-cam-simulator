@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { applyCameraConfig } from '../src/engine/render/threeCompositor';
 import { projectRoadPoint, type RoadCameraConfig } from '../src/engine/traffic/perspective';
 
 const ABBEY_CAM: RoadCameraConfig = {
@@ -41,5 +43,21 @@ describe('PerspectiveRoadCamera', () => {
 
     expect(horizon.opacity).toBe(0);
     expect(bottom.y).toBeGreaterThan(1.5);
+  });
+
+  it('preserves square pixels in 3D camera projection across viewport aspects', () => {
+    const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.5, 220);
+    const viewports: Array<[number, number]> = [
+      [1920, 1080], // 16:9 desktop
+      [1024, 1366], // portrait iPad
+      [2560, 1080], // ultrawide
+    ];
+
+    for (const [w, h] of viewports) {
+      const aspect = w / h;
+      applyCameraConfig(camera, ABBEY_CAM, w, h);
+      const { elements } = camera.projectionMatrix;
+      expect(elements[0] * aspect).toBeCloseTo(elements[5], 5);
+    }
   });
 });
