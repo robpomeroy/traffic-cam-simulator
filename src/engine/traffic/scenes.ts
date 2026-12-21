@@ -19,9 +19,9 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
     camera3d: {
       vpX: 0.5,
       vpY: 0.335,
-      cameraHeightM: 4.5,
+      cameraHeightM: 3.25,
       focalX: 1.22,
-      focalY: 1.48,
+      focalY: 2.05,
       nearZ: 3.4,
       farZ: 280,
     },
@@ -72,9 +72,9 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
     camera3d: {
       vpX: 0.515,
       vpY: 0.24,
-      cameraHeightM: 4.9,
+      cameraHeightM: 3.6,
       focalX: 1.24,
-      focalY: 1.4,
+      focalY: 1.9,
       nearZ: 3.8,
       farZ: 95,
     },
