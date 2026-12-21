@@ -155,6 +155,13 @@ export function initTrafficCamApp(): void {
   const compositor2d = new SceneCompositor(canvas2d);
   const sim = new TrafficSimulation(SCENES[settings.sceneId], activeFleet, settings);
 
+  function fallbackTo2d(): void {
+    webglUnavailable = true;
+    settings.renderMode = '2.5d';
+    saveSettings(settings);
+    syncUiFromSettings();
+  }
+
   function loadThreeModule(): Promise<typeof import('../engine/render/threeCompositor') | null> {
     if (threeModule) return Promise.resolve(threeModule);
     if (threeLoadingPromise) return threeLoadingPromise;
@@ -165,6 +172,7 @@ export function initTrafficCamApp(): void {
       })
       .catch(() => {
         threeLoadingPromise = null;
+        fallbackTo2d();
         return null;
       });
     return threeLoadingPromise;
@@ -191,10 +199,7 @@ export function initTrafficCamApp(): void {
       try {
         compositor3d = new threeModule.ThreeSceneCompositor(canvas3d, backdropImg, settings.quality);
       } catch {
-        webglUnavailable = true;
-        settings.renderMode = '2.5d';
-        saveSettings(settings);
-        syncUiFromSettings();
+        fallbackTo2d();
         return null;
       }
     }

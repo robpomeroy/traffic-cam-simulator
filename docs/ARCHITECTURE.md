@@ -52,7 +52,7 @@ flowchart LR
 
 ### 1. 3D-to-2D Calibrated Road Camera (`src/engine/traffic/perspective.ts`)
 Vehicles are simulated in physical 3D world coordinates (`lateralXM` from the road centreline and `depthZM` from the camera in metres) rather than 2D pixel offsets. `projectRoadPoint()` projects each vehicle onto the backdrop's vanishing point `(vpX, vpY)` and scales its width proportionally to `1 / depthZM`.
-- Vehicles spawn at `farZ` (`280 m` on Abbey Road) with smooth atmospheric fade-in and drive past `nearZ` until their entire height clears the bottom viewport edge.
+- Vehicles spawn at `farZ` (`185 m` on Abbey Road; `70 m` on Supermarket Car Park) with smooth atmospheric fade-in and drive past `nearZ` until their entire height clears the bottom viewport edge.
 - Headway spacing (`11.5 m`) and zebra-crossing stops are calculated in true metres.
 
 ### 2. Dual Renderers & Independent Cameras (`src/engine/render/`)
