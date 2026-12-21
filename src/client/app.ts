@@ -121,7 +121,7 @@ const QUALITY_NAMES: Record<QualityTier, string> = {
 export function initTrafficCamApp(): void {
   const shell = document.getElementById('app-shell')!;
   const backdropImg = document.getElementById('scene-backdrop') as HTMLImageElement;
-  const canvas3d = document.getElementById('cam-canvas-3d') as HTMLCanvasElement;
+  let canvas3d = document.getElementById('cam-canvas-3d') as HTMLCanvasElement;
   const canvas2d = document.getElementById('cam-canvas-2d') as HTMLCanvasElement;
   const camBadgeText = document.getElementById('cam-badge-text')!;
 
@@ -150,8 +150,21 @@ export function initTrafficCamApp(): void {
   const compositor2d = new SceneCompositor(canvas2d);
   const sim = new TrafficSimulation(SCENES[settings.sceneId], activeFleet, settings);
 
+  function recreateCanvas3dIfNeeded(): void {
+    const desiredAntialias = QUALITY_CONFIG[settings.quality].antialias;
+    if (compositor3d && compositor3d.antialiasEnabled !== desiredAntialias) {
+      compositor3d.dispose();
+      compositor3d = null;
+      const freshCanvas = canvas3d.cloneNode(false) as HTMLCanvasElement;
+      canvas3d.replaceWith(freshCanvas);
+      canvas3d = freshCanvas;
+      canvas3d.addEventListener('pointerdown', (e) => handleCanvasTap(e, canvas3d));
+    }
+  }
+
   function getActiveCompositor(): ThreeSceneCompositor | SceneCompositor {
     if (settings.renderMode === '3d' && !webglUnavailable) {
+      recreateCanvas3dIfNeeded();
       if (!compositor3d) {
         try {
           compositor3d = new ThreeSceneCompositor(canvas3d, backdropImg, settings.quality);
@@ -360,6 +373,7 @@ export function initTrafficCamApp(): void {
   qualityRange.addEventListener('input', () => {
     const idx = Number(qualityRange.value);
     settings.quality = QUALITY_TIERS[idx] ?? 'high';
+    recreateCanvas3dIfNeeded();
     saveSettings(settings);
     syncUiFromSettings();
   });

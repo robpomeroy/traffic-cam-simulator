@@ -32,6 +32,7 @@ export class ThreeSceneCompositor {
   private entries = new Map<number, VehicleRenderEntry>();
   private backdropImg: HTMLImageElement;
   private selectionRing: THREE.Mesh;
+  public readonly antialiasEnabled: boolean;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -39,10 +40,11 @@ export class ThreeSceneCompositor {
     initialQuality: QualityTier = 'high'
   ) {
     this.backdropImg = backdropEl;
+    this.antialiasEnabled = QUALITY_CONFIG[initialQuality].antialias;
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       alpha: true,
-      antialias: QUALITY_CONFIG[initialQuality].antialias,
+      antialias: this.antialiasEnabled,
       powerPreference: 'high-performance',
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -162,6 +164,16 @@ export class ThreeSceneCompositor {
         }
       }
     });
+  }
+
+  public dispose(): void {
+    for (const entry of this.entries.values()) {
+      this.disposeEntry(entry);
+    }
+    this.entries.clear();
+    this.selectionRing.geometry.dispose();
+    (this.selectionRing.material as THREE.Material).dispose();
+    this.renderer.dispose();
   }
 
   public render(
