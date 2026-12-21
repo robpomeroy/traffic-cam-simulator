@@ -35,13 +35,14 @@ export class ThreeSceneCompositor {
 
   constructor(
     private canvas: HTMLCanvasElement,
-    backdropEl: HTMLImageElement
+    backdropEl: HTMLImageElement,
+    initialQuality: QualityTier = 'high'
   ) {
     this.backdropImg = backdropEl;
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       alpha: true,
-      antialias: true,
+      antialias: QUALITY_CONFIG[initialQuality].antialias,
       powerPreference: 'high-performance',
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -203,7 +204,21 @@ export class ThreeSceneCompositor {
       const entry = this.getOrCreateEntry(v);
       const { built } = entry;
 
-      built.group.visible = v.opacity > 0.02;
+      const visible = v.opacity > 0.01;
+      built.group.visible = visible;
+      if (!visible) continue;
+
+      const isFading = v.opacity < 0.99;
+      for (const mat of built.fadeMaterials) {
+        if (mat.transparent !== isFading) {
+          mat.transparent = isFading;
+          mat.depthWrite = !isFading;
+          mat.needsUpdate = true;
+        }
+        mat.opacity = v.opacity;
+      }
+      built.shadowMat.opacity = v.opacity;
+
       built.group.position.set(v.lateralXM, 0, -v.depthZM);
       // Approaching vehicles face +Z (toward camera); departing face -Z (away from camera)
       built.group.rotation.y = v.direction === 'approaching' ? 0 : Math.PI;

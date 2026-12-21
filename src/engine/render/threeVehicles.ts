@@ -5,6 +5,8 @@ export interface BuiltVehicleMesh {
   group: THREE.Group;
   paintMat: THREE.MeshStandardMaterial;
   brakeMat: THREE.MeshStandardMaterial;
+  shadowMat: THREE.MeshBasicMaterial;
+  fadeMaterials: THREE.Material[];
   frontPlateMesh: THREE.Mesh;
   rearPlateMesh: THREE.Mesh;
   wheels: THREE.Group[];
@@ -464,10 +466,30 @@ export function buildVehicleMesh(def: VehicleDefinition, colorHex: string): Buil
   rearPlateMesh.position.set(0, spec.plateY + 0.04, spec.rearPlateZ - 0.095);
   group.add(rearPlateMesh);
 
+  const fadeMaterialSet = new Set<THREE.Material>([
+    paintMat,
+    glassMat,
+    trimMat,
+    brakeMat,
+    headMat,
+    frontPlateMat,
+    rearPlateMat,
+  ]);
+  for (const wheel of wheels) {
+    wheel.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) fadeMaterialSet.add(m);
+      }
+    });
+  }
+
   return {
     group,
     paintMat,
     brakeMat,
+    shadowMat,
+    fadeMaterials: [...fadeMaterialSet],
     frontPlateMesh,
     rearPlateMesh,
     wheels,

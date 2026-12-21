@@ -154,7 +154,7 @@ export function initTrafficCamApp(): void {
     if (settings.renderMode === '3d' && !webglUnavailable) {
       if (!compositor3d) {
         try {
-          compositor3d = new ThreeSceneCompositor(canvas3d, backdropImg);
+          compositor3d = new ThreeSceneCompositor(canvas3d, backdropImg, settings.quality);
         } catch {
           webglUnavailable = true;
           settings.renderMode = '2.5d';

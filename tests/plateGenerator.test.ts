@@ -28,6 +28,24 @@ describe('Plate Engine — Strict Real-World Date Validation', () => {
     expect(decCodes).not.toContain('77');
   });
 
+  it('respects Europe/London GMT/BST release boundaries regardless of host timezone', () => {
+    // 2026-02-28 23:59:59 GMT -> still February in UK
+    const beforeMar = getValidGbAgeCodes(new Date('2026-02-28T23:59:59Z')).map((c) => c.code);
+    expect(beforeMar).not.toContain('26');
+
+    // 2026-03-01 00:00:00 GMT -> March in UK
+    const atMar = getValidGbAgeCodes(new Date('2026-03-01T00:00:00Z')).map((c) => c.code);
+    expect(atMar).toContain('26');
+
+    // 2026-08-31 22:59:59Z == 2026-08-31 23:59:59 BST -> still August in UK
+    const beforeSep = getValidGbAgeCodes(new Date('2026-08-31T22:59:59Z')).map((c) => c.code);
+    expect(beforeSep).not.toContain('76');
+
+    // 2026-08-31 23:00:00Z == 2026-09-01 00:00:00 BST -> September in UK
+    const atSep = getValidGbAgeCodes(new Date('2026-08-31T23:00:00Z')).map((c) => c.code);
+    expect(atSep).toContain('76');
+  });
+
   it('never generates future ROI half-year codes', () => {
     const may2026 = new Date('2026-05-10T12:00:00Z');
     const mayCodes = getValidRoiHalfYears(may2026).map((c) => c.code);

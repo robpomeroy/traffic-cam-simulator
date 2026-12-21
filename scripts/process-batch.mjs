@@ -225,12 +225,12 @@ async function detectPlateQuad(spritePath, isRear) {
       while (q.length > 0) {
         const cur = q.pop();
         comp.push(cur);
-        for (const n of [cur - 1, cur + 1, cur - width, cur + width]) {
-          if (n >= 0 && n < width * height && mask[n] && !visited[n]) {
-            visited[n] = 1;
-            q.push(n);
-          }
-        }
+        const cx = cur % width;
+        const cy = (cur - cx) / width;
+        if (cx > 0 && mask[cur - 1] && !visited[cur - 1]) { visited[cur - 1] = 1; q.push(cur - 1); }
+        if (cx < width - 1 && mask[cur + 1] && !visited[cur + 1]) { visited[cur + 1] = 1; q.push(cur + 1); }
+        if (cy > 0 && mask[cur - width] && !visited[cur - width]) { visited[cur - width] = 1; q.push(cur - width); }
+        if (cy < height - 1 && mask[cur + width] && !visited[cur + width]) { visited[cur + width] = 1; q.push(cur + width); }
       }
       if (comp.length > best.length && comp.length < width * height * 0.08) best = comp;
     }

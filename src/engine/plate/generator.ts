@@ -29,14 +29,31 @@ export interface AgeCodeEntry {
   year: number;
 }
 
+function getUkYearMonth(now: Date): { year: number; month: number } {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/London',
+      year: 'numeric',
+      month: 'numeric',
+    }).formatToParts(now);
+    const year = Number(parts.find((p) => p.type === 'year')?.value);
+    const month = Number(parts.find((p) => p.type === 'month')?.value);
+    if (Number.isFinite(year) && Number.isFinite(month)) {
+      return { year, month };
+    }
+  } catch {
+    // Fallback to UTC if Intl timeZone is unavailable
+  }
+  return { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 };
+}
+
 /**
  * Returns all valid GB 2001+ age identifiers up to `now` (never future-dated).
  * March–August of year Y unlocks `YY` (from 2002 onwards).
  * September–February of year Y unlocks `YY + 50` (from Sept 2001 onwards).
  */
 export function getValidGbAgeCodes(now: Date = new Date()): AgeCodeEntry[] {
-  const year = now.getFullYear();
-  const month = now.getMonth() + 1; // 1..12
+  const { year, month } = getUkYearMonth(now);
   const entries: AgeCodeEntry[] = [];
 
   for (let y = 2001; y <= year; y++) {
@@ -66,8 +83,7 @@ export interface RoiPeriodEntry {
  * Jan–Jun unlocks `YY1`, Jul–Dec unlocks `YY2`.
  */
 export function getValidRoiHalfYears(now: Date = new Date()): RoiPeriodEntry[] {
-  const year = now.getFullYear();
-  const month = now.getMonth() + 1;
+  const { year, month } = getUkYearMonth(now);
   const entries: RoiPeriodEntry[] = [];
 
   for (let y = 2013; y <= year; y++) {

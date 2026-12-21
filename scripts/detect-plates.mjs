@@ -56,13 +56,10 @@ async function detectPlateQuad(file, isRear) {
         comp.push(cur);
         const cx = cur % width;
         const cy = (cur - cx) / width;
-        const nbs = [cur - 1, cur + 1, cur - width, cur + width];
-        for (const n of nbs) {
-          if (n >= 0 && n < width * height && mask[n] && !visited[n]) {
-            visited[n] = 1;
-            q.push(n);
-          }
-        }
+        if (cx > 0 && mask[cur - 1] && !visited[cur - 1]) { visited[cur - 1] = 1; q.push(cur - 1); }
+        if (cx < width - 1 && mask[cur + 1] && !visited[cur + 1]) { visited[cur + 1] = 1; q.push(cur + 1); }
+        if (cy > 0 && mask[cur - width] && !visited[cur - width]) { visited[cur - width] = 1; q.push(cur - width); }
+        if (cy < height - 1 && mask[cur + width] && !visited[cur + width]) { visited[cur + width] = 1; q.push(cur + width); }
       }
       if (comp.length > bestPixels.length) {
         bestPixels = comp;
