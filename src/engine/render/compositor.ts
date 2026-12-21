@@ -204,7 +204,9 @@ export class SceneCompositor {
       const vw = v.widthNorm * drawW;
       const vh = vw * (angle.height / angle.width);
 
-      const screenXNorm = drivingSideFlipped ? 1 - v.x : v.x;
+      // Shift v.x by (1 - 2*vpX) when the backdrop is mirrored so the vanishing point aligns
+      // without re-negating the lane offset that TrafficSimulation already flipped.
+      const screenXNorm = drivingSideFlipped ? v.x + (1 - 2 * scene.camera.vpX) : v.x;
       const cx = drawX + screenXNorm * drawW;
       const by = drawY + v.y * drawH;
       const vx = cx - vw / 2;
