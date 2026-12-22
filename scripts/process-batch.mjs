@@ -278,6 +278,11 @@ async function main() {
     : [];
   const byId = new Map(existingFleet.map((v) => [v.id, v]));
 
+  const fleetJsonMtime = fs.existsSync(FLEET_JSON_PATH)
+    ? fs.statSync(FLEET_JSON_PATH).mtimeMs
+    : 0;
+  const updatedEntries = new Map();
+
   let processedCount = 0;
   for (const item of roster) {
     const safeId = item.id.replace(/-/g, '_');
@@ -315,7 +320,11 @@ async function main() {
 
     if (fs.existsSync(frontOut) && fs.existsSync(rearOut)) {
       const existing = byId.get(item.id);
-      if (existing && !frontRebuilt && !rearRebuilt && !FORCE_REBUILD) {
+      const frontNewerThanManifest = fs.statSync(frontOut).mtimeMs > fleetJsonMtime;
+      const rearNewerThanManifest = fs.statSync(rearOut).mtimeMs > fleetJsonMtime;
+      const frontChanged = frontRebuilt || frontNewerThanManifest || FORCE_REBUILD;
+      const rearChanged = rearRebuilt || rearNewerThanManifest || FORCE_REBUILD;
+      if (existing && !frontChanged && !rearChanged) {
         // Preserve existing calibrated fleet.json entry (including manually tuned plateQuad values)
         processedCount++;
         continue;
@@ -323,11 +332,11 @@ async function main() {
       const fMeta = await sharp(frontOut).metadata();
       const rMeta = await sharp(rearOut).metadata();
       const fQuad =
-        !frontRebuilt && !FORCE_REBUILD && existing?.front?.plateQuad
+        !frontChanged && existing?.front?.plateQuad
           ? existing.front.plateQuad
           : await detectPlateQuad(frontOut, false);
       const rQuad =
-        !rearRebuilt && !FORCE_REBUILD && existing?.rear?.plateQuad
+        !rearChanged && existing?.rear?.plateQuad
           ? existing.rear.plateQuad
           : await detectPlateQuad(rearOut, true);
 
@@ -357,14 +366,25 @@ async function main() {
           plateQuad: rQuad,
         },
       };
+      updatedEntries.set(item.id, entry);
       byId.set(item.id, entry);
       processedCount++;
     }
   }
 
-  const fleet = [...byId.values()];
-  fs.writeFileSync(FLEET_JSON_PATH, JSON.stringify(fleet, null, 2));
-  console.log(`[batch] fleet.json updated: ${fleet.length} vehicles ready (${processedCount} matched from roster).`);
+  // Re-read fleet.json immediately before writing so concurrent edits to other vehicles are preserved
+  const latestFleet = fs.existsSync(FLEET_JSON_PATH)
+    ? JSON.parse(fs.readFileSync(FLEET_JSON_PATH, 'utf8'))
+    : [];
+  const merged = new Map(latestFleet.map((v) => [v.id, v]));
+  for (const [id, entry] of updatedEntries) {
+    merged.set(id, entry);
+  }
+  const fleet = [...merged.values()];
+  const tmpPath = `${FLEET_JSON_PATH}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(fleet, null, 2));
+  fs.renameSync(tmpPath, FLEET_JSON_PATH);
+  console.log(`[batch] fleet.json updated: ${fleet.length} vehicles ready (${processedCount} matched from roster, ${updatedEntries.size} updated).`);
 }
 
 main().catch((err) => {

@@ -111,12 +111,43 @@ export async function initReviewPage(): Promise<void> {
 
       const header = document.createElement('div');
       header.className = 'card-header';
-      header.innerHTML = `
-        <div>
-          <h2>${def.makeModel}</h2>
-          <p class="card-meta"><code>${def.id}</code> · ${def.widthMetres}m · ${def.allowRecolor ? 'Recolourable' : 'Fixed colour'} · <strong>${source}</strong></p>
-        </div>
-      `;
+      const headerBody = document.createElement('div');
+      const titleEl = document.createElement('h2');
+      titleEl.textContent = String(def.makeModel);
+
+      const metaEl = document.createElement('p');
+      metaEl.className = 'card-meta';
+      const idCode = document.createElement('code');
+      idCode.textContent = String(def.id);
+      const sourceStrong = document.createElement('strong');
+      sourceStrong.textContent = source;
+      const rev = (def as VehicleDefinition & { revision?: string }).revision;
+      metaEl.append(
+        idCode,
+        document.createTextNode(
+          ` · ${def.widthMetres}m · ${def.allowRecolor ? 'Recolourable' : 'Fixed colour'} · `
+        ),
+        sourceStrong,
+        ...(rev ? [document.createTextNode(` · rev ${rev}`)] : [])
+      );
+      headerBody.append(titleEl, metaEl);
+      header.appendChild(headerBody);
+
+      if (source === 'Candidate') {
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.textContent = 'Copy inspected JSON';
+        copyBtn.style.cssText =
+          'background:#1e293b;color:#facc15;border:1px solid rgba(250,204,21,0.45);border-radius:0.5rem;padding:0.35rem 0.7rem;cursor:pointer;font-weight:600;';
+        copyBtn.addEventListener('click', () => {
+          void navigator.clipboard?.writeText(JSON.stringify(def, null, 2));
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => {
+            copyBtn.textContent = 'Copy inspected JSON';
+          }, 1500);
+        });
+        header.appendChild(copyBtn);
+      }
 
       const previews = document.createElement('div');
       previews.className = 'preview-pair';

@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -6,8 +7,17 @@ import sharp from 'sharp';
 const MODELS_DIR = path.resolve('tools/sprite-baker/models');
 const RAW_OUT_DIR = path.resolve('tools/sprite-baker/out');
 const VEHICLES_OUT = path.resolve('public/assets/vehicles');
+const CANDIDATES_DIR = path.join(VEHICLES_OUT, 'candidates');
 const CONFIG_PATH = path.resolve('tools/sprite-baker/config.json');
 const SCRIPT_PATH = path.resolve('tools/sprite-baker/bake_vehicles.py');
+
+function hashFiles(paths) {
+  const h = crypto.createHash('sha256');
+  for (const p of paths) {
+    h.update(fs.readFileSync(p));
+  }
+  return h.digest('hex').slice(0, 12);
+}
 
 function findBlenderExecutable() {
   if (process.env.BLENDER_BIN && fs.existsSync(process.env.BLENDER_BIN)) {
@@ -78,6 +88,7 @@ async function main() {
   fs.mkdirSync(MODELS_DIR, { recursive: true });
   fs.mkdirSync(RAW_OUT_DIR, { recursive: true });
   fs.mkdirSync(VEHICLES_OUT, { recursive: true });
+  fs.mkdirSync(CANDIDATES_DIR, { recursive: true });
 
   const blender = findBlenderExecutable();
   try {
@@ -109,14 +120,17 @@ async function main() {
     );
 
     const meta = JSON.parse(fs.readFileSync(path.join(RAW_OUT_DIR, `${id}-meta.json`), 'utf8'));
-    const frontOut = path.join(VEHICLES_OUT, `${id}-front.webp`);
-    const rearOut = path.join(VEHICLES_OUT, `${id}-rear.webp`);
+    // Stage baked sprites in candidates/ so published fleet assets are never overwritten pre-approval
+    const frontOut = path.join(CANDIDATES_DIR, `${id}-front.webp`);
+    const rearOut = path.join(CANDIDATES_DIR, `${id}-rear.webp`);
 
     const fTrim = await trimAndSaveWebp(meta.views.front.rawPng, frontOut, 640);
     const rTrim = await trimAndSaveWebp(meta.views.rear.rawPng, rearOut, 640);
+    const revision = hashFiles([frontOut, rearOut]);
 
     candidates.push({
       id,
+      revision,
       makeModel: id.replace(/-/g, ' '),
       category: 'hatchback',
       isElectric: false,
@@ -126,13 +140,13 @@ async function main() {
       ukWeight: 15,
       widthMetres: meta.widthMetres,
       front: {
-        src: `/assets/vehicles/${id}-front.webp`,
+        src: `/assets/vehicles/candidates/${id}-front.webp`,
         width: fTrim.width,
         height: fTrim.height,
         plateQuad: remapQuadToCrop(meta.views.front.plateQuad, fTrim.crop),
       },
       rear: {
-        src: `/assets/vehicles/${id}-rear.webp`,
+        src: `/assets/vehicles/candidates/${id}-rear.webp`,
         width: rTrim.width,
         height: rTrim.height,
         plateQuad: remapQuadToCrop(meta.views.rear.plateQuad, rTrim.crop),
@@ -140,7 +154,9 @@ async function main() {
     });
   }
 
-  fs.writeFileSync(candidatesPath, JSON.stringify(candidates, null, 2));
+  const tmpCandidates = `${candidatesPath}.tmp`;
+  fs.writeFileSync(tmpCandidates, JSON.stringify(candidates, null, 2));
+  fs.renameSync(tmpCandidates, candidatesPath);
   console.log(`[baker] Wrote ${candidates.length} baked vehicle(s) to ${candidatesPath}. Inspect them at /review!`);
 }
 
