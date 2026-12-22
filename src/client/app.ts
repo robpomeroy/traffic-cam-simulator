@@ -157,6 +157,12 @@ export function initTrafficCamApp(): void {
   const sim = new TrafficSimulation(SCENES[settings.sceneId], activeFleet, settings);
 
   let sceneLoadSeq = 0;
+  let appliedSceneId: SceneId = settings.sceneId;
+
+  function applySimScene(sceneId: SceneId): void {
+    sim.setScene(SCENES[sceneId]);
+    appliedSceneId = sceneId;
+  }
 
   function fallbackTo2d(): void {
     webglUnavailable = true;
@@ -350,7 +356,7 @@ export function initTrafficCamApp(): void {
     const scene = SCENES[settings.sceneId];
     await getActiveCompositor().preloadSceneAndFleet(scene, activeFleet);
     if (seq !== sceneLoadSeq) return;
-    sim.setScene(scene);
+    applySimScene(scene.id);
   });
 
   btnPace.addEventListener('click', () => {
@@ -377,7 +383,7 @@ export function initTrafficCamApp(): void {
     const paces: PaceLevel[] = ['quiet', 'normal', 'busy'];
     const nextScene = scenes[Math.floor(Math.random() * scenes.length)];
     const nextPace = paces[Math.floor(Math.random() * paces.length)];
-    const sceneChanged = nextScene !== settings.sceneId;
+    const sceneChanged = nextScene !== appliedSceneId;
 
     settings.sceneId = nextScene;
     settings.pace = nextPace;
@@ -390,7 +396,7 @@ export function initTrafficCamApp(): void {
     if (sceneChanged) {
       await getActiveCompositor().preloadSceneAndFleet(scene, activeFleet);
       if (seq !== sceneLoadSeq) return;
-      sim.setScene(scene);
+      applySimScene(scene.id);
     } else {
       if (scene.lanes[0]) sim.spawnInLane(scene.lanes[0], 32);
     }
@@ -410,7 +416,7 @@ export function initTrafficCamApp(): void {
     const scene = SCENES[settings.sceneId];
     await getActiveCompositor().preloadSceneAndFleet(scene, activeFleet);
     if (seq !== sceneLoadSeq) return;
-    sim.setScene(scene);
+    applySimScene(scene.id);
   });
 
   function enterWatchMode(): void {

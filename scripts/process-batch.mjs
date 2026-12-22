@@ -289,7 +289,8 @@ async function main() {
 
     const frontMaskOut = path.join(VEHICLES_OUT, `${item.id}-front-mask.png`);
     const frontDerived = item.allowRecolor ? [frontMaskOut] : [];
-    if (shouldRebuild(frontRaw, frontOut, frontDerived)) {
+    const frontRebuilt = shouldRebuild(frontRaw, frontOut, frontDerived);
+    if (frontRebuilt) {
       const targetW = item.category === 'bus' ? 760 : item.category === 'van' ? 680 : 640;
       const meta = await chromaKeyAndTrim(frontRaw, frontOut, targetW);
       if (item.allowRecolor) {
@@ -301,7 +302,8 @@ async function main() {
     const rearBrakesOut = path.join(VEHICLES_OUT, `${item.id}-rear-brakes.webp`);
     const rearMaskOut = path.join(VEHICLES_OUT, `${item.id}-rear-mask.png`);
     const rearDerived = item.allowRecolor ? [rearBrakesOut, rearMaskOut] : [rearBrakesOut];
-    if (shouldRebuild(rearRaw, rearOut, rearDerived)) {
+    const rearRebuilt = shouldRebuild(rearRaw, rearOut, rearDerived);
+    if (rearRebuilt) {
       const targetW = item.category === 'bus' ? 760 : item.category === 'van' ? 680 : 640;
       const meta = await chromaKeyAndTrim(rearRaw, rearOut, targetW);
       await extractBrakeOverlay(rearOut, rearBrakesOut, item.category === 'bus');
@@ -312,10 +314,22 @@ async function main() {
     }
 
     if (fs.existsSync(frontOut) && fs.existsSync(rearOut)) {
+      const existing = byId.get(item.id);
+      if (existing && !frontRebuilt && !rearRebuilt && !FORCE_REBUILD) {
+        // Preserve existing calibrated fleet.json entry (including manually tuned plateQuad values)
+        processedCount++;
+        continue;
+      }
       const fMeta = await sharp(frontOut).metadata();
       const rMeta = await sharp(rearOut).metadata();
-      const fQuad = await detectPlateQuad(frontOut, false);
-      const rQuad = await detectPlateQuad(rearOut, true);
+      const fQuad =
+        !frontRebuilt && !FORCE_REBUILD && existing?.front?.plateQuad
+          ? existing.front.plateQuad
+          : await detectPlateQuad(frontOut, false);
+      const rQuad =
+        !rearRebuilt && !FORCE_REBUILD && existing?.rear?.plateQuad
+          ? existing.rear.plateQuad
+          : await detectPlateQuad(rearOut, true);
 
       const entry = {
         id: item.id,

@@ -105,8 +105,19 @@ describe('Plate Engine — Strict Real-World Date Validation', () => {
 
     for (const fmt of formats) {
       const plate = generatePlate({ forceFormat: fmt });
-      expect(plate.text.length).toBeGreaterThan(3);
+      expect(plate.text.length).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it('allows valid short dateless plates such as A 1', () => {
+    const values = [0.8, 0, 0];
+    let idx = 0;
+    const plate = generatePlate({
+      forceFormat: 'gb-dateless',
+      rng: () => values[idx++ % values.length],
+    });
+    expect(plate.text).toBe('A 1');
+    expect(plate.text.length).toBe(3);
   });
 
   it('excludes Z from historic prefix/suffix plates and keeps dateless letters grouped', () => {

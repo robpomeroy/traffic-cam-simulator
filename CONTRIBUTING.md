@@ -29,11 +29,11 @@ If you are contributing 2D studio renders instead of 3D `.glb` models:
    node scripts/process-assets.mjs
    node scripts/detect-plates.mjs
    ```
-   Or add the vehicle metadata to `scripts/fleet-roster.json` and run the batch script:
+   Or add the vehicle metadata to `scripts/fleet-roster.json`, place `<id_with_underscores>_front.png` (or `.jpg`) and `<id_with_underscores>_rear.png` in `raw-assets/` (override with `ASSET_INPUT_DIR`; e.g. `my-car` → `my_car_front.png` and `my_car_rear.png`), and run:
    ```bash
    node scripts/process-batch.mjs
    ```
-   (Pass `--force` to regenerate existing outputs even if timestamps haven't changed.)
+   Unchanged vehicles keep their existing `fleet.json` entries and calibrated `plateQuad` coordinates. Pass `--force` to regenerate existing outputs even if timestamps haven't changed.
 2. Add the vehicle entry to `public/assets/vehicles/fleet.json` (or `src/engine/vehicles/catalog.ts`) and inspect it on `http://localhost:4321/review`.
 
 ---

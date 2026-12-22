@@ -214,6 +214,15 @@ export class ThreeSceneCompositor {
   }
 
   public dispose(): void {
+    if (this.resolvePendingBackdrop) {
+      const settle = this.resolvePendingBackdrop;
+      this.resolvePendingBackdrop = null;
+      this.pendingBackdropPromise = null;
+      this.pendingBackdropSrc = null;
+      if (this.backdropImg.onload === settle) this.backdropImg.onload = null;
+      if (this.backdropImg.onerror === settle) this.backdropImg.onerror = null;
+      settle();
+    }
     for (const entry of this.entries.values()) {
       this.disposeEntry(entry);
     }
