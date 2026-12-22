@@ -291,8 +291,8 @@ async function main() {
   let processedCount = 0;
   for (const item of roster) {
     const existing = byId.get(item.id);
-    // Never overwrite an approved Blender-owned fleet entry from the 2D batch script
-    if (existing?.producer === 'blender') {
+    // Never overwrite an approved non-batch entry (including unmarked legacy Blender entries)
+    if (existing && existing.producer !== 'batch-2d') {
       continue;
     }
 
@@ -300,12 +300,19 @@ async function main() {
     const frontRaw = findLatestArtifact(`${safeId}_front`);
     const rearRaw = findLatestArtifact(`${safeId}_rear`);
 
+    // Ignore orphan root sprites when no existing batch-2d entry and no complete raw pair exist
+    const hasBothRaw = Boolean(frontRaw && rearRaw);
+    if (!existing && !hasBothRaw) {
+      continue;
+    }
+
     const frontOut = path.join(VEHICLES_OUT, `${item.id}-front.webp`);
     const rearOut = path.join(VEHICLES_OUT, `${item.id}-rear.webp`);
 
     const frontMaskOut = path.join(VEHICLES_OUT, `${item.id}-front-mask.png`);
     const frontDerived = item.allowRecolor ? [frontMaskOut] : [];
-    const frontRebuilt = shouldRebuild(frontRaw, frontOut, frontDerived);
+    // On first publication (!existing), always rebuild from supplied raw inputs rather than trusting retained files
+    const frontRebuilt = !existing || shouldRebuild(frontRaw, frontOut, frontDerived);
     if (frontRebuilt) {
       const targetW = item.category === 'bus' ? 760 : item.category === 'van' ? 680 : 640;
       const meta = await chromaKeyAndTrim(frontRaw, frontOut, targetW);
@@ -318,7 +325,7 @@ async function main() {
     const rearBrakesOut = path.join(VEHICLES_OUT, `${item.id}-rear-brakes.webp`);
     const rearMaskOut = path.join(VEHICLES_OUT, `${item.id}-rear-mask.png`);
     const rearDerived = item.allowRecolor ? [rearBrakesOut, rearMaskOut] : [rearBrakesOut];
-    const rearRebuilt = shouldRebuild(rearRaw, rearOut, rearDerived);
+    const rearRebuilt = !existing || shouldRebuild(rearRaw, rearOut, rearDerived);
     if (rearRebuilt) {
       const targetW = item.category === 'bus' ? 760 : item.category === 'van' ? 680 : 640;
       const meta = await chromaKeyAndTrim(rearRaw, rearOut, targetW);
@@ -327,12 +334,6 @@ async function main() {
         await extractPaintMask(rearOut, rearMaskOut);
       }
       console.log(`[batch] Processed ${item.id}-rear (${meta.width}x${meta.height})`);
-    }
-
-    // Ignore orphan root sprites (e.g. legacy Blender files) when no raw inputs and no existing entry exist
-    const hasBothRaw = Boolean(frontRaw && rearRaw);
-    if (!existing && !hasBothRaw) {
-      continue;
     }
 
     if (fs.existsSync(frontOut) && fs.existsSync(rearOut)) {
@@ -409,7 +410,8 @@ async function main() {
     : [];
   const merged = new Map(latestFleet.map((v) => [v.id, v]));
   for (const [id, entry] of updatedEntries) {
-    if (merged.get(id)?.producer === 'blender') continue;
+    const current = merged.get(id);
+    if (current && current.producer !== 'batch-2d') continue;
     merged.set(id, entry);
   }
   const fleet = [...merged.values()];

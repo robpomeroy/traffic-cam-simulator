@@ -113,52 +113,58 @@ async function main() {
     const glbPath = path.join(MODELS_DIR, file);
     console.log(`[baker] Baking ${id} from ${file}...`);
 
-    execFileSync(
-      blender,
-      ['--background', '--python-exit-code', '1', '--python', SCRIPT_PATH, '--', glbPath, RAW_OUT_DIR, id, '1.85', CONFIG_PATH],
-      { stdio: 'inherit' }
-    );
+    // Isolate raw PNGs and metadata JSON in a unique per-run temp directory so overlapping bakes never collide
+    const runOutDir = fs.mkdtempSync(path.join(RAW_OUT_DIR, `run-${id}-`));
+    try {
+      execFileSync(
+        blender,
+        ['--background', '--python-exit-code', '1', '--python', SCRIPT_PATH, '--', glbPath, runOutDir, id, '1.85', CONFIG_PATH],
+        { stdio: 'inherit' }
+      );
 
-    const meta = JSON.parse(fs.readFileSync(path.join(RAW_OUT_DIR, `${id}-meta.json`), 'utf8'));
-    // Stage baked sprites under revision-stamped filenames so later bakes never mutate inspected URLs
-    const tmpSuffix = `${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}`;
-    const frontTmp = path.join(CANDIDATES_DIR, `${id}-front.${tmpSuffix}.webp`);
-    const rearTmp = path.join(CANDIDATES_DIR, `${id}-rear.${tmpSuffix}.webp`);
+      const meta = JSON.parse(fs.readFileSync(path.join(runOutDir, `${id}-meta.json`), 'utf8'));
+      // Stage baked sprites under revision-stamped filenames so later bakes never mutate inspected URLs
+      const tmpSuffix = `${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}`;
+      const frontTmp = path.join(CANDIDATES_DIR, `${id}-front.${tmpSuffix}.webp`);
+      const rearTmp = path.join(CANDIDATES_DIR, `${id}-rear.${tmpSuffix}.webp`);
 
-    const fTrim = await trimAndSaveWebp(meta.views.front.rawPng, frontTmp, 640);
-    const rTrim = await trimAndSaveWebp(meta.views.rear.rawPng, rearTmp, 640);
-    const revision = hashFiles([frontTmp, rearTmp]);
+      const fTrim = await trimAndSaveWebp(meta.views.front.rawPng, frontTmp, 640);
+      const rTrim = await trimAndSaveWebp(meta.views.rear.rawPng, rearTmp, 640);
+      const revision = hashFiles([frontTmp, rearTmp]);
 
-    const frontName = `${id}-${revision}-front.webp`;
-    const rearName = `${id}-${revision}-rear.webp`;
-    fs.renameSync(frontTmp, path.join(CANDIDATES_DIR, frontName));
-    fs.renameSync(rearTmp, path.join(CANDIDATES_DIR, rearName));
+      const frontName = `${id}-${revision}-front.webp`;
+      const rearName = `${id}-${revision}-rear.webp`;
+      fs.renameSync(frontTmp, path.join(CANDIDATES_DIR, frontName));
+      fs.renameSync(rearTmp, path.join(CANDIDATES_DIR, rearName));
 
-    candidates.push({
-      id,
-      producer: 'blender',
-      revision,
-      makeModel: id.replace(/-/g, ' '),
-      category: 'hatchback',
-      isElectric: false,
-      isClassic: false,
-      allowRecolor: false,
-      colors: ['#cbd5e1'],
-      ukWeight: 15,
-      widthMetres: meta.widthMetres,
-      front: {
-        src: `/assets/vehicles/candidates/${frontName}`,
-        width: fTrim.width,
-        height: fTrim.height,
-        plateQuad: remapQuadToCrop(meta.views.front.plateQuad, fTrim.crop),
-      },
-      rear: {
-        src: `/assets/vehicles/candidates/${rearName}`,
-        width: rTrim.width,
-        height: rTrim.height,
-        plateQuad: remapQuadToCrop(meta.views.rear.plateQuad, rTrim.crop),
-      },
-    });
+      candidates.push({
+        id,
+        producer: 'blender',
+        revision,
+        makeModel: id.replace(/-/g, ' '),
+        category: 'hatchback',
+        isElectric: false,
+        isClassic: false,
+        allowRecolor: false,
+        colors: ['#cbd5e1'],
+        ukWeight: 15,
+        widthMetres: meta.widthMetres,
+        front: {
+          src: `/assets/vehicles/candidates/${frontName}`,
+          width: fTrim.width,
+          height: fTrim.height,
+          plateQuad: remapQuadToCrop(meta.views.front.plateQuad, fTrim.crop),
+        },
+        rear: {
+          src: `/assets/vehicles/candidates/${rearName}`,
+          width: rTrim.width,
+          height: rTrim.height,
+          plateQuad: remapQuadToCrop(meta.views.rear.plateQuad, rTrim.crop),
+        },
+      });
+    } finally {
+      fs.rmSync(runOutDir, { recursive: true, force: true });
+    }
   }
 
   const tmpCandidates = `${candidatesPath}.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}.tmp`;
