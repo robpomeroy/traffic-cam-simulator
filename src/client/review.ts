@@ -139,12 +139,21 @@ export async function initReviewPage(): Promise<void> {
         copyBtn.textContent = 'Copy inspected JSON';
         copyBtn.style.cssText =
           'background:#1e293b;color:#facc15;border:1px solid rgba(250,204,21,0.45);border-radius:0.5rem;padding:0.35rem 0.7rem;cursor:pointer;font-weight:600;';
-        copyBtn.addEventListener('click', () => {
-          void navigator.clipboard?.writeText(JSON.stringify(def, null, 2));
-          copyBtn.textContent = 'Copied!';
+        copyBtn.addEventListener('click', async () => {
+          const payload = JSON.stringify(def, null, 2);
+          try {
+            if (!navigator.clipboard?.writeText) {
+              throw new Error('Clipboard API unavailable');
+            }
+            await navigator.clipboard.writeText(payload);
+            copyBtn.textContent = 'Copied!';
+          } catch {
+            copyBtn.textContent = 'Copy failed';
+            window.prompt('Copy inspected JSON manually:', payload);
+          }
           setTimeout(() => {
             copyBtn.textContent = 'Copy inspected JSON';
-          }, 1500);
+          }, 1800);
         });
         header.appendChild(copyBtn);
       }

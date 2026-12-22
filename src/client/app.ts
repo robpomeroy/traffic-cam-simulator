@@ -393,10 +393,12 @@ export function initTrafficCamApp(): void {
     syncUiFromSettings();
 
     const scene = SCENES[settings.sceneId];
-    // Always preload the selected scene so returning to appliedSceneId restores its backdrop
-    await getActiveCompositor().preloadSceneAndFleet(scene, activeFleet);
-    if (seq !== sceneLoadSeq) return;
+    // Always preload the selected scene so returning to appliedSceneId restores its backdrop;
+    // only await before switching scenes so same-scene spawns happen immediately.
+    const preloadPromise = getActiveCompositor().preloadSceneAndFleet(scene, activeFleet);
     if (sceneChanged) {
+      await preloadPromise;
+      if (seq !== sceneLoadSeq) return;
       applySimScene(scene.id);
     } else {
       if (scene.lanes[0]) sim.spawnInLane(scene.lanes[0], 32);

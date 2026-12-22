@@ -1,6 +1,11 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
+
+function hashFile(filePath) {
+  return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex').slice(0, 12);
+}
 
 const ARTIFACT_DIR = process.env.ASSET_INPUT_DIR
   ? path.resolve(process.env.ASSET_INPUT_DIR)
@@ -285,6 +290,12 @@ async function main() {
 
   let processedCount = 0;
   for (const item of roster) {
+    const existing = byId.get(item.id);
+    // Never overwrite an approved Blender-owned fleet entry from the 2D batch script
+    if (existing?.producer === 'blender') {
+      continue;
+    }
+
     const safeId = item.id.replace(/-/g, '_');
     const frontRaw = findLatestArtifact(`${safeId}_front`);
     const rearRaw = findLatestArtifact(`${safeId}_rear`);
@@ -318,30 +329,48 @@ async function main() {
       console.log(`[batch] Processed ${item.id}-rear (${meta.width}x${meta.height})`);
     }
 
+    // Ignore orphan root sprites (e.g. legacy Blender files) when no raw inputs and no existing entry exist
+    const hasBothRaw = Boolean(frontRaw && rearRaw);
+    if (!existing && !hasBothRaw) {
+      continue;
+    }
+
     if (fs.existsSync(frontOut) && fs.existsSync(rearOut)) {
-      const existing = byId.get(item.id);
-      const frontNewerThanManifest = fs.statSync(frontOut).mtimeMs > fleetJsonMtime;
-      const rearNewerThanManifest = fs.statSync(rearOut).mtimeMs > fleetJsonMtime;
-      const frontChanged = frontRebuilt || frontNewerThanManifest || FORCE_REBUILD;
-      const rearChanged = rearRebuilt || rearNewerThanManifest || FORCE_REBUILD;
-      if (existing && !frontChanged && !rearChanged) {
+      const frontHash = hashFile(frontOut);
+      const rearHash = hashFile(rearOut);
+      const frontHashChanged = Boolean(existing?.front?.sha256 && existing.front.sha256 !== frontHash);
+      const rearHashChanged = Boolean(existing?.rear?.sha256 && existing.rear.sha256 !== rearHash);
+      const frontChanged =
+        frontRebuilt || frontHashChanged || (FORCE_REBUILD && Boolean(frontRaw)) || !existing;
+      const rearChanged =
+        rearRebuilt || rearHashChanged || (FORCE_REBUILD && Boolean(rearRaw)) || !existing;
+
+      // Also recover after an interrupted run that wrote sprites newer than fleet.json with no recorded hash
+      const frontInterrupted =
+        !existing?.front?.sha256 && fs.statSync(frontOut).mtimeMs > fleetJsonMtime && Boolean(frontRaw);
+      const rearInterrupted =
+        !existing?.rear?.sha256 && fs.statSync(rearOut).mtimeMs > fleetJsonMtime && Boolean(rearRaw);
+
+      if (existing && !frontChanged && !rearChanged && !frontInterrupted && !rearInterrupted) {
         // Preserve existing calibrated fleet.json entry (including manually tuned plateQuad values)
         processedCount++;
         continue;
       }
+
       const fMeta = await sharp(frontOut).metadata();
       const rMeta = await sharp(rearOut).metadata();
       const fQuad =
-        !frontChanged && existing?.front?.plateQuad
+        !(frontChanged || frontInterrupted) && existing?.front?.plateQuad
           ? existing.front.plateQuad
           : await detectPlateQuad(frontOut, false);
       const rQuad =
-        !rearChanged && existing?.rear?.plateQuad
+        !(rearChanged || rearInterrupted) && existing?.rear?.plateQuad
           ? existing.rear.plateQuad
           : await detectPlateQuad(rearOut, true);
 
       const entry = {
         id: item.id,
+        producer: 'batch-2d',
         makeModel: item.makeModel,
         category: item.category,
         isElectric: item.isElectric,
@@ -353,6 +382,7 @@ async function main() {
         front: {
           src: `/assets/vehicles/${item.id}-front.webp`,
           ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${item.id}-front-mask.png` } : {}),
+          sha256: frontHash,
           width: fMeta.width,
           height: fMeta.height,
           plateQuad: fQuad,
@@ -361,6 +391,7 @@ async function main() {
           src: `/assets/vehicles/${item.id}-rear.webp`,
           ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${item.id}-rear-mask.png` } : {}),
           brakeOverlaySrc: `/assets/vehicles/${item.id}-rear-brakes.webp`,
+          sha256: rearHash,
           width: rMeta.width,
           height: rMeta.height,
           plateQuad: rQuad,
@@ -378,10 +409,11 @@ async function main() {
     : [];
   const merged = new Map(latestFleet.map((v) => [v.id, v]));
   for (const [id, entry] of updatedEntries) {
+    if (merged.get(id)?.producer === 'blender') continue;
     merged.set(id, entry);
   }
   const fleet = [...merged.values()];
-  const tmpPath = `${FLEET_JSON_PATH}.tmp`;
+  const tmpPath = `${FLEET_JSON_PATH}.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(fleet, null, 2));
   fs.renameSync(tmpPath, FLEET_JSON_PATH);
   console.log(`[batch] fleet.json updated: ${fleet.length} vehicles ready (${processedCount} matched from roster, ${updatedEntries.size} updated).`);

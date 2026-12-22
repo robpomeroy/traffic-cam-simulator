@@ -120,16 +120,23 @@ async function main() {
     );
 
     const meta = JSON.parse(fs.readFileSync(path.join(RAW_OUT_DIR, `${id}-meta.json`), 'utf8'));
-    // Stage baked sprites in candidates/ so published fleet assets are never overwritten pre-approval
-    const frontOut = path.join(CANDIDATES_DIR, `${id}-front.webp`);
-    const rearOut = path.join(CANDIDATES_DIR, `${id}-rear.webp`);
+    // Stage baked sprites under revision-stamped filenames so later bakes never mutate inspected URLs
+    const tmpSuffix = `${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}`;
+    const frontTmp = path.join(CANDIDATES_DIR, `${id}-front.${tmpSuffix}.webp`);
+    const rearTmp = path.join(CANDIDATES_DIR, `${id}-rear.${tmpSuffix}.webp`);
 
-    const fTrim = await trimAndSaveWebp(meta.views.front.rawPng, frontOut, 640);
-    const rTrim = await trimAndSaveWebp(meta.views.rear.rawPng, rearOut, 640);
-    const revision = hashFiles([frontOut, rearOut]);
+    const fTrim = await trimAndSaveWebp(meta.views.front.rawPng, frontTmp, 640);
+    const rTrim = await trimAndSaveWebp(meta.views.rear.rawPng, rearTmp, 640);
+    const revision = hashFiles([frontTmp, rearTmp]);
+
+    const frontName = `${id}-${revision}-front.webp`;
+    const rearName = `${id}-${revision}-rear.webp`;
+    fs.renameSync(frontTmp, path.join(CANDIDATES_DIR, frontName));
+    fs.renameSync(rearTmp, path.join(CANDIDATES_DIR, rearName));
 
     candidates.push({
       id,
+      producer: 'blender',
       revision,
       makeModel: id.replace(/-/g, ' '),
       category: 'hatchback',
@@ -140,13 +147,13 @@ async function main() {
       ukWeight: 15,
       widthMetres: meta.widthMetres,
       front: {
-        src: `/assets/vehicles/candidates/${id}-front.webp`,
+        src: `/assets/vehicles/candidates/${frontName}`,
         width: fTrim.width,
         height: fTrim.height,
         plateQuad: remapQuadToCrop(meta.views.front.plateQuad, fTrim.crop),
       },
       rear: {
-        src: `/assets/vehicles/candidates/${id}-rear.webp`,
+        src: `/assets/vehicles/candidates/${rearName}`,
         width: rTrim.width,
         height: rTrim.height,
         plateQuad: remapQuadToCrop(meta.views.rear.plateQuad, rTrim.crop),
@@ -154,7 +161,7 @@ async function main() {
     });
   }
 
-  const tmpCandidates = `${candidatesPath}.tmp`;
+  const tmpCandidates = `${candidatesPath}.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}.tmp`;
   fs.writeFileSync(tmpCandidates, JSON.stringify(candidates, null, 2));
   fs.renameSync(tmpCandidates, candidatesPath);
   console.log(`[baker] Wrote ${candidates.length} baked vehicle(s) to ${candidatesPath}. Inspect them at /review!`);
