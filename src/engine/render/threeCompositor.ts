@@ -143,8 +143,11 @@ export class ThreeSceneCompositor {
       prevResolve();
     }
 
-    // Clear src before retrying a previously failed URL so the browser actually re-fetches it
+    // Remove src BEFORE attaching handlers on retry so browsers never fire a spurious error for src=""
     const isRetry = this.backdropImg.getAttribute('src') === versionedSrc;
+    if (isRetry) {
+      this.backdropImg.removeAttribute('src');
+    }
     this.failedBackdropSrc = null;
     this.pendingBackdropSrc = versionedSrc;
     this.pendingBackdropPromise = new Promise<void>((resolve) => {
@@ -158,10 +161,12 @@ export class ThreeSceneCompositor {
         resolve();
       };
       const onLoad = () => {
+        if (this.backdropImg.getAttribute('src') !== versionedSrc) return;
         if (this.failedBackdropSrc === versionedSrc) this.failedBackdropSrc = null;
         settle();
       };
       const onError = () => {
+        if (this.backdropImg.getAttribute('src') !== versionedSrc) return;
         this.failedBackdropSrc = versionedSrc;
         settle();
       };
@@ -170,9 +175,6 @@ export class ThreeSceneCompositor {
       this.pendingOnError = onError;
       this.backdropImg.onload = onLoad;
       this.backdropImg.onerror = onError;
-      if (isRetry) {
-        this.backdropImg.src = '';
-      }
       this.backdropImg.src = versionedSrc;
     });
     return this.pendingBackdropPromise;
