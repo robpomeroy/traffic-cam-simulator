@@ -140,7 +140,38 @@ describe('Plate Engine — Strict Real-World Date Validation', () => {
       expect(es.text).toMatch(/^\d{4} [BCDFGHJKLMNPRSTVWXYZ]{3}$/);
 
       const nl = generatePlate({ forceFormat: 'foreign-nl' });
-      expect(nl.text).toMatch(/^[BCDFGHJKLMNPRSTVWXYZ]-\d{3}-[BCDFGHJKLMNPRSTVWXYZ]{2}$/);
+      expect(nl.text).toMatch(/^[GHJKLMNPRSTVXZ]-\d{3}-[GHJKLMNPRSTVXZ]{2}$/);
+    }
+  });
+
+  it('clamps misconfigured clocks (pre-2001, pre-2013, post-2049) without throwing', () => {
+    const dates = [
+      new Date('1970-01-01T00:00:00Z'),
+      new Date('2000-01-01T00:00:00Z'),
+      new Date('2012-06-01T00:00:00Z'),
+      new Date('2055-06-01T00:00:00Z'),
+    ];
+    for (const now of dates) {
+      const gbCodes = getValidGbAgeCodes(now);
+      expect(gbCodes.length).toBeGreaterThan(0);
+      expect(gbCodes.every((c) => c.code.length === 2)).toBe(true);
+      const roiCodes = getValidRoiHalfYears(now);
+      expect(roiCodes.length).toBeGreaterThan(0);
+      expect(generatePlate({ now, forceFormat: 'gb-current' }).text.length).toBeGreaterThanOrEqual(7);
+      expect(generatePlate({ now, forceFormat: 'roi' }).text.length).toBeGreaterThanOrEqual(7);
+    }
+  });
+
+  it('enforces GB classic pre-1980 rule and blocks banned trigrams', () => {
+    const banned = new Set(['ASS', 'BUM', 'FUK', 'SEX', 'SHT', 'TIT', 'VAG', 'WTF']);
+    for (let i = 0; i < 400; i++) {
+      const gb = generatePlate({ forceFormat: 'gb-current' });
+      expect(banned.has(gb.text.slice(-3))).toBe(false);
+
+      const suffix = generatePlate({ forceFormat: 'gb-suffix', isClassic: true });
+      if (suffix.isClassic) {
+        expect(suffix.year).toBeLessThan(1980);
+      }
     }
   });
 });
