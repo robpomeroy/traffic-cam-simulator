@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initTrafficCamApp } from '../src/client/app';
+import { UK_VEHICLE_CATALOG } from '../src/engine/vehicles/catalog';
 import { mountAppDom } from './helpers/appDom';
 import { createMockContext2d, installCanvasGetContextMock, installMockImage } from './helpers/mockCanvas';
 
@@ -24,7 +25,13 @@ describe('initTrafficCamApp()', () => {
     vi.stubGlobal('cancelAnimationFrame', vi.fn());
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => Promise.resolve({ ok: false, status: 404 }))
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve([UK_VEHICLE_CATALOG[0]]),
+        })
+      )
     );
   });
 
@@ -51,9 +58,11 @@ describe('initTrafficCamApp()', () => {
     // Simulate visibilitychange resume
     document.dispatchEvent(new Event('visibilitychange'));
 
-    // Flush async boot promises
-    await Promise.resolve();
-    await Promise.resolve();
+    // Flush async boot promises (preload + fontReady + extended fleet merge)
+    await vi.waitFor(() => {
+      expect(fetch).toHaveBeenCalled();
+    });
+    await new Promise((r) => setTimeout(r, 20));
 
     destroy();
     expect(cancelAnimationFrame).toHaveBeenCalled();
