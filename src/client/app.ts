@@ -119,7 +119,7 @@ const QUALITY_NAMES: Record<QualityTier, string> = {
   ultra: 'Ultra',
 };
 
-export function initTrafficCamApp(): void {
+export function initTrafficCamApp(): () => void {
   const shell = document.getElementById('app-shell')!;
   const backdropImg = document.getElementById('scene-backdrop') as HTMLImageElement;
   let canvas3d = document.getElementById('cam-canvas-3d') as HTMLCanvasElement;
@@ -157,6 +157,7 @@ export function initTrafficCamApp(): void {
   const sim = new TrafficSimulation(SCENES[settings.sceneId], activeFleet, settings);
 
   let sceneLoadSeq = 0;
+  let renderModeSeq = 0;
   let appliedSceneId: SceneId = settings.sceneId;
 
   function applySimScene(sceneId: SceneId): void {
@@ -181,8 +182,12 @@ export function initTrafficCamApp(): void {
         return mod;
       })
       .catch(() => {
+        // Transient network/chunk error: allow retry rather than permanently locking out WebGL
         threeLoadingPromise = null;
-        fallbackTo2d();
+        settings.renderMode = '2.5d';
+        saveSettings(settings);
+        syncUiFromSettings();
+        void compositor2d.preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet);
         return null;
       });
     return threeLoadingPromise;
@@ -243,21 +248,28 @@ export function initTrafficCamApp(): void {
   }
 
   // Preload initial scene & vehicles, then spawn starter cars and lazily load extended fleet
+  const bootSceneSeq = sceneLoadSeq;
   resolveActiveCompositor()
     .then((comp) => comp.preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet))
     .then(() => {
-      const scene = SCENES[settings.sceneId];
-      if (scene.lanes[0]) sim.spawnInLane(scene.lanes[0], 26);
-      if (scene.lanes[1]) sim.spawnInLane(scene.lanes[1], 18);
+      if (bootSceneSeq === sceneLoadSeq) {
+        const scene = SCENES[settings.sceneId];
+        if (scene.lanes[0]) sim.spawnInLane(scene.lanes[0], 26);
+        if (scene.lanes[1]) sim.spawnInLane(scene.lanes[1], 18);
+      }
 
-      loadExtendedFleet().then(async (extended) => {
-        if (extended !== activeFleet && extended.length > 0) {
-          activeFleet = extended;
-          const comp = await resolveActiveCompositor();
-          await comp.preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet);
-          sim.updateFleet(activeFleet);
-        }
-      });
+      loadExtendedFleet()
+        .then(async (extended) => {
+          if (extended !== activeFleet && extended.length > 0) {
+            activeFleet = extended;
+            const comp = await resolveActiveCompositor();
+            await comp.preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet);
+            sim.updateFleet(activeFleet);
+          }
+        })
+        .catch(() => {
+          // Non-fatal: continue running with built-in catalog
+        });
     });
 
   // Safari fallback for <dialog closedby="any"> per modern-web-guidance
@@ -487,12 +499,14 @@ export function initTrafficCamApp(): void {
     btn.addEventListener('click', async () => {
       const requested = btn.dataset.renderMode === '2.5d' ? '2.5d' : '3d';
       if (requested === '3d' && webglUnavailable) return;
+      const modeSeq = ++renderModeSeq;
       settings.renderMode = requested;
       if (requested === '2.5d' && compositor3d) {
         compositor3d.dispose();
         compositor3d = null;
       }
       const comp = await resolveActiveCompositor();
+      if (modeSeq !== renderModeSeq) return;
       saveSettings(settings);
       syncUiFromSettings();
       await comp.preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet);
@@ -590,19 +604,56 @@ export function initTrafficCamApp(): void {
 
   syncUiFromSettings();
 
-  // Main Animation Loop respecting Quality Slider FPS target
+  // Main Animation Loop respecting Quality Slider FPS target & tab visibility
   let lastTime = performance.now();
   let lastRenderTime = 0;
+  let accumulatedDt = 0;
+  let rafId = 0;
+  let destroyed = false;
+
+  const canvasSizeCache = new WeakMap<HTMLCanvasElement, { width: number; height: number }>();
+  const ro =
+    typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver((entries) => {
+          for (const entry of entries) {
+            if (entry.target instanceof HTMLCanvasElement) {
+              canvasSizeCache.set(entry.target, {
+                width: entry.contentRect.width,
+                height: entry.contentRect.height,
+              });
+            }
+          }
+        })
+      : null;
+  ro?.observe(canvas2d);
+  ro?.observe(canvas3d);
+
+  const onVisibilityChange = () => {
+    if (!document.hidden) {
+      lastTime = performance.now();
+      accumulatedDt = 0;
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
 
   function frame(now: number): void {
-    const dt = (now - lastTime) / 1000;
-    lastTime = now;
+    if (destroyed) return;
+    if (document.hidden) {
+      lastTime = now;
+      rafId = requestAnimationFrame(frame);
+      return;
+    }
 
-    sim.step(dt);
+    const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+    lastTime = now;
+    accumulatedDt += dt;
 
     const minFrameMs = 1000 / QUALITY_CONFIG[settings.quality].targetFps;
     if (now - lastRenderTime >= minFrameMs - 1) {
       lastRenderTime = now;
+      sim.step(Math.min(0.05, accumulatedDt));
+      accumulatedDt = 0;
+
       const scene = SCENES[settings.sceneId];
       const flipped = settings.drivingSide !== scene.defaultDrivingSide;
       const activeCanvas = settings.renderMode === '3d' && !webglUnavailable ? canvas3d : canvas2d;
@@ -621,10 +672,11 @@ export function initTrafficCamApp(): void {
         if (!selected || selected.opacity <= 0.02) {
           closePopup();
         } else if (selected.screenRect.w > 0 && selected.screenRect.h > 0) {
-          const rect = activeCanvas.getBoundingClientRect();
+          const cached = canvasSizeCache.get(activeCanvas);
+          const cw = cached?.width ?? activeCanvas.clientWidth;
+          const ch = cached?.height ?? activeCanvas.clientHeight;
           const r = selected.screenRect;
-          const offScreen =
-            r.x + r.w < 0 || r.x > rect.width || r.y + r.h < 0 || r.y > rect.height;
+          const offScreen = r.x + r.w < 0 || r.x > cw || r.y + r.h < 0 || r.y > ch;
           if (offScreen) {
             closePopup();
           }
@@ -632,8 +684,16 @@ export function initTrafficCamApp(): void {
       }
     }
 
-    requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
   }
 
-  requestAnimationFrame(frame);
+  rafId = requestAnimationFrame(frame);
+
+  return () => {
+    destroyed = true;
+    cancelAnimationFrame(rafId);
+    ro?.disconnect();
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    compositor3d?.dispose();
+  };
 }

@@ -108,16 +108,23 @@ export class TrafficSimulation {
     if (this.fleet.length === 0) return null;
 
     const { nearZ, farZ } = this.scene.camera;
+    const def = pickWeightedVehicle(this.fleet);
     const spawnZ =
-      overrideDepthZM ?? (lane.direction === 'approaching' ? farZ : nearZ);
+      overrideDepthZM ??
+      (lane.direction === 'approaching' ? farZ : getNearExitDepth(nearZ, def));
 
-    // Ensure minimum physical headway (14 metres) from any vehicle near spawnZ
-    const tooClose = this.vehicles.some(
-      (v) => v.laneId === lane.id && Math.abs(v.depthZM - spawnZ) < 14
-    );
+    // Ensure dynamic physical headway accounting for body lengths and stopping distance
+    const decel = 5.8;
+    const stopDist = (lane.cruiseSpeedMps * lane.cruiseSpeedMps) / (2 * decel);
+    const myHalfLen = vehicleLengthMetres(def) * 0.5;
+    const tooClose = this.vehicles.some((v) => {
+      if (v.laneId !== lane.id) return false;
+      const leaderHalfLen = vehicleLengthMetres(v.def) * 0.5;
+      const minGap = Math.max(14, myHalfLen + leaderHalfLen + 3.0 + stopDist);
+      return Math.abs(v.depthZM - spawnZ) < minGap;
+    });
     if (tooClose) return null;
 
-    const def = pickWeightedVehicle(this.fleet);
     const colorHex = def.colors[Math.floor(Math.random() * def.colors.length)] ?? '#cbd5e1';
     const plate = generatePlate({
       now: new Date(),
@@ -126,12 +133,13 @@ export class TrafficSimulation {
       weights: this.settings.plateWeights,
     });
 
+    // Allocate only the plate canvas visible for this vehicle's direction (saves 50% canvas memory)
     const frontPlateCanvas =
-      typeof document !== 'undefined'
+      typeof document !== 'undefined' && lane.direction === 'approaching'
         ? renderPlateToCanvas(plate, 'front', undefined, 640, 140)
         : (null as unknown as HTMLCanvasElement);
     const rearPlateCanvas =
-      typeof document !== 'undefined'
+      typeof document !== 'undefined' && lane.direction === 'departing'
         ? renderPlateToCanvas(plate, 'rear', undefined, 640, 140)
         : (null as unknown as HTMLCanvasElement);
 

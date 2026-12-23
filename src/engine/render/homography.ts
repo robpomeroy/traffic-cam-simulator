@@ -17,6 +17,18 @@ export function drawPerspectiveQuad(
   const sh = src.height;
   if (sw === 0 || sh === 0) return;
 
+  // Fast path: when a distant plate is tiny on screen, skip 16-triangle clipping
+  const topW = Math.hypot(quad.tr[0] - quad.tl[0], quad.tr[1] - quad.tl[1]);
+  const botW = Math.hypot(quad.br[0] - quad.bl[0], quad.br[1] - quad.bl[1]);
+  if (Math.max(topW, botW) < 40) {
+    const minX = Math.min(quad.tl[0], quad.tr[0], quad.bl[0], quad.br[0]);
+    const maxX = Math.max(quad.tl[0], quad.tr[0], quad.bl[0], quad.br[0]);
+    const minY = Math.min(quad.tl[1], quad.tr[1], quad.bl[1], quad.br[1]);
+    const maxY = Math.max(quad.tl[1], quad.tr[1], quad.bl[1], quad.br[1]);
+    ctx.drawImage(src, minX, minY, Math.max(1, maxX - minX), Math.max(1, maxY - minY));
+    return;
+  }
+
   const bilerp = (u: number, v: number): [number, number] => {
     const topX = quad.tl[0] + (quad.tr[0] - quad.tl[0]) * u;
     const topY = quad.tl[1] + (quad.tr[1] - quad.tl[1]) * u;
@@ -66,10 +78,21 @@ function drawTexturedTriangle(
 ): void {
   ctx.save();
   ctx.beginPath();
-  // Slightly expand clip to avoid hairline seams between triangles
-  ctx.moveTo(dx0, dy0);
-  ctx.lineTo(dx1, dy1);
-  ctx.lineTo(dx2, dy2);
+  // Slightly expand clip outward from centroid (~0.5px) to eliminate anti-aliased hairline seams
+  const cx = (dx0 + dx1 + dx2) / 3;
+  const cy = (dy0 + dy1 + dy2) / 3;
+  const expand = (x: number, y: number): [number, number] => {
+    const vx = x - cx;
+    const vy = y - cy;
+    const len = Math.hypot(vx, vy) || 1;
+    return [x + (vx / len) * 0.5, y + (vy / len) * 0.5];
+  };
+  const e0 = expand(dx0, dy0);
+  const e1 = expand(dx1, dy1);
+  const e2 = expand(dx2, dy2);
+  ctx.moveTo(e0[0], e0[1]);
+  ctx.lineTo(e1[0], e1[1]);
+  ctx.lineTo(e2[0], e2[1]);
   ctx.closePath();
   ctx.clip();
 

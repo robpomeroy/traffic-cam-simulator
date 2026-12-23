@@ -56,8 +56,10 @@ export const QUALITY_CONFIG: Record<
 
 interface VehicleRenderEntry {
   built: BuiltVehicleMesh;
-  frontTex: THREE.CanvasTexture;
-  rearTex: THREE.CanvasTexture;
+  frontTex: THREE.CanvasTexture | null;
+  rearTex: THREE.CanvasTexture | null;
+  baseFrontPlateZ: number;
+  baseRearPlateZ: number;
   lastDepth: number;
 }
 
@@ -175,17 +177,23 @@ export class ThreeSceneCompositor {
     const built = buildVehicleMesh(v.def, v.colorHex, this.shadowTex);
     const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
 
-    const frontTex = new THREE.CanvasTexture(v.frontPlateCanvas);
-    frontTex.colorSpace = THREE.SRGBColorSpace;
-    frontTex.anisotropy = maxAniso;
-    (built.frontPlateMesh.material as THREE.MeshBasicMaterial).map = frontTex;
-    (built.frontPlateMesh.material as THREE.MeshBasicMaterial).needsUpdate = true;
+    let frontTex: THREE.CanvasTexture | null = null;
+    if (v.frontPlateCanvas) {
+      frontTex = new THREE.CanvasTexture(v.frontPlateCanvas);
+      frontTex.colorSpace = THREE.SRGBColorSpace;
+      frontTex.anisotropy = maxAniso;
+      (built.frontPlateMesh.material as THREE.MeshBasicMaterial).map = frontTex;
+      (built.frontPlateMesh.material as THREE.MeshBasicMaterial).needsUpdate = true;
+    }
 
-    const rearTex = new THREE.CanvasTexture(v.rearPlateCanvas);
-    rearTex.colorSpace = THREE.SRGBColorSpace;
-    rearTex.anisotropy = maxAniso;
-    (built.rearPlateMesh.material as THREE.MeshBasicMaterial).map = rearTex;
-    (built.rearPlateMesh.material as THREE.MeshBasicMaterial).needsUpdate = true;
+    let rearTex: THREE.CanvasTexture | null = null;
+    if (v.rearPlateCanvas) {
+      rearTex = new THREE.CanvasTexture(v.rearPlateCanvas);
+      rearTex.colorSpace = THREE.SRGBColorSpace;
+      rearTex.anisotropy = maxAniso;
+      (built.rearPlateMesh.material as THREE.MeshBasicMaterial).map = rearTex;
+      (built.rearPlateMesh.material as THREE.MeshBasicMaterial).needsUpdate = true;
+    }
 
     this.scene.add(built.group);
 
@@ -193,6 +201,8 @@ export class ThreeSceneCompositor {
       built,
       frontTex,
       rearTex,
+      baseFrontPlateZ: built.frontPlateMesh.position.z,
+      baseRearPlateZ: built.rearPlateMesh.position.z,
       lastDepth: v.depthZM,
     };
     this.entries.set(v.uid, entry);
@@ -201,8 +211,8 @@ export class ThreeSceneCompositor {
 
   private disposeEntry(entry: VehicleRenderEntry): void {
     this.scene.remove(entry.built.group);
-    entry.frontTex.dispose();
-    entry.rearTex.dispose();
+    entry.frontTex?.dispose();
+    entry.rearTex?.dispose();
     entry.built.group.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
         obj.geometry.dispose();
@@ -295,9 +305,12 @@ export class ThreeSceneCompositor {
       // Approaching vehicles face +Z (toward camera); departing face -Z (away from camera)
       built.group.rotation.y = v.direction === 'approaching' ? 0 : Math.PI;
 
-      // Apply plate readability scale
+      // Apply plate readability scale and nudge outward slightly to avoid clipping front grille
+      const zNudge = plateScale > 1 ? 0.045 * (plateScale - 1) : 0;
       built.frontPlateMesh.scale.set(plateScale, plateScale, 1);
+      built.frontPlateMesh.position.z = entry.baseFrontPlateZ + zNudge;
       built.rearPlateMesh.scale.set(plateScale, plateScale, 1);
+      built.rearPlateMesh.position.z = entry.baseRearPlateZ - zNudge;
 
       // Smoothly illuminate 3D taillights when braking
       built.brakeMat.emissiveIntensity = 0.25 + v.brakeIntensity * 2.2;
