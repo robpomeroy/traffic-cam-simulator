@@ -162,11 +162,18 @@ describe('Plate Engine — Strict Real-World Date Validation', () => {
     }
   });
 
-  it('enforces GB classic pre-1980 rule and blocks banned trigrams', () => {
+  it('enforces GB classic pre-1980 rule and blocks banned trigrams across GB, ES, and BE', () => {
     const banned = new Set(['ASS', 'BUM', 'FUK', 'SEX', 'SHT', 'TIT', 'VAG', 'WTF']);
     for (let i = 0; i < 400; i++) {
       const gb = generatePlate({ forceFormat: 'gb-current' });
       expect(banned.has(gb.text.slice(-3))).toBe(false);
+
+      const es = generatePlate({ forceFormat: 'foreign-es' });
+      expect(banned.has(es.text.slice(-3))).toBe(false);
+
+      const be = generatePlate({ forceFormat: 'foreign-be' });
+      const beMid = be.text.split('-')[1] ?? '';
+      expect(banned.has(beMid)).toBe(false);
 
       const suffix = generatePlate({ forceFormat: 'gb-suffix', isClassic: true });
       if (suffix.isClassic) {
