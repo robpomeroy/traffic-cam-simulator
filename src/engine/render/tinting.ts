@@ -38,10 +38,13 @@ export function tintSpriteWithMask(
   tctx.fillStyle = colorHex;
   tctx.fillRect(0, 0, w, h);
 
-  // Composite base vehicle + multiplied tint layer (preserves highlights & shadows)
+  // Composite base vehicle + multiplied tint layer, then clip strictly back to base alpha
+  // so anti-aliased mask edges never bleed coloured fringes onto transparent pixels.
   octx.drawImage(img, 0, 0, w, h);
   octx.globalCompositeOperation = 'multiply';
   octx.drawImage(tintLayer, 0, 0, w, h);
+  octx.globalCompositeOperation = 'destination-in';
+  octx.drawImage(img, 0, 0, w, h);
   octx.globalCompositeOperation = 'source-over';
 
   // Immediately release temporary mask layer backing store

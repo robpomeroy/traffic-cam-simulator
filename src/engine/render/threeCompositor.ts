@@ -1,4 +1,19 @@
-import * as THREE from 'three';
+import {
+  CanvasTexture,
+  DirectionalLight,
+  DoubleSide,
+  HemisphereLight,
+  type Material,
+  MathUtils,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  RingGeometry,
+  Scene,
+  SRGBColorSpace,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
 import { versionedAssetUrl } from '../assets';
 import { PlateCanvasPool } from '../plate/platePool';
 import type {
@@ -23,7 +38,7 @@ export { QUALITY_CONFIG };
  * while strictly preserving square pixels (no horizontal/vertical squashing).
  */
 export function applyCameraConfig(
-  camera: THREE.PerspectiveCamera,
+  camera: PerspectiveCamera,
   camCfg: RoadCameraConfig,
   width: number,
   height: number,
@@ -38,7 +53,7 @@ export function applyCameraConfig(
   const effectiveVpX = drivingSideFlipped ? 1 - camCfg.vpX : camCfg.vpX;
 
   const fovRad = 2 * Math.atan(0.5 / effectiveFocalY);
-  camera.fov = THREE.MathUtils.radToDeg(fovRad);
+  camera.fov = MathUtils.radToDeg(fovRad);
   camera.aspect = aspect;
   camera.far = Math.max(300, camCfg.farZ + 40);
   camera.position.set(0, camCfg.cameraHeightM, 0);
@@ -55,21 +70,21 @@ export function applyCameraConfig(
 
 interface VehicleRenderEntry {
   built: BuiltVehicleMesh;
-  frontTex: THREE.CanvasTexture | null;
-  rearTex: THREE.CanvasTexture | null;
+  frontTex: CanvasTexture | null;
+  rearTex: CanvasTexture | null;
   baseFrontPlateZ: number;
   baseRearPlateZ: number;
   lastDepth: number;
 }
 
 export class ThreeSceneCompositor {
-  private renderer: THREE.WebGLRenderer;
-  private scene = new THREE.Scene();
-  private camera: THREE.PerspectiveCamera;
+  private renderer: WebGLRenderer;
+  private scene = new Scene();
+  private camera: PerspectiveCamera;
   private entries = new Map<number, VehicleRenderEntry>();
   private backdropImg: HTMLImageElement;
-  private selectionRing: THREE.Mesh;
-  private shadowTex: THREE.CanvasTexture;
+  private selectionRing: Mesh;
+  private shadowTex: CanvasTexture;
   private assetPool = new ThreeAssetPool();
   private platePool = new PlateCanvasPool();
   private pendingBackdropSrc: string | null = null;
@@ -91,34 +106,34 @@ export class ThreeSceneCompositor {
   ) {
     this.backdropImg = backdropEl;
     this.antialiasEnabled = QUALITY_CONFIG[initialQuality].antialias;
-    this.renderer = new THREE.WebGLRenderer({
+    this.renderer = new WebGLRenderer({
       canvas,
       alpha: true,
       antialias: this.antialiasEnabled,
       powerPreference: 'high-performance',
     });
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.outputColorSpace = SRGBColorSpace;
 
     // Neutral daylight rig matching UK overcast sky
-    const hemi = new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.45);
+    const hemi = new HemisphereLight(0xf8fafc, 0x334155, 1.45);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xffffff, 1.25);
+    const sun = new DirectionalLight(0xffffff, 1.25);
     sun.position.set(8, 18, 12);
     this.scene.add(sun);
 
-    this.camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.5, 220);
+    this.camera = new PerspectiveCamera(45, 16 / 9, 0.5, 220);
 
     // Subtle selection highlight ring on the ground
-    const ringGeo = new THREE.RingGeometry(1.4, 1.65, 32);
+    const ringGeo = new RingGeometry(1.4, 1.65, 32);
     ringGeo.rotateX(-Math.PI / 2);
-    const ringMat = new THREE.MeshBasicMaterial({
+    const ringMat = new MeshBasicMaterial({
       color: 0xfacc15,
-      side: THREE.DoubleSide,
+      side: DoubleSide,
       transparent: true,
       opacity: 0.9,
     });
-    this.selectionRing = new THREE.Mesh(ringGeo, ringMat);
+    this.selectionRing = new Mesh(ringGeo, ringMat);
     this.selectionRing.visible = false;
     this.scene.add(this.selectionRing);
     this.shadowTex = makeShadowTexture();
@@ -222,22 +237,22 @@ export class ThreeSceneCompositor {
     const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
 
     const plateCanvas = this.platePool.getOrRender(v);
-    let frontTex: THREE.CanvasTexture | null = null;
+    let frontTex: CanvasTexture | null = null;
     if (v.direction === 'approaching') {
-      frontTex = new THREE.CanvasTexture(plateCanvas);
-      frontTex.colorSpace = THREE.SRGBColorSpace;
+      frontTex = new CanvasTexture(plateCanvas);
+      frontTex.colorSpace = SRGBColorSpace;
       frontTex.anisotropy = maxAniso;
-      (built.frontPlateMesh.material as THREE.MeshBasicMaterial).map = frontTex;
-      (built.frontPlateMesh.material as THREE.MeshBasicMaterial).needsUpdate = true;
+      (built.frontPlateMesh.material as MeshBasicMaterial).map = frontTex;
+      (built.frontPlateMesh.material as MeshBasicMaterial).needsUpdate = true;
     }
 
-    let rearTex: THREE.CanvasTexture | null = null;
+    let rearTex: CanvasTexture | null = null;
     if (v.direction === 'departing') {
-      rearTex = new THREE.CanvasTexture(plateCanvas);
-      rearTex.colorSpace = THREE.SRGBColorSpace;
+      rearTex = new CanvasTexture(plateCanvas);
+      rearTex.colorSpace = SRGBColorSpace;
       rearTex.anisotropy = maxAniso;
-      (built.rearPlateMesh.material as THREE.MeshBasicMaterial).map = rearTex;
-      (built.rearPlateMesh.material as THREE.MeshBasicMaterial).needsUpdate = true;
+      (built.rearPlateMesh.material as MeshBasicMaterial).map = rearTex;
+      (built.rearPlateMesh.material as MeshBasicMaterial).needsUpdate = true;
     }
 
     this.scene.add(built.group);
@@ -260,7 +275,7 @@ export class ThreeSceneCompositor {
     entry.rearTex?.dispose();
     // Dispose per-vehicle materials only; shared BufferGeometries live in this.assetPool
     entry.built.group.traverse((obj) => {
-      if (obj instanceof THREE.Mesh) {
+      if (obj instanceof Mesh) {
         if (Array.isArray(obj.material)) {
           obj.material.forEach((m) => m.dispose());
         } else {
@@ -284,7 +299,7 @@ export class ThreeSceneCompositor {
     }
     this.entries.clear();
     this.selectionRing.geometry.dispose();
-    (this.selectionRing.material as THREE.Material).dispose();
+    (this.selectionRing.material as Material).dispose();
     this.platePool.dispose();
     this.assetPool.dispose();
     this.shadowTex.dispose();
@@ -330,7 +345,7 @@ export class ThreeSceneCompositor {
 
     this.selectionRing.visible = false;
 
-    const projVec = new THREE.Vector3();
+    const projVec = new Vector3();
 
     for (const v of vehicles) {
       const entry = this.getOrCreateEntry(v);

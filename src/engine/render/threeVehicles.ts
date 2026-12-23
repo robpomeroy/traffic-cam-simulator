@@ -130,15 +130,13 @@ export function makeShadowTexture(): CanvasTexture {
   return tex;
 }
 
-function createWheel(geos: SharedCategoryGeos): Group {
+function createWheel(
+  geos: SharedCategoryGeos,
+  tyreMat: MeshStandardMaterial,
+  rimMat: MeshStandardMaterial,
+  hubMat: MeshStandardMaterial
+): Group {
   const g = new ThreeGroup();
-  const tyreMat = new ThreeMeshStandardMaterial({ color: 0x171717, roughness: 0.88 });
-  const rimMat = new ThreeMeshStandardMaterial({
-    color: 0xdbeafe,
-    metalness: 0.82,
-    roughness: 0.2,
-  });
-  const hubMat = new ThreeMeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.4 });
   g.add(
     new ThreeMesh(geos.tyreGeo, tyreMat),
     new ThreeMesh(geos.rimGeo, rimMat),
@@ -514,13 +512,20 @@ export function buildVehicleMesh(
     group.add(tl);
   }
 
-  // 4 Wheels (shared pooled geometries)
+  // 4 Wheels (shared pooled geometries AND 3 shared wheel materials per vehicle instead of 12)
+  const tyreMat = new ThreeMeshStandardMaterial({ color: 0x171717, roughness: 0.88 });
+  const rimMat = new ThreeMeshStandardMaterial({
+    color: 0xdbeafe,
+    metalness: 0.82,
+    roughness: 0.2,
+  });
+  const hubMat = new ThreeMeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.4 });
   const wheels: Group[] = [];
   const wheelZ = spec.length * 0.31;
   const wheelX = w * 0.46;
   for (const wz of [wheelZ, -wheelZ]) {
     for (const wx of [-wheelX, wheelX]) {
-      const wheel = createWheel(geos);
+      const wheel = createWheel(geos, tyreMat, rimMat, hubMat);
       wheel.position.set(wx, spec.wheelRadius, wz);
       group.add(wheel);
       wheels.push(wheel);

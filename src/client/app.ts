@@ -447,6 +447,8 @@ export function initTrafficCamApp(): () => void {
       settings.renderMode = requested;
       if (requested === '2.5d') {
         disposeCompositor3d();
+      } else {
+        compositor2d.dispose();
       }
       const comp = await resolveActiveCompositor();
       if (modeSeq !== renderModeSeq) return;
@@ -631,6 +633,7 @@ export function initTrafficCamApp(): () => void {
     document.removeEventListener('visibilitychange', onVisibilityChange);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
     window.removeEventListener('keydown', onKeyDown);
+    compositor2d.dispose();
     compositor3d?.dispose();
   };
 }

@@ -58,4 +58,23 @@ describe('renderPlateToCanvas', () => {
       expect(mock.ctx.fillText).toHaveBeenCalledWith(plate.text, expect.any(Number), expect.any(Number));
     }
   });
+
+  it('renders every side-band variant, EV green flash, and font-fit scaling', () => {
+    const bands = ['none', 'uk-union', 'gb-union', 'gb-eu', 'sco', 'cym', 'irl-eu', 'eu-fr', 'eu-de', 'eu-nl', 'eu-pl', 'eu-es', 'eu-be'] as const;
+    for (const sideBand of bands) {
+      const mock = makeMockCanvas();
+      mock.ctx.measureText = vi.fn(() => ({
+        width: 900, // Force font-fit shrinking branch
+        actualBoundingBoxAscent: 40,
+        actualBoundingBoxDescent: 4,
+      }));
+      const plate = {
+        ...generatePlate({ forceFormat: 'gb-current', isElectric: true }),
+        sideBand,
+        isElectric: sideBand === 'uk-union' || sideBand === 'gb-eu',
+      };
+      renderPlateToCanvas(plate, 'front', mock as unknown as HTMLCanvasElement, 520, 112);
+      expect(mock.ctx.fillText).toHaveBeenCalled();
+    }
+  });
 });

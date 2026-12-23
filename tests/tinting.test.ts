@@ -43,6 +43,7 @@ describe('tintSpriteWithMask', () => {
     expect(result).toBe(canvases[0]);
     expect(ops).toContain('source-in');
     expect(ops).toContain('multiply');
+    expect(ops).toContain('destination-in');
     expect(ctx.getImageData).not.toHaveBeenCalled();
     // Temporary tint layer must be zeroed immediately
     expect(canvases[1].width).toBe(0);
