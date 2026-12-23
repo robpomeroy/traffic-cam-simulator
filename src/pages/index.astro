@@ -19,9 +19,11 @@ import '../styles/global.css';
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href={withBase('/manifest.webmanifest')} />
     <link rel="icon" type="image/svg+xml" href={withBase('/icon.svg')} />
+    <link rel="apple-touch-icon" sizes="180x180" href={withBase('/apple-touch-icon.png')} />
   </head>
   <body>
     <main id="app-shell" class="app-shell">
+      <h1 class="sr-only">Traffic Cam Simulator</h1>
       <img
         id="scene-backdrop"
         class="scene-backdrop"
@@ -100,7 +102,7 @@ import '../styles/global.css';
       <dialog id="settings-dialog" class="settings-dialog" closedby="any" aria-labelledby="settings-title">
         <div class="dialog-inner">
           <div class="dialog-header">
-            <h1 id="settings-title">Traffic Cam Settings</h1>
+            <h2 id="settings-title">Traffic Cam Settings</h2>
             <form method="dialog">
               <button class="dialog-close-btn" type="submit" autofocus>Done</button>
             </form>
@@ -166,7 +168,7 @@ import '../styles/global.css';
       <dialog id="about-dialog" class="settings-dialog" closedby="any" aria-labelledby="about-title">
         <div class="dialog-inner">
           <div class="dialog-header">
-            <h1 id="about-title">About Traffic Cam Simulator</h1>
+            <h2 id="about-title">About Traffic Cam Simulator</h2>
             <form method="dialog">
               <button class="dialog-close-btn" type="submit" autofocus>Done</button>
             </form>

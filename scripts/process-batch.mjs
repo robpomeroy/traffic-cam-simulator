@@ -416,8 +416,12 @@ async function main() {
   }
   const fleet = [...merged.values()];
   const tmpPath = `${FLEET_JSON_PATH}.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(fleet, null, 2));
-  fs.renameSync(tmpPath, FLEET_JSON_PATH);
+  try {
+    fs.writeFileSync(tmpPath, JSON.stringify(fleet, null, 2));
+    fs.renameSync(tmpPath, FLEET_JSON_PATH);
+  } finally {
+    if (fs.existsSync(tmpPath)) fs.rmSync(tmpPath, { force: true });
+  }
   console.log(`[batch] fleet.json updated: ${fleet.length} vehicles ready (${processedCount} matched from roster, ${updatedEntries.size} updated).`);
 }
 

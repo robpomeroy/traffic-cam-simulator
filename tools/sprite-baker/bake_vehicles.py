@@ -15,11 +15,14 @@ def parse_args():
         argv = []
     if len(argv) < 4:
         raise RuntimeError("Usage: blender --background --python bake_vehicles.py -- <glb_path> <out_dir> <vehicle_id> <width_m> [config_json]")
+    width_m = float(argv[3])
+    if not math.isfinite(width_m) or width_m <= 0:
+        raise ValueError(f"width_m must be a positive finite number, got {argv[3]!r}")
     return {
         "glb_path": argv[0],
         "out_dir": argv[1],
         "vehicle_id": argv[2],
-        "width_m": float(argv[3]),
+        "width_m": width_m,
         "config_path": argv[4] if len(argv) > 4 else os.path.join(os.path.dirname(__file__), "config.json"),
     }
 

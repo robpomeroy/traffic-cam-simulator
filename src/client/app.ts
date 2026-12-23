@@ -459,9 +459,15 @@ export function initTrafficCamApp(): () => void {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && shell.classList.contains('watch-mode')) {
-      exitWatchMode();
-      return;
+    if (e.key === 'Escape') {
+      if (!popup.hidden) {
+        closePopup();
+        return;
+      }
+      if (shell.classList.contains('watch-mode')) {
+        exitWatchMode();
+        return;
+      }
     }
     if (
       e.key === ' ' &&

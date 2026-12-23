@@ -134,8 +134,13 @@ async function main() {
 
       const frontName = `${id}-${revision}-front.webp`;
       const rearName = `${id}-${revision}-rear.webp`;
-      fs.renameSync(frontTmp, path.join(CANDIDATES_DIR, frontName));
-      fs.renameSync(rearTmp, path.join(CANDIDATES_DIR, rearName));
+      try {
+        fs.renameSync(frontTmp, path.join(CANDIDATES_DIR, frontName));
+        fs.renameSync(rearTmp, path.join(CANDIDATES_DIR, rearName));
+      } finally {
+        if (fs.existsSync(frontTmp)) fs.rmSync(frontTmp, { force: true });
+        if (fs.existsSync(rearTmp)) fs.rmSync(rearTmp, { force: true });
+      }
 
       candidates.push({
         id,
@@ -168,8 +173,12 @@ async function main() {
   }
 
   const tmpCandidates = `${candidatesPath}.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}.tmp`;
-  fs.writeFileSync(tmpCandidates, JSON.stringify(candidates, null, 2));
-  fs.renameSync(tmpCandidates, candidatesPath);
+  try {
+    fs.writeFileSync(tmpCandidates, JSON.stringify(candidates, null, 2));
+    fs.renameSync(tmpCandidates, candidatesPath);
+  } finally {
+    if (fs.existsSync(tmpCandidates)) fs.rmSync(tmpCandidates, { force: true });
+  }
   console.log(`[baker] Wrote ${candidates.length} baked vehicle(s) to ${candidatesPath}. Inspect them at /review!`);
 }
 

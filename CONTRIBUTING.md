@@ -64,5 +64,5 @@ Before opening a pull request that adds or updates vehicle/scene images:
 
 - [ ] `npm test` passes (all unit tests green).
 - [ ] `npm run check` passes with `0` errors and `0` warnings.
-- [ ] `npm run build` succeeds cleanly.
+- [ ] `npm run build` succeeds cleanly (in restricted/CI environments, set `ASTRO_TELEMETRY_DISABLED=1`).
 - [ ] Visually verified on `/` and `/review` (plates legible, tyres grounded on road, no console errors).
