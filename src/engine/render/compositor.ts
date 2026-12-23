@@ -9,14 +9,9 @@ import type {
 } from '../types';
 import { drawPerspectiveQuad } from './homography';
 import { QUALITY_CONFIG } from './quality';
+import { tintSpriteWithMask } from './tinting';
 
 export { QUALITY_CONFIG };
-
-function hexToRgb(hex: string): [number, number, number] {
-  const clean = hex.replace('#', '');
-  const n = parseInt(clean, 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
 
 export class SceneCompositor {
   private imageCache = new Map<string, HTMLImageElement>();
@@ -110,41 +105,11 @@ export class SceneCompositor {
       }
     }
 
-    const off = document.createElement('canvas');
-    off.width = img.naturalWidth;
-    off.height = img.naturalHeight;
-    const octx = off.getContext('2d');
-    if (!octx) return img;
-
-    let maskData: Uint8ClampedArray;
-    let imgData: ImageData;
-    try {
-      octx.drawImage(maskImg, 0, 0, off.width, off.height);
-      maskData = octx.getImageData(0, 0, off.width, off.height).data;
-      octx.clearRect(0, 0, off.width, off.height);
-      octx.drawImage(img, 0, 0);
-      imgData = octx.getImageData(0, 0, off.width, off.height);
-    } catch {
-      off.width = 0;
-      off.height = 0;
-      return img;
+    const sprite = tintSpriteWithMask(img, maskImg, colorHex, allowRecolor);
+    if (sprite instanceof HTMLCanvasElement) {
+      this.tintedCache.set(fullKey, sprite);
     }
-    const data = imgData.data;
-    const [tr, tg, tb] = hexToRgb(colorHex);
-
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i + 3] < 20 || maskData[i + 3] < 128) continue;
-
-      const lum = (data[i] + data[i + 1] + data[i + 2]) / 3;
-      const factor = lum / 195;
-      data[i] = Math.min(255, Math.round(tr * factor));
-      data[i + 1] = Math.min(255, Math.round(tg * factor));
-      data[i + 2] = Math.min(255, Math.round(tb * factor));
-    }
-
-    octx.putImageData(imgData, 0, 0);
-    this.tintedCache.set(fullKey, off);
-    return off;
+    return sprite;
   }
 
   public render(

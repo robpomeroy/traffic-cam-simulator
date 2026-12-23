@@ -2,6 +2,7 @@ import { versionedAssetUrl } from '../engine/assets';
 import { generatePlate } from '../engine/plate/generator';
 import { renderPlateToCanvas } from '../engine/plate/renderer';
 import { drawPerspectiveQuad } from '../engine/render/homography';
+import { tintSpriteWithMask } from '../engine/render/tinting';
 import type { PlateQuad, VehicleDefinition } from '../engine/types';
 import { isValidVehicleDefinition, loadExtendedFleet, UK_VEHICLE_CATALOG } from '../engine/vehicles/catalog';
 
@@ -12,47 +13,6 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
     img.onerror = () => resolve(null);
     img.src = versionedAssetUrl(src);
   });
-}
-
-function hexToRgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.replace('#', ''), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-function tintWithMask(
-  img: HTMLImageElement,
-  maskImg: HTMLImageElement | null,
-  colorHex: string,
-  allowRecolor: boolean
-): HTMLImageElement | HTMLCanvasElement {
-  if (!allowRecolor || !maskImg || colorHex === '#cbd5e1' || colorHex === '#f8fafc') {
-    return img;
-  }
-  const off = document.createElement('canvas');
-  off.width = img.naturalWidth;
-  off.height = img.naturalHeight;
-  const ctx = off.getContext('2d');
-  if (!ctx) return img;
-
-  ctx.drawImage(maskImg, 0, 0, off.width, off.height);
-  const maskData = ctx.getImageData(0, 0, off.width, off.height).data;
-
-  ctx.clearRect(0, 0, off.width, off.height);
-  ctx.drawImage(img, 0, 0);
-  const imgData = ctx.getImageData(0, 0, off.width, off.height);
-  const data = imgData.data;
-  const [tr, tg, tb] = hexToRgb(colorHex);
-
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] < 20 || maskData[i + 3] < 128) continue;
-    const lum = (data[i] + data[i + 1] + data[i + 2]) / 3;
-    const factor = lum / 195;
-    data[i] = Math.min(255, Math.round(tr * factor));
-    data[i + 1] = Math.min(255, Math.round(tg * factor));
-    data[i + 2] = Math.min(255, Math.round(tb * factor));
-  }
-  ctx.putImageData(imgData, 0, 0);
-  return off;
 }
 
 export async function initReviewPage(): Promise<void> {
@@ -237,7 +197,7 @@ function drawLanePreview(
     return;
   }
 
-  const tinted = tintWithMask(spriteImg, maskImg, colorHex, allowRecolor);
+  const tinted = tintSpriteWithMask(spriteImg, maskImg, colorHex, allowRecolor);
   const maxW = cw * 0.56;
   const maxH = ch * 0.72;
   const scale = Math.min(maxW / spriteImg.naturalWidth, maxH / spriteImg.naturalHeight);

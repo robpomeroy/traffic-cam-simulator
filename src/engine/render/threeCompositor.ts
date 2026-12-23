@@ -8,7 +8,12 @@ import type {
   VehicleDefinition,
 } from '../types';
 import { QUALITY_CONFIG } from './quality';
-import { buildVehicleMesh, makeShadowTexture, type BuiltVehicleMesh } from './threeVehicles';
+import {
+  buildVehicleMesh,
+  makeShadowTexture,
+  ThreeAssetPool,
+  type BuiltVehicleMesh,
+} from './threeVehicles';
 import type { RoadCameraConfig } from '../traffic/perspective';
 
 export { QUALITY_CONFIG };
@@ -65,6 +70,7 @@ export class ThreeSceneCompositor {
   private backdropImg: HTMLImageElement;
   private selectionRing: THREE.Mesh;
   private shadowTex: THREE.CanvasTexture;
+  private assetPool = new ThreeAssetPool();
   private platePool = new PlateCanvasPool();
   private pendingBackdropSrc: string | null = null;
   private pendingBackdropPromise: Promise<void> | null = null;
@@ -212,7 +218,7 @@ export class ThreeSceneCompositor {
     const existing = this.entries.get(v.uid);
     if (existing) return existing;
 
-    const built = buildVehicleMesh(v.def, v.colorHex, this.shadowTex);
+    const built = buildVehicleMesh(v.def, v.colorHex, this.shadowTex, this.assetPool);
     const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
 
     const plateCanvas = this.platePool.getOrRender(v);
@@ -252,9 +258,9 @@ export class ThreeSceneCompositor {
     this.scene.remove(entry.built.group);
     entry.frontTex?.dispose();
     entry.rearTex?.dispose();
+    // Dispose per-vehicle materials only; shared BufferGeometries live in this.assetPool
     entry.built.group.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
-        obj.geometry.dispose();
         if (Array.isArray(obj.material)) {
           obj.material.forEach((m) => m.dispose());
         } else {
@@ -280,6 +286,7 @@ export class ThreeSceneCompositor {
     this.selectionRing.geometry.dispose();
     (this.selectionRing.material as THREE.Material).dispose();
     this.platePool.dispose();
+    this.assetPool.dispose();
     this.shadowTex.dispose();
     this.renderer.forceContextLoss();
     this.renderer.dispose();

@@ -1,20 +1,120 @@
-import * as THREE from 'three';
+import type {
+  BufferGeometry,
+  CanvasTexture,
+  Group,
+  Material,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+} from 'three';
+import {
+  BoxGeometry,
+  CanvasTexture as ThreeCanvasTexture,
+  Color,
+  CylinderGeometry,
+  ExtrudeGeometry,
+  Group as ThreeGroup,
+  Mesh as ThreeMesh,
+  MeshBasicMaterial as ThreeMeshBasicMaterial,
+  MeshStandardMaterial as ThreeMeshStandardMaterial,
+  PlaneGeometry,
+  Shape,
+  SRGBColorSpace,
+} from 'three';
 import type { VehicleDefinition } from '../types';
 
 export interface BuiltVehicleMesh {
-  group: THREE.Group;
-  paintMat: THREE.MeshStandardMaterial;
-  brakeMat: THREE.MeshStandardMaterial;
-  shadowMat: THREE.MeshBasicMaterial;
-  fadeMaterials: THREE.Material[];
-  frontPlateMesh: THREE.Mesh;
-  rearPlateMesh: THREE.Mesh;
-  wheels: THREE.Group[];
+  group: Group;
+  paintMat: MeshStandardMaterial;
+  brakeMat: MeshStandardMaterial;
+  shadowMat: MeshBasicMaterial;
+  fadeMaterials: Material[];
+  frontPlateMesh: Mesh;
+  rearPlateMesh: Mesh;
+  wheels: Group[];
   lengthM: number;
   heightM: number;
 }
 
-export function makeShadowTexture(): THREE.CanvasTexture {
+interface SharedCategoryGeos {
+  shadowGeo: BufferGeometry;
+  bodyGeo: BufferGeometry;
+  glassGeo: BufferGeometry;
+  lowerWinGeo?: BufferGeometry;
+  mirrorGeo?: BufferGeometry;
+  grilleGeo: BufferGeometry;
+  hlGeo: BufferGeometry;
+  tlGeo: BufferGeometry;
+  tyreGeo: BufferGeometry;
+  rimGeo: BufferGeometry;
+  hubGeo: BufferGeometry;
+  plateGeo: BufferGeometry;
+}
+
+/**
+ * Per-renderer pool caching shared extruded BufferGeometries per vehicle
+ * category & width so spawning new vehicles never re-runs CPU triangulation.
+ */
+export class ThreeAssetPool {
+  private geoCache = new Map<string, SharedCategoryGeos>();
+
+  public getGeometries(def: VehicleDefinition, spec: ProfileSpec): SharedCategoryGeos {
+    const key = `${def.category}:${def.widthMetres.toFixed(2)}`;
+    const existing = this.geoCache.get(key);
+    if (existing) return existing;
+
+    const w = def.widthMetres;
+    const wheelW = 0.22;
+    const shadowGeo = new PlaneGeometry(w * 1.24, spec.length * 1.06);
+    shadowGeo.rotateX(-Math.PI / 2);
+
+    const tyreGeo = new CylinderGeometry(spec.wheelRadius, spec.wheelRadius, wheelW, 24);
+    tyreGeo.rotateZ(Math.PI / 2);
+
+    const rimGeo = new CylinderGeometry(spec.wheelRadius * 0.64, spec.wheelRadius * 0.64, wheelW + 0.015, 18);
+    rimGeo.rotateZ(Math.PI / 2);
+
+    const hubGeo = new CylinderGeometry(spec.wheelRadius * 0.22, spec.wheelRadius * 0.22, wheelW + 0.025, 12);
+    hubGeo.rotateZ(Math.PI / 2);
+
+    const geos: SharedCategoryGeos = {
+      shadowGeo,
+      bodyGeo: extrudeSideProfile(spec.bodyProfile, w * 0.94, 0.06),
+      glassGeo: extrudeSideProfile(spec.glassProfile, w * 0.96, 0.02),
+      lowerWinGeo: def.category === 'bus' ? new BoxGeometry(w * 0.92, 0.95, 0.08) : undefined,
+      mirrorGeo: def.category !== 'bus' ? new BoxGeometry(0.16, 0.1, 0.14) : undefined,
+      grilleGeo: new BoxGeometry(w * 0.46, 0.24, 0.06),
+      hlGeo: new BoxGeometry(w * 0.18, 0.13, 0.06),
+      tlGeo: new BoxGeometry(w * 0.22, 0.14, 0.06),
+      tyreGeo,
+      rimGeo,
+      hubGeo,
+      plateGeo: new PlaneGeometry(0.68, 0.15),
+    };
+    this.geoCache.set(key, geos);
+    return geos;
+  }
+
+  public dispose(): void {
+    for (const entry of this.geoCache.values()) {
+      entry.shadowGeo.dispose();
+      entry.bodyGeo.dispose();
+      entry.glassGeo.dispose();
+      entry.lowerWinGeo?.dispose();
+      entry.mirrorGeo?.dispose();
+      entry.grilleGeo.dispose();
+      entry.hlGeo.dispose();
+      entry.tlGeo.dispose();
+      entry.tyreGeo.dispose();
+      entry.rimGeo.dispose();
+      entry.hubGeo.dispose();
+      entry.plateGeo.dispose();
+    }
+    this.geoCache.clear();
+  }
+}
+
+export function makeShadowTexture(): CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 128;
   c.height = 128;
@@ -25,33 +125,25 @@ export function makeShadowTexture(): THREE.CanvasTexture {
   grad.addColorStop(1, 'rgba(10, 15, 28, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 128, 128);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
+  const tex = new ThreeCanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
   return tex;
 }
 
-function createWheel(radius: number, width: number): THREE.Group {
-  const g = new THREE.Group();
-  const tyreGeo = new THREE.CylinderGeometry(radius, radius, width, 24);
-  tyreGeo.rotateZ(Math.PI / 2);
-  const tyreMat = new THREE.MeshStandardMaterial({ color: 0x171717, roughness: 0.88 });
-  const tyre = new THREE.Mesh(tyreGeo, tyreMat);
-
-  const rimGeo = new THREE.CylinderGeometry(radius * 0.64, radius * 0.64, width + 0.015, 18);
-  rimGeo.rotateZ(Math.PI / 2);
-  const rimMat = new THREE.MeshStandardMaterial({
+function createWheel(geos: SharedCategoryGeos): Group {
+  const g = new ThreeGroup();
+  const tyreMat = new ThreeMeshStandardMaterial({ color: 0x171717, roughness: 0.88 });
+  const rimMat = new ThreeMeshStandardMaterial({
     color: 0xdbeafe,
     metalness: 0.82,
     roughness: 0.2,
   });
-  const rim = new THREE.Mesh(rimGeo, rimMat);
-
-  const hubGeo = new THREE.CylinderGeometry(radius * 0.22, radius * 0.22, width + 0.025, 12);
-  hubGeo.rotateZ(Math.PI / 2);
-  const hubMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.4 });
-  const hub = new THREE.Mesh(hubGeo, hubMat);
-
-  g.add(tyre, rim, hub);
+  const hubMat = new ThreeMeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.4 });
+  g.add(
+    new ThreeMesh(geos.tyreGeo, tyreMat),
+    new ThreeMesh(geos.rimGeo, rimMat),
+    new ThreeMesh(geos.hubGeo, hubMat)
+  );
   return g;
 }
 
@@ -62,8 +154,8 @@ function extrudeSideProfile(
   points: Array<[number, number]>,
   width: number,
   bevelSize = 0.05
-): THREE.BufferGeometry {
-  const shape = new THREE.Shape();
+): BufferGeometry {
+  const shape = new Shape();
   shape.moveTo(points[0][0], points[0][1]);
   for (let i = 1; i < points.length; i++) {
     shape.lineTo(points[i][0], points[i][1]);
@@ -71,7 +163,7 @@ function extrudeSideProfile(
   shape.closePath();
 
   const innerW = Math.max(0.1, width - bevelSize * 2);
-  const geo = new THREE.ExtrudeGeometry(shape, {
+  const geo = new ExtrudeGeometry(shape, {
     depth: innerW,
     bevelEnabled: bevelSize > 0,
     bevelThickness: bevelSize,
@@ -331,112 +423,104 @@ function getProfileSpec(category: VehicleDefinition['category']): ProfileSpec {
 export function buildVehicleMesh(
   def: VehicleDefinition,
   colorHex: string,
-  shadowTex?: THREE.CanvasTexture
+  shadowTex?: CanvasTexture,
+  assetPool?: ThreeAssetPool
 ): BuiltVehicleMesh {
-  const group = new THREE.Group();
+  const group = new ThreeGroup();
   const spec = getProfileSpec(def.category);
   const w = def.widthMetres;
+  const localPool = assetPool ?? new ThreeAssetPool();
+  const geos = localPool.getGeometries(def, spec);
 
-  const paintMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(colorHex),
+  const paintMat = new ThreeMeshStandardMaterial({
+    color: new Color(colorHex),
     metalness: def.category === 'bus' || def.category === 'van' ? 0.18 : 0.46,
     roughness: def.category === 'bus' || def.category === 'van' ? 0.38 : 0.25,
   });
 
-  const glassMat = new THREE.MeshStandardMaterial({
+  const glassMat = new ThreeMeshStandardMaterial({
     color: 0x1e293b,
     metalness: 0.88,
     roughness: 0.1,
   });
 
-  const trimMat = new THREE.MeshStandardMaterial({
+  const trimMat = new ThreeMeshStandardMaterial({
     color: 0x111827,
     roughness: 0.78,
   });
 
-  const brakeMat = new THREE.MeshStandardMaterial({
+  const brakeMat = new ThreeMeshStandardMaterial({
     color: 0x991b1b,
-    emissive: new THREE.Color(0xff1e1e),
+    emissive: new Color(0xff1e1e),
     emissiveIntensity: 0.25,
     roughness: 0.28,
   });
 
-  const headMat = new THREE.MeshStandardMaterial({
+  const headMat = new ThreeMeshStandardMaterial({
     color: 0xf8fafc,
-    emissive: new THREE.Color(0xfef9c3),
+    emissive: new Color(0xfef9c3),
     emissiveIntensity: 0.9,
     roughness: 0.18,
   });
 
   // Soft ground shadow (scoped to the owning WebGLRenderer context)
-  const shadowGeo = new THREE.PlaneGeometry(w * 1.24, spec.length * 1.06);
-  shadowGeo.rotateX(-Math.PI / 2);
-  const shadowMat = new THREE.MeshBasicMaterial({
+  const shadowMat = new ThreeMeshBasicMaterial({
     map: shadowTex ?? null,
     transparent: true,
     depthWrite: false,
   });
-  const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+  const shadow = new ThreeMesh(geos.shadowGeo, shadowMat);
   shadow.position.y = 0.015;
   group.add(shadow);
 
-  // Sculpted bevelled body
-  const bodyGeo = extrudeSideProfile(spec.bodyProfile, w * 0.94, 0.06);
-  const body = new THREE.Mesh(bodyGeo, paintMat);
-  group.add(body);
+  // Sculpted bevelled body (shared pooled geometry)
+  group.add(new ThreeMesh(geos.bodyGeo, paintMat));
 
-  // Sculpted glass cabin (slightly wider in X at windows so it peeks cleanly out of pillars)
-  const glassGeo = extrudeSideProfile(spec.glassProfile, w * 0.96, 0.02);
-  const glass = new THREE.Mesh(glassGeo, glassMat);
-  group.add(glass);
+  // Sculpted glass cabin (shared pooled geometry)
+  group.add(new ThreeMesh(geos.glassGeo, glassMat));
 
   // Lower bus windscreen on double-decker
-  if (def.category === 'bus') {
-    const lowerWinGeo = new THREE.BoxGeometry(w * 0.92, 0.95, 0.08);
-    const lowerWin = new THREE.Mesh(lowerWinGeo, glassMat);
+  if (geos.lowerWinGeo) {
+    const lowerWin = new ThreeMesh(geos.lowerWinGeo, glassMat);
     lowerWin.position.set(0, 1.45, spec.frontPlateZ - 0.04);
     group.add(lowerWin);
   }
 
   // Wing mirrors
-  if (def.category !== 'bus') {
-    const mirrorGeo = new THREE.BoxGeometry(0.16, 0.1, 0.14);
+  if (geos.mirrorGeo) {
     for (const side of [-1, 1]) {
-      const m = new THREE.Mesh(mirrorGeo, paintMat);
+      const m = new ThreeMesh(geos.mirrorGeo, paintMat);
       m.position.set(side * (w * 0.51), spec.headlightY + 0.26, spec.length * 0.14);
       group.add(m);
     }
   }
 
   // Front grille
-  const grilleGeo = new THREE.BoxGeometry(w * 0.46, 0.24, 0.06);
-  const grille = new THREE.Mesh(grilleGeo, trimMat);
+  const grille = new ThreeMesh(geos.grilleGeo, trimMat);
   grille.position.set(0, spec.headlightY - 0.06, spec.frontPlateZ + 0.05);
   group.add(grille);
 
   // Headlights (+Z front)
-  const hlGeo = new THREE.BoxGeometry(w * 0.18, 0.13, 0.06);
   for (const side of [-1, 1]) {
-    const hl = new THREE.Mesh(hlGeo, headMat);
+    const hl = new ThreeMesh(geos.hlGeo, headMat);
     hl.position.set(side * (w * 0.35), spec.headlightY, spec.frontPlateZ + 0.055);
     group.add(hl);
   }
 
   // Taillights (-Z rear)
-  const tlGeo = new THREE.BoxGeometry(w * 0.22, 0.14, 0.06);
   for (const side of [-1, 1]) {
-    const tl = new THREE.Mesh(tlGeo, brakeMat);
+    const tl = new ThreeMesh(geos.tlGeo, brakeMat);
     tl.position.set(side * (w * 0.35), spec.taillightY, spec.rearPlateZ - 0.055);
     group.add(tl);
   }
 
-  // 4 Wheels
-  const wheels: THREE.Group[] = [];
+  // 4 Wheels (shared pooled geometries)
+  const wheels: Group[] = [];
   const wheelZ = spec.length * 0.31;
   const wheelX = w * 0.46;
   for (const wz of [wheelZ, -wheelZ]) {
     for (const wx of [-wheelX, wheelX]) {
-      const wheel = createWheel(spec.wheelRadius, 0.22);
+      const wheel = createWheel(geos);
       wheel.position.set(wx, spec.wheelRadius, wz);
       group.add(wheel);
       wheels.push(wheel);
@@ -444,30 +528,29 @@ export function buildVehicleMesh(
   }
 
   // Crisp Front & Rear Number Plates (clear of the 0.06m ExtrudeGeometry bevel, with polygonOffset to prevent z-fighting)
-  const plateGeo = new THREE.PlaneGeometry(0.68, 0.15);
-  const frontPlateMat = new THREE.MeshBasicMaterial({
+  const frontPlateMat = new ThreeMeshBasicMaterial({
     color: 0xffffff,
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
   });
-  const rearPlateMat = new THREE.MeshBasicMaterial({
+  const rearPlateMat = new ThreeMeshBasicMaterial({
     color: 0xffffff,
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
   });
 
-  const frontPlateMesh = new THREE.Mesh(plateGeo, frontPlateMat);
+  const frontPlateMesh = new ThreeMesh(geos.plateGeo, frontPlateMat);
   frontPlateMesh.position.set(0, spec.plateY, spec.frontPlateZ + 0.095);
   group.add(frontPlateMesh);
 
-  const rearPlateMesh = new THREE.Mesh(plateGeo, rearPlateMat);
+  const rearPlateMesh = new ThreeMesh(geos.plateGeo, rearPlateMat);
   rearPlateMesh.rotation.y = Math.PI;
   rearPlateMesh.position.set(0, spec.plateY + 0.04, spec.rearPlateZ - 0.095);
   group.add(rearPlateMesh);
 
-  const fadeMaterialSet = new Set<THREE.Material>([
+  const fadeMaterialSet = new Set<Material>([
     paintMat,
     glassMat,
     trimMat,
@@ -478,7 +561,7 @@ export function buildVehicleMesh(
   ]);
   for (const wheel of wheels) {
     wheel.traverse((obj) => {
-      if (obj instanceof THREE.Mesh) {
+      if (obj instanceof ThreeMesh) {
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const m of mats) fadeMaterialSet.add(m);
       }
