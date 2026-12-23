@@ -33,17 +33,20 @@ flowchart LR
 │       └── bake.mjs               # Node CLI wrapper (`npm run bake`)
 ├── src/
 │   ├── client/
-│   │   ├── app.ts                 # UI bindings, Tap-to-Inspect, & animation loop
-│   │   └── review.ts              # /review sprite quality gate renderer
+│   │   ├── app.ts                 # Lifecycle, render loop, & UI orchestration
+│   │   ├── dom.ts                 # requireEl() & Safari dialog light-dismiss helper
+│   │   ├── settingsStore.ts       # localStorage/URL validation & plate presets
+│   │   └── review.ts              # Dev-only /review sprite quality gate renderer
+│   ├── dev/
+│   │   └── review.astro           # Dev-only route (excluded from production dist/)
 │   ├── engine/
-│   │   ├── assets.ts              # ASSET_VERSION & versionedAssetUrl() cache-buster
-│   │   ├── plate/                 # Date-validated UK/ROI/EU generator & Canvas2D renderer
-│   │   ├── render/                # SceneCompositor (2.5D), ThreeSceneCompositor (3D), & homography
-│   │   ├── traffic/               # 3D-to-2D RoadCamera & TrafficSimulation physics
-│   │   └── vehicles/              # Built-in UK catalog & loadExtendedFleet()
+│   │   ├── assets.ts              # ASSET_VERSION, withBase(), & versionedAssetUrl()
+│   │   ├── plate/                 # Date-validated generator, PlateCanvasPool & Canvas2D renderer
+│   │   ├── render/                # SceneCompositor, ThreeSceneCompositor, ThreeAssetPool, tinting & homography
+│   │   ├── traffic/               # DOM-free 3D-to-2D RoadCamera & TrafficSimulation physics
+│   │   └── vehicles/              # Built-in UK catalog, validator & loadExtendedFleet()
 │   ├── pages/
-│   │   ├── index.astro            # Main static traffic cam page & Settings modal
-│   │   └── review.astro           # Local visual Sprite Quality Gate (/review)
+│   │   └── index.astro            # Main static traffic cam page & Settings/About modals
 │   └── styles/global.css          # Accessible iPad/TV layout & safe-area styling
 └── tests/                         # Vitest unit tests (plate, perspective, simulation)
 ```
