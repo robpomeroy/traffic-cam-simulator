@@ -379,7 +379,9 @@ export class ControlsController {
       btn.addEventListener('click', async () => {
         const requested = btn.dataset.renderMode === '2.5d' ? '2.5d' : '3d';
         await this.opts.compositors.switchRenderMode(requested);
-        saveSettings(this.opts.getSettings());
+        const settings = this.opts.getSettings();
+        this.opts.sim.updateSettings(settings);
+        saveSettings(settings);
         this.syncUiFromSettings();
       });
     });

@@ -71,6 +71,7 @@ export function initTrafficCamApp(): () => void {
       .then((comp) => comp.preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet)),
     fontReady,
   ]).then(() => {
+    if (destroyed) return;
     if (bootSceneSeq === sceneLoadSeq) {
       const scene = SCENES[settings.sceneId];
       if (scene.lanes[0]) sim.spawnInLane(scene.lanes[0], 26);
@@ -79,10 +80,13 @@ export function initTrafficCamApp(): () => void {
 
     loadExtendedFleet()
       .then(async (extended) => {
+        if (destroyed) return;
         if (extended !== activeFleet && extended.length > 0) {
           activeFleet = extended;
           const comp = await compositors.resolveActiveCompositor();
+          if (destroyed) return;
           await comp.preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet);
+          if (destroyed) return;
           sim.updateFleet(activeFleet);
         }
       })

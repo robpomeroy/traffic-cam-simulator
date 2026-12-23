@@ -37,10 +37,16 @@ describe('initTrafficCamApp()', () => {
     const destroy = initTrafficCamApp();
     expect(rafCallbacks.length).toBeGreaterThanOrEqual(1);
 
-    // Execute a rendered animation frame
-    const cb = rafCallbacks.shift()!;
-    cb(1000);
+    // Execute a rendered animation frame while visible
+    const cb1 = rafCallbacks.shift()!;
+    cb1(1000);
     expect(rafCallbacks.length).toBeGreaterThanOrEqual(1);
+
+    // Execute a frame while document.hidden is true
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    const cb2 = rafCallbacks.shift()!;
+    cb2(1016);
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true });
 
     // Simulate visibilitychange resume
     document.dispatchEvent(new Event('visibilitychange'));
@@ -50,6 +56,15 @@ describe('initTrafficCamApp()', () => {
     await Promise.resolve();
 
     destroy();
+    expect(cancelAnimationFrame).toHaveBeenCalled();
+  });
+
+  it('aborts boot callbacks cleanly if destroyed before preload resolves', async () => {
+    const destroy = initTrafficCamApp();
+    destroy();
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
     expect(cancelAnimationFrame).toHaveBeenCalled();
   });
 });
