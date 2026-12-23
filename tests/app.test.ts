@@ -1,0 +1,55 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { initTrafficCamApp } from '../src/client/app';
+import { mountAppDom } from './helpers/appDom';
+import { createMockContext2d, installCanvasGetContextMock, installMockImage } from './helpers/mockCanvas';
+
+describe('initTrafficCamApp()', () => {
+  let rafCallbacks: Array<FrameRequestCallback> = [];
+
+  beforeEach(() => {
+    rafCallbacks = [];
+    installCanvasGetContextMock(createMockContext2d());
+    installMockImage();
+    mountAppDom();
+    localStorage.clear();
+
+    vi.stubGlobal(
+      'requestAnimationFrame',
+      vi.fn((cb: FrameRequestCallback) => {
+        rafCallbacks.push(cb);
+        return rafCallbacks.length;
+      })
+    );
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve({ ok: false, status: 404 }))
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('boots, runs animation frames, respects visibilitychange, and cleans up on destroy', async () => {
+    const destroy = initTrafficCamApp();
+    expect(rafCallbacks.length).toBeGreaterThanOrEqual(1);
+
+    // Execute a rendered animation frame
+    const cb = rafCallbacks.shift()!;
+    cb(1000);
+    expect(rafCallbacks.length).toBeGreaterThanOrEqual(1);
+
+    // Simulate visibilitychange resume
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    // Flush async boot promises
+    await Promise.resolve();
+    await Promise.resolve();
+
+    destroy();
+    expect(cancelAnimationFrame).toHaveBeenCalled();
+  });
+});

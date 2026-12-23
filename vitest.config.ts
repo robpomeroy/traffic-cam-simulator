@@ -5,11 +5,15 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
-      include: ['src/engine/**/*.ts', 'src/client/settingsStore.ts'],
-      exclude: ['src/engine/types.ts', 'src/engine/plate/types.ts'],
+      include: ['src/engine/**/*.ts', 'src/client/**/*.ts'],
+      exclude: [
+        'src/engine/types.ts',
+        'src/engine/plate/types.ts',
+        'src/client/review.ts',
+      ],
       thresholds: {
-        lines: 70,
-        statements: 70,
+        lines: 85,
+        statements: 85,
         functions: 85,
         branches: 80,
       },
