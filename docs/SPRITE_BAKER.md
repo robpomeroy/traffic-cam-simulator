@@ -48,7 +48,7 @@ Tips for choosing a model:
    - Render `front` and `rear` transparent PNGs into `tools/sprite-baker/out/`.
    - Auto-trim transparent borders, resize to `640px` wide `.webp` sprites in `public/assets/vehicles/`.
    - Project the front and rear `plateQuad` corners and write entries to `public/assets/vehicles/candidates.json`.
-3. **Review** your baked vehicles in the browser at **`http://localhost:4321/review`** (start the dev server with `npm run dev`):
+3. **Review** your baked vehicles in the browser at **`http://localhost:4321/review`** (start the dev server with `npm run dev` — `/review` is dev-only and excluded from `npm run build` / `npm run preview`):
    - Inspect both **Front** and **Rear** sprites placed onto Abbey Road lanes.
    - Check that the yaw angle, ground contact shadow, and live UK number plate (`BD24 XKL`) look natural.
 4. **Publish** approved vehicles:

@@ -354,7 +354,10 @@ export class ThreeSceneCompositor {
 
       const visible = v.opacity > 0.01;
       built.group.visible = visible;
-      if (!visible) continue;
+      if (!visible) {
+        v.screenRect = { x: 0, y: 0, w: 0, h: 0 };
+        continue;
+      }
 
       const isFading = v.opacity < 0.99;
       for (const mat of built.fadeMaterials) {

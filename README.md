@@ -23,7 +23,7 @@ Designed for **James** (who loves watching cars and reading UK number plates on 
 - **iPad & TV Friendly UI:**
   - Large `52×52 px` Quick Bar controls (**Scene**, **Pace**, **Randomise**, **Reset**, **Watch Mode**, **Settings**).
   - **Tap-to-Inspect:** Tap any vehicle to show a large, crisp plate popup that stays open while the vehicle remains in view.
-  - **Sprite Quality Gate (`/review`):** Built-in local review page for inspecting and approving new vehicle sprites.
+  - **Sprite Quality Gate (`/review`, dev only):** Local review page in `npm run dev` for inspecting and approving new vehicle sprites (excluded from production builds).
 
 ## Quick Start
 
@@ -32,7 +32,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:4321` in your browser (or `http://localhost:4321/review` for the Sprite Quality Gate). See [docs/QUICKSTART.md](docs/QUICKSTART.md) for testing, production builds, and static deployment instructions.
+Open `http://localhost:4321` in your browser (or `http://localhost:4321/review` during `npm run dev` for the Sprite Quality Gate; `/review` is excluded from production builds and `npm run preview`). See [docs/QUICKSTART.md](docs/QUICKSTART.md) for testing, production builds, and static deployment instructions.
 
 ## Documentation
 

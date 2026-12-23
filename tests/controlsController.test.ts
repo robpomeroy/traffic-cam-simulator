@@ -39,6 +39,8 @@ describe('ControlsController', () => {
     const switchRenderMode = vi.fn(() => Promise.resolve());
     const compositors = {
       getCanvas3d: () => document.getElementById('cam-canvas-3d') as HTMLCanvasElement,
+      getActiveCanvas: () => document.getElementById('cam-canvas-2d') as HTMLCanvasElement,
+      getViewportSize: () => ({ width: 1280, height: 720 }),
       isWebglUnavailable: () => false,
       getActiveCompositor: () => ({ preloadSceneAndFleet: preload }),
       resolveActiveCompositor: () => Promise.resolve({ preloadSceneAndFleet: preload }),
@@ -107,6 +109,25 @@ describe('ControlsController', () => {
     c2d.dispatchEvent(new PointerEvent('pointerdown', { clientX: 80, clientY: 80 }));
     expect(ctrl.getSelectedVehicleUid()).toBe(sim.vehicles[0].uid);
     c2d.dispatchEvent(new PointerEvent('pointerdown', { clientX: 500, clientY: 500 }));
+    expect(ctrl.getSelectedVehicleUid()).toBeNull();
+
+    // Ignore faded, zero-rect (0,0), and off-screen vehicles on both tap and 'i' key
+    sim.vehicles[0].opacity = 0;
+    sim.vehicles[0].screenRect = { x: 50, y: 50, w: 100, h: 100 };
+    c2d.dispatchEvent(new PointerEvent('pointerdown', { clientX: 80, clientY: 80 }));
+    expect(ctrl.getSelectedVehicleUid()).toBeNull();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'i' }));
+    expect(ctrl.getSelectedVehicleUid()).toBeNull();
+
+    sim.vehicles[0].opacity = 1;
+    sim.vehicles[0].screenRect = { x: 0, y: 0, w: 0, h: 0 };
+    c2d.dispatchEvent(new PointerEvent('pointerdown', { clientX: 0, clientY: 0 }));
+    expect(ctrl.getSelectedVehicleUid()).toBeNull();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'i' }));
+    expect(ctrl.getSelectedVehicleUid()).toBeNull();
+
+    sim.vehicles[0].screenRect = { x: 2000, y: 100, w: 120, h: 120 };
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'i' }));
     expect(ctrl.getSelectedVehicleUid()).toBeNull();
 
     // Watch mode & fullscreenchange exit

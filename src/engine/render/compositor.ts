@@ -181,11 +181,17 @@ export class SceneCompositor {
     const sorted = [...vehicles].sort((a, b) => b.depthZM - a.depthZM);
 
     for (const v of sorted) {
-      if (v.opacity <= 0.01) continue;
+      if (v.opacity <= 0.01) {
+        v.screenRect = { x: 0, y: 0, w: 0, h: 0 };
+        continue;
+      }
 
       const angle = v.direction === 'approaching' ? v.def.front : v.def.rear;
       const rawImg = this.imageCache.get(angle.src);
-      if (!rawImg || !rawImg.complete) continue;
+      if (!rawImg || !rawImg.complete) {
+        v.screenRect = { x: 0, y: 0, w: 0, h: 0 };
+        continue;
+      }
 
       const maskImg = angle.paintMaskSrc ? this.imageCache.get(angle.paintMaskSrc) : undefined;
       const sprite = this.getTintedSprite(

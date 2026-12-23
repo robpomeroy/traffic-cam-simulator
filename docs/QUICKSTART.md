@@ -17,7 +17,7 @@ npm run dev
 ```
 
 - Live simulator: `http://localhost:4321/`
-- Sprite Quality Gate (inspect vehicles, plates, paint masks, & brake lights): `http://localhost:4321/review`
+- Sprite Quality Gate (dev only — inspect vehicles, plates, paint masks, & brake lights): `http://localhost:4321/review` (excluded from `npm run build` / `npm run preview`)
 
 ## Run Tests & Typechecks
 
@@ -40,7 +40,7 @@ See the [Blender 5.3 Sprite Baker Guide](SPRITE_BAKER.md) for full setup and usa
 
 ## Build & Preview Static Output
 
-Because Traffic Cam Simulator is a 100% static Astro site (`output: 'static'`), the production build emits plain HTML, CSS, JavaScript, and WebP assets into `dist/`:
+Because Traffic Cam Simulator is a 100% static Astro site (`output: 'static'`), the production build emits plain HTML, CSS, JavaScript, and WebP assets into `dist/` (the dev-only `/review` page is intentionally omitted from `dist/` and `npm run preview`):
 
 ```bash
 npm run build

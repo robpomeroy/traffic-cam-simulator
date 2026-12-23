@@ -2,7 +2,20 @@ import { DEFAULT_UK_PLATE_WEIGHTS } from '../engine/plate/generator';
 import { renderPlateToCanvas } from '../engine/plate/renderer';
 import { SCENES } from '../engine/traffic/scenes';
 import type { TrafficSimulation } from '../engine/traffic/simulation';
-import type { PaceLevel, SceneId, SimulatorSettings, VehicleDefinition } from '../engine/types';
+import type { ActiveVehicle, PaceLevel, SceneId, SimulatorSettings, VehicleDefinition } from '../engine/types';
+
+function isVehicleOnScreen(v: ActiveVehicle, cw: number, ch: number): boolean {
+  const r = v.screenRect;
+  return (
+    v.opacity > 0.05 &&
+    r.w > 0 &&
+    r.h > 0 &&
+    r.x + r.w >= 0 &&
+    r.x <= cw &&
+    r.y + r.h >= 0 &&
+    r.y <= ch
+  );
+}
 import type { CompositorManager } from './compositorManager';
 import { attachDialogLightDismiss, requireEl } from './dom';
 import {
@@ -98,8 +111,10 @@ export class ControlsController {
         !this.aboutDialog.open &&
         this.opts.sim.vehicles.length > 0
       ) {
+        const activeCanvas = this.opts.compositors.getActiveCanvas();
+        const { width: cw, height: ch } = this.opts.compositors.getViewportSize(activeCanvas);
         const visible = [...this.opts.sim.vehicles]
-          .filter((v) => v.opacity > 0.05)
+          .filter((v) => isVehicleOnScreen(v, cw, ch))
           .sort((a, b) => a.depthZM - b.depthZM);
         if (visible.length > 0) {
           const idx = visible.findIndex((v) => v.uid === this.selectedVehicleUid);
@@ -212,15 +227,8 @@ export class ControlsController {
   public checkPopupBounds(cw: number, ch: number): void {
     if (this.selectedVehicleUid === null) return;
     const selected = this.opts.sim.vehicles.find((v) => v.uid === this.selectedVehicleUid);
-    if (!selected || selected.opacity <= 0.02) {
+    if (!selected || !isVehicleOnScreen(selected, cw, ch)) {
       this.closePopup();
-      return;
-    }
-    if (selected.screenRect.w > 0 && selected.screenRect.h > 0) {
-      const r = selected.screenRect;
-      if (r.x + r.w < 0 || r.x > cw || r.y + r.h < 0 || r.y > ch) {
-        this.closePopup();
-      }
     }
   }
 
@@ -252,10 +260,11 @@ export class ControlsController {
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
-    // Search front-to-back (smallest depthZM first)
+    // Search front-to-back (smallest depthZM first), ignoring faded/unrendered/off-screen vehicles
     const sortedFrontFirst = [...this.opts.sim.vehicles].sort((a, b) => a.depthZM - b.depthZM);
     const hit = sortedFrontFirst.find(
       (v) =>
+        isVehicleOnScreen(v, rect.width, rect.height) &&
         x >= v.screenRect.x &&
         x <= v.screenRect.x + v.screenRect.w &&
         y >= v.screenRect.y &&
