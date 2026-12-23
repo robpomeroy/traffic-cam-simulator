@@ -1,3 +1,12 @@
+/* Open-licensed (SIL OFL 1.1) condensed sans-serif fallback matching UK plate legibility across devices */
+@font-face {
+  font-family: 'PlateCondensed';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-700-latin.woff2') format('woff2');
+}
+
 :root {
   --bg: #0b1120;
   --surface: rgba(15, 23, 42, 0.88);

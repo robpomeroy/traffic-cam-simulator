@@ -183,8 +183,8 @@ export function renderPlateToCanvas(
 
   // Main registration characters
   let fontSize = Math.round(maxMainHeight);
-  const fontFamily = '"UKNumberPlate", "Bahnschrift SemiBold Condensed", "Arial Narrow", "Impact", sans-serif';
-  ctx.font = `800 ${fontSize}px ${fontFamily}`;
+  const fontFamily = '"UKNumberPlate", "PlateCondensed", "Barlow Condensed", "Bahnschrift SemiBold Condensed", "Arial Narrow", "Impact", sans-serif';
+  ctx.font = `700 ${fontSize}px ${fontFamily}`;
   // Set alphabetic baseline BEFORE measuring so actualBoundingBoxAscent/Descent are relative to the baseline
   ctx.textBaseline = 'alphabetic';
 
@@ -193,7 +193,7 @@ export function renderPlateToCanvas(
   let metrics = initialMetrics;
   if (initialMetrics.width > maxAllowedWidth) {
     fontSize = Math.floor((fontSize * maxAllowedWidth) / initialMetrics.width);
-    ctx.font = `800 ${fontSize}px ${fontFamily}`;
+    ctx.font = `700 ${fontSize}px ${fontFamily}`;
     metrics = ctx.measureText(plate.text);
   }
 
