@@ -97,8 +97,6 @@ export interface ActiveVehicle {
   brakeIntensity: number;
   waitTimer: number;
   hasStoppedAtZone: boolean;
-  frontPlateCanvas: HTMLCanvasElement;
-  rearPlateCanvas: HTMLCanvasElement;
   screenRect: { x: number; y: number; w: number; h: number };
 }
 

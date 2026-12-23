@@ -1,5 +1,4 @@
 import { generatePlate } from '../plate/generator';
-import { renderPlateToCanvas } from '../plate/renderer';
 import type {
   ActiveVehicle,
   PaceLevel,
@@ -8,7 +7,7 @@ import type {
   TrafficLane,
   VehicleDefinition,
 } from '../types';
-import { projectRoadPoint } from './perspective';
+import { projectRoadPoint, type RoadCameraConfig } from './perspective';
 
 const PACE_SPAWN_INTERVAL: Record<PaceLevel, [number, number]> = {
   quiet: [4.8, 8.5],
@@ -64,8 +63,15 @@ export class TrafficSimulation {
     }
   }
 
+  private getActiveCamera(): RoadCameraConfig {
+    return this.settings.renderMode === '3d'
+      ? (this.scene.camera3d ?? this.scene.camera)
+      : this.scene.camera;
+  }
+
   public updateSettings(settings: SimulatorSettings): void {
     this.settings = settings;
+    const cam = this.getActiveCamera();
     // Immediately refresh lateral lane positions & projections so toggling driving side while paused updates visually
     for (const v of this.vehicles) {
       const lane = this.scene.lanes.find((l) => l.id === v.laneId);
@@ -73,12 +79,7 @@ export class TrafficSimulation {
       const eff = this.getEffectiveLateralX(lane);
       v.lateralXM = eff.lateralXM;
       v.flipX = eff.flipX;
-      const proj = projectRoadPoint(
-        this.scene.camera,
-        v.lateralXM,
-        v.depthZM,
-        v.def.widthMetres
-      );
+      const proj = projectRoadPoint(cam, v.lateralXM, v.depthZM, v.def.widthMetres);
       v.x = proj.x;
       v.y = proj.y;
       v.widthNorm = proj.widthNorm;
@@ -107,7 +108,8 @@ export class TrafficSimulation {
   public spawnInLane(lane: TrafficLane, overrideDepthZM?: number): ActiveVehicle | null {
     if (this.fleet.length === 0) return null;
 
-    const { nearZ, farZ } = this.scene.camera;
+    const cam = this.getActiveCamera();
+    const { nearZ, farZ } = cam;
     const def = pickWeightedVehicle(this.fleet);
     const spawnZ =
       overrideDepthZM ??
@@ -133,18 +135,8 @@ export class TrafficSimulation {
       weights: this.settings.plateWeights,
     });
 
-    // Allocate only the plate canvas visible for this vehicle's direction (saves 50% canvas memory)
-    const frontPlateCanvas =
-      typeof document !== 'undefined' && lane.direction === 'approaching'
-        ? renderPlateToCanvas(plate, 'front', undefined, 640, 140)
-        : (null as unknown as HTMLCanvasElement);
-    const rearPlateCanvas =
-      typeof document !== 'undefined' && lane.direction === 'departing'
-        ? renderPlateToCanvas(plate, 'rear', undefined, 640, 140)
-        : (null as unknown as HTMLCanvasElement);
-
     const eff = this.getEffectiveLateralX(lane);
-    const proj = projectRoadPoint(this.scene.camera, eff.lateralXM, spawnZ, def.widthMetres);
+    const proj = projectRoadPoint(cam, eff.lateralXM, spawnZ, def.widthMetres);
     const cruise = lane.cruiseSpeedMps * (0.92 + Math.random() * 0.16);
 
     const vehicle: ActiveVehicle = {
@@ -166,8 +158,6 @@ export class TrafficSimulation {
       brakeIntensity: 0,
       waitTimer: 0,
       hasStoppedAtZone: false,
-      frontPlateCanvas,
-      rearPlateCanvas,
       screenRect: { x: 0, y: 0, w: 0, h: 0 },
     };
 
@@ -191,7 +181,8 @@ export class TrafficSimulation {
       }
     }
 
-    const { nearZ, farZ } = this.scene.camera;
+    const stepCam = this.getActiveCamera();
+    const { nearZ, farZ } = stepCam;
 
     // 2. Update each vehicle in 3D metres
     for (const v of this.vehicles) {
@@ -270,38 +261,18 @@ export class TrafficSimulation {
         v.depthZM += v.speedMps * dt;
       }
 
-      const proj = projectRoadPoint(
-        this.scene.camera,
-        v.lateralXM,
-        v.depthZM,
-        v.def.widthMetres
-      );
+      const proj = projectRoadPoint(stepCam, v.lateralXM, v.depthZM, v.def.widthMetres);
       v.x = proj.x;
       v.y = proj.y;
       v.widthNorm = proj.widthNorm;
       v.opacity = proj.opacity;
     }
 
-    // 3. Remove exited vehicles and zero their plate canvases so Safari frees GPU backing stores promptly
-    const kept: ActiveVehicle[] = [];
-    for (const v of this.vehicles) {
-      const stillInRange =
-        v.direction === 'approaching'
-          ? v.depthZM >= getNearExitDepth(nearZ, v.def)
-          : v.depthZM <= farZ;
-      if (stillInRange) {
-        kept.push(v);
-      } else {
-        if (v.frontPlateCanvas) {
-          v.frontPlateCanvas.width = 0;
-          v.frontPlateCanvas.height = 0;
-        }
-        if (v.rearPlateCanvas) {
-          v.rearPlateCanvas.width = 0;
-          v.rearPlateCanvas.height = 0;
-        }
-      }
-    }
-    this.vehicles = kept;
+    // 3. Remove exited vehicles (compositors own and recycle plate canvases via PlateCanvasPool)
+    this.vehicles = this.vehicles.filter((v) =>
+      v.direction === 'approaching'
+        ? v.depthZM >= getNearExitDepth(nearZ, v.def)
+        : v.depthZM <= farZ
+    );
   }
 }

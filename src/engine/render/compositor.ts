@@ -1,4 +1,5 @@
 import { versionedAssetUrl } from '../assets';
+import { PlateCanvasPool } from '../plate/platePool';
 import type {
   ActiveVehicle,
   PlateQuad,
@@ -22,8 +23,18 @@ export class SceneCompositor {
   private tintedCache = new Map<string, HTMLCanvasElement>();
   private loadingPromises = new Map<string, Promise<HTMLImageElement>>();
   private failedUrls = new Set<string>();
+  private platePool = new PlateCanvasPool();
 
   constructor(private canvas: HTMLCanvasElement) {}
+
+  public dispose(): void {
+    this.platePool.dispose();
+    for (const c of this.tintedCache.values()) {
+      c.width = 0;
+      c.height = 0;
+    }
+    this.tintedCache.clear();
+  }
 
   public hasBackdropError(scene: SceneDefinition): boolean {
     return this.failedUrls.has(scene.backdropSrc);
@@ -198,6 +209,9 @@ export class SceneCompositor {
       ctx.restore();
     }
 
+    // Prune exited vehicles from the plate canvas pool
+    this.platePool.prune(new Set(vehicles.map((v) => v.uid)));
+
     // Sort back-to-front by 3D depth (largest depthZM first)
     const sorted = [...vehicles].sort((a, b) => b.depthZM - a.depthZM);
 
@@ -302,8 +316,7 @@ export class SceneCompositor {
       }
 
       // Perspective-warped number plate (never mirrored!)
-      const plateCanvas =
-        v.direction === 'approaching' ? v.frontPlateCanvas : v.rearPlateCanvas;
+      const plateCanvas = this.platePool.getOrRender(v);
       const qDef = angle.plateQuad;
 
       const mapPt = ([nx, ny]: [number, number]): [number, number] => [

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { versionedAssetUrl } from '../assets';
+import { PlateCanvasPool } from '../plate/platePool';
 import type {
   ActiveVehicle,
   QualityTier,
@@ -64,6 +65,7 @@ export class ThreeSceneCompositor {
   private backdropImg: HTMLImageElement;
   private selectionRing: THREE.Mesh;
   private shadowTex: THREE.CanvasTexture;
+  private platePool = new PlateCanvasPool();
   private pendingBackdropSrc: string | null = null;
   private pendingBackdropPromise: Promise<void> | null = null;
   private resolvePendingBackdrop: (() => void) | null = null;
@@ -213,9 +215,10 @@ export class ThreeSceneCompositor {
     const built = buildVehicleMesh(v.def, v.colorHex, this.shadowTex);
     const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
 
+    const plateCanvas = this.platePool.getOrRender(v);
     let frontTex: THREE.CanvasTexture | null = null;
-    if (v.frontPlateCanvas) {
-      frontTex = new THREE.CanvasTexture(v.frontPlateCanvas);
+    if (v.direction === 'approaching') {
+      frontTex = new THREE.CanvasTexture(plateCanvas);
       frontTex.colorSpace = THREE.SRGBColorSpace;
       frontTex.anisotropy = maxAniso;
       (built.frontPlateMesh.material as THREE.MeshBasicMaterial).map = frontTex;
@@ -223,8 +226,8 @@ export class ThreeSceneCompositor {
     }
 
     let rearTex: THREE.CanvasTexture | null = null;
-    if (v.rearPlateCanvas) {
-      rearTex = new THREE.CanvasTexture(v.rearPlateCanvas);
+    if (v.direction === 'departing') {
+      rearTex = new THREE.CanvasTexture(plateCanvas);
       rearTex.colorSpace = THREE.SRGBColorSpace;
       rearTex.anisotropy = maxAniso;
       (built.rearPlateMesh.material as THREE.MeshBasicMaterial).map = rearTex;
@@ -276,6 +279,7 @@ export class ThreeSceneCompositor {
     this.entries.clear();
     this.selectionRing.geometry.dispose();
     (this.selectionRing.material as THREE.Material).dispose();
+    this.platePool.dispose();
     this.shadowTex.dispose();
     this.renderer.forceContextLoss();
     this.renderer.dispose();
@@ -309,6 +313,7 @@ export class ThreeSceneCompositor {
 
     // Prune exited vehicles
     const activeIds = new Set(vehicles.map((v) => v.uid));
+    this.platePool.prune(activeIds);
     for (const [uid, entry] of this.entries.entries()) {
       if (!activeIds.has(uid)) {
         this.disposeEntry(entry);
