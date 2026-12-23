@@ -4,152 +4,18 @@ import { QUALITY_CONFIG, SceneCompositor } from '../engine/render/compositor';
 import type { ThreeSceneCompositor } from '../engine/render/threeCompositor';
 import { SCENES } from '../engine/traffic/scenes';
 import { TrafficSimulation } from '../engine/traffic/simulation';
-import type {
-  DrivingSide,
-  PaceLevel,
-  QualityTier,
-  SceneId,
-  SimulatorSettings,
-} from '../engine/types';
+import type { PaceLevel, SceneId } from '../engine/types';
 import { loadExtendedFleet, UK_VEHICLE_CATALOG } from '../engine/vehicles/catalog';
-
-const STORAGE_KEY = 'traffic-cam-settings-v2';
-
-const DEFAULT_SETTINGS: SimulatorSettings = {
-  sceneId: 'abbey-road',
-  pace: 'normal',
-  quality: 'high',
-  drivingSide: 'left',
-  simSpeed: 1,
-  paused: false,
-  plateScale: 1.35,
-  renderMode: '2.5d',
-  plateWeights: { ...DEFAULT_UK_PLATE_WEIGHTS },
-};
-
-function loadSettings(): SimulatorSettings {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const parsed = (raw ? JSON.parse(raw) : {}) as Record<string, unknown>;
-    const params = new URLSearchParams(window.location.search);
-
-    const isScene = (v: unknown): v is SceneId =>
-      typeof v === 'string' && Object.prototype.hasOwnProperty.call(SCENES, v);
-    const isPace = (v: unknown): v is PaceLevel =>
-      v === 'quiet' || v === 'normal' || v === 'busy';
-    const isQuality = (v: unknown): v is QualityTier =>
-      v === 'low' || v === 'medium' || v === 'high' || v === 'ultra';
-    const isSide = (v: unknown): v is DrivingSide => v === 'left' || v === 'right';
-    const isSpeed = (v: unknown): v is 0.5 | 1 | 1.5 => v === 0.5 || v === 1 || v === 1.5;
-    const isPlateScale = (v: unknown): v is 1 | 1.35 => v === 1 || v === 1.35;
-    const isRenderMode = (v: unknown): v is '3d' | '2.5d' => v === '3d' || v === '2.5d';
-
-    const sceneParam = params.get('scene');
-    const paceParam = params.get('pace');
-    const qualityParam = params.get('quality');
-    const sideParam = params.get('side');
-
-    const rawWeights =
-      parsed.plateWeights && typeof parsed.plateWeights === 'object'
-        ? (parsed.plateWeights as Record<string, unknown>)
-        : {};
-    const plateWeights = { ...DEFAULT_UK_PLATE_WEIGHTS };
-    for (const key of Object.keys(DEFAULT_UK_PLATE_WEIGHTS) as Array<keyof typeof DEFAULT_UK_PLATE_WEIGHTS>) {
-      const val = rawWeights[key];
-      if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
-        plateWeights[key] = val;
-      }
-    }
-
-    return {
-      sceneId: isScene(sceneParam)
-        ? sceneParam
-        : isScene(parsed.sceneId)
-          ? parsed.sceneId
-          : DEFAULT_SETTINGS.sceneId,
-      pace: isPace(paceParam)
-        ? paceParam
-        : isPace(parsed.pace)
-          ? parsed.pace
-          : DEFAULT_SETTINGS.pace,
-      quality: isQuality(qualityParam)
-        ? qualityParam
-        : isQuality(parsed.quality)
-          ? parsed.quality
-          : DEFAULT_SETTINGS.quality,
-      drivingSide: isSide(sideParam)
-        ? sideParam
-        : isSide(parsed.drivingSide)
-          ? parsed.drivingSide
-          : DEFAULT_SETTINGS.drivingSide,
-      simSpeed: isSpeed(parsed.simSpeed) ? parsed.simSpeed : DEFAULT_SETTINGS.simSpeed,
-      paused: typeof parsed.paused === 'boolean' ? parsed.paused : DEFAULT_SETTINGS.paused,
-      plateScale: isPlateScale(parsed.plateScale)
-        ? parsed.plateScale
-        : DEFAULT_SETTINGS.plateScale,
-      renderMode: isRenderMode(parsed.renderMode)
-        ? parsed.renderMode
-        : DEFAULT_SETTINGS.renderMode,
-      plateWeights,
-    };
-  } catch {
-    return { ...DEFAULT_SETTINGS, plateWeights: { ...DEFAULT_UK_PLATE_WEIGHTS } };
-  }
-}
-
-function saveSettings(settings: SimulatorSettings): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-    const url = new URL(window.location.href);
-    url.searchParams.set('scene', settings.sceneId);
-    url.searchParams.set('pace', settings.pace);
-    url.searchParams.set('side', settings.drivingSide);
-    url.searchParams.set('quality', settings.quality);
-    window.history.replaceState({}, '', url.toString());
-  } catch {
-    // Ignore storage errors in private browsing
-  }
-}
-
-const QUALITY_TIERS: QualityTier[] = ['low', 'medium', 'high', 'ultra'];
-const QUALITY_NAMES: Record<QualityTier, string> = {
-  low: 'Low',
-  medium: 'Medium',
-  high: 'High',
-  ultra: 'Ultra',
-};
-
-function requireEl<T extends HTMLElement>(id: string): T {
-  const el = document.getElementById(id);
-  if (!el) throw new Error(`Missing required element #${id}`);
-  return el as T;
-}
-
-const PLATE_PRESETS: Record<string, typeof DEFAULT_UK_PLATE_WEIGHTS> = {
-  'uk-standard': { ...DEFAULT_UK_PLATE_WEIGHTS },
-  'uk-classic': {
-    ...DEFAULT_UK_PLATE_WEIGHTS,
-    gbCurrent: 45,
-    gbPrefix: 25,
-    gbSuffix: 12,
-    gbDateless: 10,
-  },
-  'uk-visitors': {
-    ...DEFAULT_UK_PLATE_WEIGHTS,
-    gbCurrent: 55,
-    roi: 15,
-    foreign: 20,
-  },
-};
-
-function matchesPlatePreset(
-  weights: typeof DEFAULT_UK_PLATE_WEIGHTS,
-  preset: typeof DEFAULT_UK_PLATE_WEIGHTS
-): boolean {
-  return (Object.keys(preset) as Array<keyof typeof DEFAULT_UK_PLATE_WEIGHTS>).every(
-    (k) => weights[k] === preset[k]
-  );
-}
+import { attachDialogLightDismiss, requireEl } from './dom';
+import {
+  DEFAULT_SETTINGS,
+  loadSettings,
+  matchesPlatePreset,
+  PLATE_PRESETS,
+  QUALITY_NAMES,
+  QUALITY_TIERS,
+  saveSettings,
+} from './settingsStore';
 
 export function initTrafficCamApp(): () => void {
   const shell = requireEl<HTMLElement>('app-shell');
@@ -331,22 +197,6 @@ export function initTrafficCamApp(): () => void {
           // Non-fatal: continue running with built-in catalog
         });
     });
-
-  // Safari fallback for <dialog closedby="any"> per modern-web-guidance
-  function attachDialogLightDismiss(dialog: HTMLDialogElement): void {
-    if ('closedBy' in HTMLDialogElement.prototype) return;
-    const outside = (e: PointerEvent) => {
-      const r = dialog.getBoundingClientRect();
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    };
-    let pressedOutside = false;
-    dialog.addEventListener('pointerdown', (e) => {
-      pressedOutside = outside(e);
-    });
-    dialog.addEventListener('pointerup', (e) => {
-      if (pressedOutside && outside(e)) dialog.close();
-    });
-  }
 
   attachDialogLightDismiss(settingsDialog);
   attachDialogLightDismiss(aboutDialog);
