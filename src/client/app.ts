@@ -732,14 +732,20 @@ export function initTrafficCamApp(): () => void {
       const scene = SCENES[settings.sceneId];
       const flipped = settings.drivingSide !== scene.defaultDrivingSide;
       const activeCanvas = settings.renderMode === '3d' && !webglUnavailable ? canvas3d : canvas2d;
-      getActiveCompositor().render(
+      const cached = canvasSizeCache.get(activeCanvas);
+      const cw = cached?.width ?? activeCanvas.clientWidth;
+      const ch = cached?.height ?? activeCanvas.clientHeight;
+      const activeComp = getActiveCompositor();
+      activeComp.render(
         scene,
         sim.vehicles,
         settings.quality,
         selectedVehicleUid,
         flipped,
-        settings.plateScale
+        settings.plateScale,
+        cw > 0 && ch > 0 ? { width: cw, height: ch } : undefined
       );
+      loadErrorBanner.hidden = !activeComp.hasBackdropError(scene);
 
       // Auto-close popup once inspected vehicle exits frame, fades out, or leaves sim
       if (selectedVehicleUid !== null) {
@@ -747,9 +753,6 @@ export function initTrafficCamApp(): () => void {
         if (!selected || selected.opacity <= 0.02) {
           closePopup();
         } else if (selected.screenRect.w > 0 && selected.screenRect.h > 0) {
-          const cached = canvasSizeCache.get(activeCanvas);
-          const cw = cached?.width ?? activeCanvas.clientWidth;
-          const ch = cached?.height ?? activeCanvas.clientHeight;
           const r = selected.screenRect;
           const offScreen = r.x + r.w < 0 || r.x > cw || r.y + r.h < 0 || r.y > ch;
           if (offScreen) {

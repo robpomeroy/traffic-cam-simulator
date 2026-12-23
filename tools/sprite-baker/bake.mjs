@@ -108,17 +108,41 @@ async function main() {
   const candidatesPath = path.join(VEHICLES_OUT, 'candidates.json');
   const candidates = [];
 
+  const rosterPath = path.resolve('scripts/fleet-roster.json');
+  const rosterById = new Map();
+  if (fs.existsSync(rosterPath)) {
+    try {
+      for (const entry of JSON.parse(fs.readFileSync(rosterPath, 'utf8'))) {
+        if (entry?.id) rosterById.set(entry.id, entry);
+      }
+    } catch {
+      // Ignore malformed optional roster file
+    }
+  }
+
+  const slugify = (raw) =>
+    raw
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'vehicle';
+
   for (const file of glbFiles) {
-    const id = path.basename(file, path.extname(file));
+    const id = slugify(path.basename(file, path.extname(file)));
+    const rosterMeta = rosterById.get(id);
+    const widthM = String(
+      typeof rosterMeta?.widthMetres === 'number' && rosterMeta.widthMetres > 0
+        ? rosterMeta.widthMetres
+        : 1.85
+    );
     const glbPath = path.join(MODELS_DIR, file);
-    console.log(`[baker] Baking ${id} from ${file}...`);
+    console.log(`[baker] Baking ${id} from ${file} (width ${widthM}m)...`);
 
     // Isolate raw PNGs and metadata JSON in a unique per-run temp directory so overlapping bakes never collide
     const runOutDir = fs.mkdtempSync(path.join(RAW_OUT_DIR, `run-${id}-`));
     try {
       execFileSync(
         blender,
-        ['--background', '--python-exit-code', '1', '--python', SCRIPT_PATH, '--', glbPath, runOutDir, id, '1.85', CONFIG_PATH],
+        ['--background', '--python-exit-code', '1', '--python', SCRIPT_PATH, '--', glbPath, runOutDir, id, widthM, CONFIG_PATH],
         { stdio: 'inherit' }
       );
 
@@ -146,13 +170,13 @@ async function main() {
         id,
         producer: 'blender',
         revision,
-        makeModel: id.replace(/-/g, ' '),
-        category: 'hatchback',
-        isElectric: false,
+        makeModel: rosterMeta?.makeModel ?? id.replace(/-/g, ' '),
+        category: rosterMeta?.category ?? 'hatchback',
+        isElectric: Boolean(rosterMeta?.isElectric),
         isClassic: false,
-        allowRecolor: false,
+        allowRecolor: Boolean(rosterMeta?.allowRecolor),
         colors: ['#cbd5e1'],
-        ukWeight: 15,
+        ukWeight: typeof rosterMeta?.ukWeight === 'number' ? rosterMeta.ukWeight : 15,
         widthMetres: meta.widthMetres,
         front: {
           src: `/assets/vehicles/candidates/${frontName}`,

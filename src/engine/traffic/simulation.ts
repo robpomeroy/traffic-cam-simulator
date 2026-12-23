@@ -282,11 +282,26 @@ export class TrafficSimulation {
       v.opacity = proj.opacity;
     }
 
-    // 3. Remove only once completely past near exit (accounting for tall vehicles) or farZ
-    this.vehicles = this.vehicles.filter((v) =>
-      v.direction === 'approaching'
-        ? v.depthZM >= getNearExitDepth(nearZ, v.def)
-        : v.depthZM <= farZ
-    );
+    // 3. Remove exited vehicles and zero their plate canvases so Safari frees GPU backing stores promptly
+    const kept: ActiveVehicle[] = [];
+    for (const v of this.vehicles) {
+      const stillInRange =
+        v.direction === 'approaching'
+          ? v.depthZM >= getNearExitDepth(nearZ, v.def)
+          : v.depthZM <= farZ;
+      if (stillInRange) {
+        kept.push(v);
+      } else {
+        if (v.frontPlateCanvas) {
+          v.frontPlateCanvas.width = 0;
+          v.frontPlateCanvas.height = 0;
+        }
+        if (v.rearPlateCanvas) {
+          v.rearPlateCanvas.width = 0;
+          v.rearPlateCanvas.height = 0;
+        }
+      }
+    }
+    this.vehicles = kept;
   }
 }

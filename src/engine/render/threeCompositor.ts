@@ -6,8 +6,11 @@ import type {
   SceneDefinition,
   VehicleDefinition,
 } from '../types';
+import { QUALITY_CONFIG } from './quality';
 import { buildVehicleMesh, makeShadowTexture, type BuiltVehicleMesh } from './threeVehicles';
 import type { RoadCameraConfig } from '../traffic/perspective';
+
+export { QUALITY_CONFIG };
 
 /**
  * Configures a Three.js PerspectiveCamera to match a cover-fitted 16:9 backdrop
@@ -44,16 +47,6 @@ export function applyCameraConfig(
   camera.projectionMatrix.elements[8] = -(2 * effectiveVpX - 1) * vpXScale;
 }
 
-export const QUALITY_CONFIG: Record<
-  QualityTier,
-  { maxDpr: number; targetFps: number; antialias: boolean }
-> = {
-  low: { maxDpr: 1, targetFps: 30, antialias: false },
-  medium: { maxDpr: 1.25, targetFps: 45, antialias: true },
-  high: { maxDpr: 1.75, targetFps: 60, antialias: true },
-  ultra: { maxDpr: 2.5, targetFps: 60, antialias: true },
-};
-
 interface VehicleRenderEntry {
   built: BuiltVehicleMesh;
   frontTex: THREE.CanvasTexture | null;
@@ -74,7 +67,12 @@ export class ThreeSceneCompositor {
   private pendingBackdropSrc: string | null = null;
   private pendingBackdropPromise: Promise<void> | null = null;
   private resolvePendingBackdrop: (() => void) | null = null;
+  private failedBackdropSrc: string | null = null;
   public readonly antialiasEnabled: boolean;
+
+  public hasBackdropError(sceneDef: SceneDefinition): boolean {
+    return this.failedBackdropSrc === versionedAssetUrl(sceneDef.backdropSrc);
+  }
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -148,8 +146,14 @@ export class ThreeSceneCompositor {
         resolve();
       };
       this.resolvePendingBackdrop = settle;
-      this.backdropImg.onload = settle;
-      this.backdropImg.onerror = settle;
+      this.backdropImg.onload = () => {
+        if (this.failedBackdropSrc === versionedSrc) this.failedBackdropSrc = null;
+        settle();
+      };
+      this.backdropImg.onerror = () => {
+        this.failedBackdropSrc = versionedSrc;
+        settle();
+      };
       this.backdropImg.src = versionedSrc;
     });
     return this.pendingBackdropPromise;
@@ -252,10 +256,13 @@ export class ThreeSceneCompositor {
     quality: QualityTier,
     selectedVehicleUid: number | null,
     drivingSideFlipped: boolean,
-    plateScale = 1.35
+    plateScale = 1.35,
+    viewport?: { width: number; height: number }
   ): void {
     const q = QUALITY_CONFIG[quality];
-    const rect = this.canvas.getBoundingClientRect();
+    const vwCss = viewport?.width || this.canvas.clientWidth || 1;
+    const vhCss = viewport?.height || this.canvas.clientHeight || 1;
+    const rect = { width: vwCss, height: vhCss };
     const dpr = Math.min(window.devicePixelRatio || 1, q.maxDpr);
 
     if (

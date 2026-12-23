@@ -7,16 +7,9 @@ import type {
   VehicleDefinition,
 } from '../types';
 import { drawPerspectiveQuad } from './homography';
+import { QUALITY_CONFIG } from './quality';
 
-export const QUALITY_CONFIG: Record<
-  QualityTier,
-  { maxDpr: number; targetFps: number; smoothing: ImageSmoothingQuality }
-> = {
-  low: { maxDpr: 1, targetFps: 30, smoothing: 'low' },
-  medium: { maxDpr: 1.25, targetFps: 45, smoothing: 'medium' },
-  high: { maxDpr: 1.75, targetFps: 60, smoothing: 'high' },
-  ultra: { maxDpr: 2.5, targetFps: 60, smoothing: 'high' },
-};
+export { QUALITY_CONFIG };
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace('#', '');
@@ -28,8 +21,13 @@ export class SceneCompositor {
   private imageCache = new Map<string, HTMLImageElement>();
   private tintedCache = new Map<string, HTMLCanvasElement>();
   private loadingPromises = new Map<string, Promise<HTMLImageElement>>();
+  private failedUrls = new Set<string>();
 
   constructor(private canvas: HTMLCanvasElement) {}
+
+  public hasBackdropError(scene: SceneDefinition): boolean {
+    return this.failedUrls.has(scene.backdropSrc);
+  }
 
   public async preloadSceneAndFleet(
     scene: SceneDefinition,
@@ -58,11 +56,13 @@ export class SceneCompositor {
       const img = new Image();
       img.decoding = 'async';
       img.onload = () => {
+        this.failedUrls.delete(src);
         this.imageCache.set(src, img);
         this.loadingPromises.delete(src);
         resolve(img);
       };
       img.onerror = (err) => {
+        this.failedUrls.add(src);
         this.loadingPromises.delete(src);
         reject(err);
       };
@@ -142,16 +142,18 @@ export class SceneCompositor {
     quality: QualityTier,
     selectedVehicleUid: number | null,
     drivingSideFlipped: boolean,
-    plateScale = 1.35
+    plateScale = 1.35,
+    viewport?: { width: number; height: number }
   ): void {
     const ctx = this.canvas.getContext('2d');
     if (!ctx) return;
 
     const q = QUALITY_CONFIG[quality];
-    const rect = this.canvas.getBoundingClientRect();
+    const vwCss = viewport?.width || this.canvas.clientWidth || 1;
+    const vhCss = viewport?.height || this.canvas.clientHeight || 1;
     const dpr = Math.min(window.devicePixelRatio || 1, q.maxDpr);
-    const targetW = Math.max(1, Math.round(rect.width * dpr));
-    const targetH = Math.max(1, Math.round(rect.height * dpr));
+    const targetW = Math.max(1, Math.round(vwCss * dpr));
+    const targetH = Math.max(1, Math.round(vhCss * dpr));
 
     if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
       this.canvas.width = targetW;
@@ -336,8 +338,26 @@ export class SceneCompositor {
         screenQuad.bl = scalePt(screenQuad.bl);
       }
 
-      drawPerspectiveQuad(ctx, plateCanvas, screenQuad, 4, 2);
+      if (plateCanvas) {
+        drawPerspectiveQuad(ctx, plateCanvas, screenQuad, 4, 2);
+      }
       ctx.restore();
+    }
+
+    // Optional foreground occlusion layer (e.g. Belisha beacons, lampposts) drawn over vehicles
+    if (scene.occlusionSrc) {
+      const occ = this.imageCache.get(scene.occlusionSrc);
+      if (occ && occ.complete) {
+        ctx.save();
+        if (drivingSideFlipped) {
+          ctx.translate(cw, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(occ, cw - drawX - drawW, drawY, drawW, drawH);
+        } else {
+          ctx.drawImage(occ, drawX, drawY, drawW, drawH);
+        }
+        ctx.restore();
+      }
     }
   }
 }
