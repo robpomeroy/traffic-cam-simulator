@@ -5,3 +5,4 @@ dist/
 tools/sprite-baker/out/
 public/assets/vehicles/candidates/
 public/assets/vehicles/candidates.json
+coverage/
