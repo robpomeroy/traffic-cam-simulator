@@ -145,6 +145,10 @@ describe('ThreeSceneCompositor (3D)', () => {
     });
     expect(approaching.screenRect.w).toBeGreaterThanOrEqual(24);
     expect(departing.screenRect.h).toBeGreaterThanOrEqual(24);
+    // Camera world matrix must be updated before projecting screenRect on frame 1
+    // (an identity matrix on a vehicle at y=0..height would project to the bottom half differently)
+    expect(approaching.screenRect.y).toBeGreaterThan(0);
+    expect(approaching.screenRect.y).toBeLessThan(720);
     expect(mockRendererMethods.setSize).toHaveBeenCalledWith(1280, 720, false);
     expect(mockRendererMethods.render).toHaveBeenCalledTimes(1);
 

@@ -211,7 +211,11 @@ function isValidPlateQuad(q: unknown): boolean {
       typeof pt[0] !== 'number' ||
       typeof pt[1] !== 'number' ||
       !Number.isFinite(pt[0]) ||
-      !Number.isFinite(pt[1])
+      !Number.isFinite(pt[1]) ||
+      pt[0] < 0 ||
+      pt[0] > 1 ||
+      pt[1] < 0 ||
+      pt[1] > 1
     ) {
       return false;
     }

@@ -61,6 +61,7 @@ export function applyCameraConfig(
   // Aim the camera downward toward the road plane so the horizon aligns naturally with vpY
   const tanPitch = (1 - 2 * effectiveVpY) / (2 * effectiveFocalY);
   camera.lookAt(0, camCfg.cameraHeightM - tanPitch, -1);
+  camera.updateMatrixWorld();
   camera.updateProjectionMatrix();
 
   // Shift horizontal vanishing point while keeping proj.elements[0] and [5] at square pixel ratio

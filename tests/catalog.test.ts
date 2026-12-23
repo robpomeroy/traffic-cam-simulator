@@ -47,6 +47,24 @@ describe('isValidVehicleDefinition', () => {
         front: { ...validSample.front, plateQuad: { tl: [0, 0] } },
       })
     ).toBe(false);
+    expect(
+      isValidVehicleDefinition({
+        ...validSample,
+        front: {
+          ...validSample.front,
+          plateQuad: { tl: [10, 10], tr: [0.6, 0.5], br: [0.6, 0.6], bl: [0.4, 0.6] },
+        },
+      })
+    ).toBe(false);
+    expect(
+      isValidVehicleDefinition({
+        ...validSample,
+        rear: {
+          ...validSample.rear,
+          plateQuad: { tl: [-0.1, 0.5], tr: [0.6, 0.5], br: [0.6, 0.6], bl: [0.4, 0.6] },
+        },
+      })
+    ).toBe(false);
   });
 
   it('loadExtendedFleet merges only valid entries and falls back on fetch failure', async () => {
