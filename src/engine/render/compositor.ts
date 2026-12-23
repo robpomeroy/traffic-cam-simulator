@@ -89,7 +89,14 @@ export class SceneCompositor {
 
     if (this.tintedCache.size > 40) {
       const firstKey = this.tintedCache.keys().next().value;
-      if (firstKey) this.tintedCache.delete(firstKey);
+      if (firstKey) {
+        const evicted = this.tintedCache.get(firstKey);
+        if (evicted) {
+          evicted.width = 0;
+          evicted.height = 0;
+        }
+        this.tintedCache.delete(firstKey);
+      }
     }
 
     const off = document.createElement('canvas');
@@ -98,12 +105,19 @@ export class SceneCompositor {
     const octx = off.getContext('2d');
     if (!octx) return img;
 
-    octx.drawImage(maskImg, 0, 0, off.width, off.height);
-    const maskData = octx.getImageData(0, 0, off.width, off.height).data;
-
-    octx.clearRect(0, 0, off.width, off.height);
-    octx.drawImage(img, 0, 0);
-    const imgData = octx.getImageData(0, 0, off.width, off.height);
+    let maskData: Uint8ClampedArray;
+    let imgData: ImageData;
+    try {
+      octx.drawImage(maskImg, 0, 0, off.width, off.height);
+      maskData = octx.getImageData(0, 0, off.width, off.height).data;
+      octx.clearRect(0, 0, off.width, off.height);
+      octx.drawImage(img, 0, 0);
+      imgData = octx.getImageData(0, 0, off.width, off.height);
+    } catch {
+      off.width = 0;
+      off.height = 0;
+      return img;
+    }
     const data = imgData.data;
     const [tr, tg, tb] = hexToRgb(colorHex);
 

@@ -49,23 +49,26 @@ function getUkYearMonth(now: Date): { year: number; month: number } {
 
 /**
  * Returns all valid GB 2001+ age identifiers up to `now` (never future-dated).
- * March–August of year Y unlocks `YY` (from 2002 onwards).
- * September–February of year Y unlocks `YY + 50` (from Sept 2001 onwards).
+ * Clamped between Sept 2001 and Aug 2049 so misconfigured device clocks never
+ * produce empty lists or 3-digit (100+) age codes.
  */
 export function getValidGbAgeCodes(now: Date = new Date()): AgeCodeEntry[] {
-  const { year, month } = getUkYearMonth(now);
+  const raw = getUkYearMonth(now);
+  const clampedYear = Math.min(2049, Math.max(2001, raw.year));
+  const clampedMonth =
+    raw.year < 2001 ? 9 : raw.year > 2049 ? 8 : raw.year === 2001 ? Math.max(9, raw.month) : raw.month;
   const entries: AgeCodeEntry[] = [];
 
-  for (let y = 2001; y <= year; y++) {
+  for (let y = 2001; y <= clampedYear; y++) {
     const yy = y % 100;
     // March release: YY (started 2002)
     if (y >= 2002) {
-      if (y < year || month >= 3) {
+      if (y < clampedYear || clampedMonth >= 3) {
         entries.push({ code: String(yy).padStart(2, '0'), year: y });
       }
     }
     // September release: YY + 50 (started Sept 2001)
-    if (y < year || month >= 9) {
+    if (y < clampedYear || clampedMonth >= 9) {
       entries.push({ code: String(yy + 50).padStart(2, '0'), year: y });
     }
   }
@@ -80,16 +83,18 @@ export interface RoiPeriodEntry {
 
 /**
  * Returns all valid Republic of Ireland 2013+ half-year identifiers up to `now`.
- * Jan–Jun unlocks `YY1`, Jul–Dec unlocks `YY2`.
+ * Clamped to minimum Jan 2013 so pre-2013 clocks never return an empty list.
  */
 export function getValidRoiHalfYears(now: Date = new Date()): RoiPeriodEntry[] {
-  const { year, month } = getUkYearMonth(now);
+  const raw = getUkYearMonth(now);
+  const clampedYear = Math.min(2099, Math.max(2013, raw.year));
+  const clampedMonth = raw.year < 2013 ? 1 : raw.year > 2099 ? 12 : raw.month;
   const entries: RoiPeriodEntry[] = [];
 
-  for (let y = 2013; y <= year; y++) {
+  for (let y = 2013; y <= clampedYear; y++) {
     const yy = String(y % 100).padStart(2, '0');
     entries.push({ code: `${yy}1`, year: y });
-    if (y < year || month >= 7) {
+    if (y < clampedYear || clampedMonth >= 7) {
       entries.push({ code: `${yy}2`, year: y });
     }
   }
@@ -159,6 +164,34 @@ function pickGbSideBand(year: number, firstLetter: string, rng: () => number): P
   return 'none';
 }
 
+// Common offensive or DVLA-suppressed 3-letter combinations excluded from random plates
+const BANNED_TRIGRAMS = new Set([
+  'ASS', 'BUM', 'COK', 'CUM', 'DIK', 'FAG', 'FCK', 'FUK', 'GAY', 'GOD',
+  'JEW', 'JIZ', 'KKK', 'KUM', 'KNT', 'NIG', 'PIS', 'POO', 'PRK', 'SEX',
+  'SHT', 'SLG', 'SLY', 'TIT', 'TUR', 'VAG', 'WOG', 'WTG', 'WTF',
+]);
+
+function pickSafeTrigram(alphabet: string, rng: () => number): string {
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const t = pickChar(alphabet, rng) + pickChar(alphabet, rng) + pickChar(alphabet, rng);
+    if (!BANNED_TRIGRAMS.has(t)) return t;
+  }
+  return 'BCD';
+}
+
+// Explicit DVLA release years for prefix (1983–2001) and suffix (1963–1983) year letters
+const GB_PREFIX_YEAR_MAP: Record<string, number> = {
+  A: 1983, B: 1984, C: 1985, D: 1986, E: 1987, F: 1988, G: 1989, H: 1990,
+  J: 1991, K: 1992, L: 1993, M: 1994, N: 1995, P: 1996, R: 1997, S: 1998,
+  T: 1999, V: 1999, W: 2000, X: 2000, Y: 2001,
+};
+
+const GB_SUFFIX_YEAR_MAP: Record<string, number> = {
+  A: 1963, B: 1964, C: 1965, D: 1966, E: 1967, F: 1967, G: 1968, H: 1969,
+  J: 1970, K: 1971, L: 1972, M: 1973, N: 1974, P: 1975, R: 1976, S: 1977,
+  T: 1978, V: 1979, W: 1980, X: 1981, Y: 1982,
+};
+
 function generateGbCurrent(now: Date, isElectric: boolean, rng: () => number): GeneratedPlate {
   const regionKeys = Object.keys(DVLA_REGIONS);
   const firstLetter = pick(regionKeys, rng);
@@ -169,12 +202,9 @@ function generateGbCurrent(now: Date, isElectric: boolean, rng: () => number): G
   // Weight slightly toward newer cars (past ~15 years) while still allowing 2002+
   const recentBias = rng();
   const minIdx = recentBias < 0.78 ? Math.max(0, validAges.length - 28) : 0;
-  const ageEntry = validAges[randInt(minIdx, validAges.length - 1, rng)];
+  const ageEntry = validAges[randInt(minIdx, validAges.length - 1, rng)] ?? { code: '51', year: 2001 };
 
-  const suffix =
-    pickChar(GB_SUFFIX_LETTERS, rng) +
-    pickChar(GB_SUFFIX_LETTERS, rng) +
-    pickChar(GB_SUFFIX_LETTERS, rng);
+  const suffix = pickSafeTrigram(GB_SUFFIX_LETTERS, rng);
 
   return {
     text: `${firstLetter}${secondLetter}${ageEntry.code} ${suffix}`,
@@ -217,18 +247,16 @@ function generateGbNi(isElectric: boolean, rng: () => number): GeneratedPlate {
 
 // DVLA excludes I, Q, and Z from historic prefix & suffix 3-letter groups
 const GB_HISTORIC_LETTERS = 'ABCDEFGHJKLMNOPRSTUVWXY';
-// Consonant-only alphabet for Spanish (DGT) and Dutch (RDW) plates (excludes vowels)
+// Consonant-only alphabet for Spanish (DGT) plates (excludes vowels)
 const EU_CONSONANTS = 'BCDFGHJKLMNPRSTVWXYZ';
+// RDW modern Dutch sidecode consonant set (excludes vowels, C, Q, W, Y)
+const NL_CONSONANTS = 'GHJKLMNPRSTVXZ';
 
 function generateGbPrefix(rng: () => number): GeneratedPlate {
-  // 1983 (A) to 2001 (Y)
-  const yearIdx = randInt(0, GB_YEAR_LETTERS.length - 1, rng);
-  const yearChar = GB_YEAR_LETTERS[yearIdx];
+  // 1983 (A) to 2001 (Y), with 6-month intervals from T (1999) onward
+  const yearChar = pickChar(GB_YEAR_LETTERS, rng);
   const digits = randInt(1, 999, rng);
-  const suffix =
-    pickChar(GB_HISTORIC_LETTERS, rng) +
-    pickChar(GB_HISTORIC_LETTERS, rng) +
-    pickChar(GB_HISTORIC_LETTERS, rng);
+  const suffix = pickSafeTrigram(GB_HISTORIC_LETTERS, rng);
 
   return {
     text: `${yearChar}${digits} ${suffix}`,
@@ -242,19 +270,18 @@ function generateGbPrefix(rng: () => number): GeneratedPlate {
     sideBand: 'none',
     isElectric: false,
     isClassic: false,
-    year: 1983 + Math.min(18, yearIdx),
+    year: GB_PREFIX_YEAR_MAP[yearChar] ?? 1995,
   };
 }
 
 function generateGbSuffix(isClassic: boolean, rng: () => number): GeneratedPlate {
   const yearChar = pickChar(GB_YEAR_LETTERS, rng);
+  const year = GB_SUFFIX_YEAR_MAP[yearChar] ?? 1975;
   const digits = randInt(1, 999, rng);
-  const letters =
-    pickChar(GB_HISTORIC_LETTERS, rng) +
-    pickChar(GB_HISTORIC_LETTERS, rng) +
-    pickChar(GB_HISTORIC_LETTERS, rng);
+  const letters = pickSafeTrigram(GB_HISTORIC_LETTERS, rng);
 
-  const blackAndSilver = isClassic && rng() < 0.75;
+  // Historic black & silver plates are valid only on pre-1980 vehicles
+  const blackAndSilver = isClassic && year < 1980 && rng() < 0.75;
 
   return {
     text: `${letters} ${digits}${yearChar}`,
@@ -268,6 +295,7 @@ function generateGbSuffix(isClassic: boolean, rng: () => number): GeneratedPlate
     sideBand: 'none',
     isElectric: false,
     isClassic: blackAndSilver,
+    year,
   };
 }
 
@@ -345,7 +373,6 @@ function generateRoi(now: Date, isElectric: boolean, rng: () => number): Generat
 
 function generateForeign(format: PlateFormat, isElectric: boolean, rng: () => number): GeneratedPlate {
   const L = () => pickChar('ABCDEFGHJKLMNPRSTUVWXYZ', rng);
-  const C = () => pickChar(EU_CONSONANTS, rng);
   const D = (min: number, max: number) => randInt(min, max, rng);
 
   switch (format) {
@@ -381,7 +408,7 @@ function generateForeign(format: PlateFormat, isElectric: boolean, rng: () => nu
     }
     case 'foreign-nl':
       return {
-        text: `${C()}-${D(100, 999)}-${C()}${C()}`,
+        text: `${pickChar(NL_CONSONANTS, rng)}-${D(100, 999)}-${pickChar(NL_CONSONANTS, rng)}${pickChar(NL_CONSONANTS, rng)}`,
         format,
         countryCode: 'NL',
         countryName: 'Netherlands',
@@ -411,7 +438,7 @@ function generateForeign(format: PlateFormat, isElectric: boolean, rng: () => nu
     }
     case 'foreign-es':
       return {
-        text: `${D(1000, 9999)} ${C()}${C()}${C()}`,
+        text: `${D(1000, 9999)} ${pickSafeTrigram(EU_CONSONANTS, rng)}`,
         format,
         countryCode: 'E',
         countryName: 'Spain',

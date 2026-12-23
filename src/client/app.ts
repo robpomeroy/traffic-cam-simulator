@@ -488,6 +488,10 @@ export function initTrafficCamApp(): void {
       const requested = btn.dataset.renderMode === '2.5d' ? '2.5d' : '3d';
       if (requested === '3d' && webglUnavailable) return;
       settings.renderMode = requested;
+      if (requested === '2.5d' && compositor3d) {
+        compositor3d.dispose();
+        compositor3d = null;
+      }
       const comp = await resolveActiveCompositor();
       saveSettings(settings);
       syncUiFromSettings();

@@ -3,7 +3,7 @@ import { generatePlate } from '../engine/plate/generator';
 import { renderPlateToCanvas } from '../engine/plate/renderer';
 import { drawPerspectiveQuad } from '../engine/render/homography';
 import type { PlateQuad, VehicleDefinition } from '../engine/types';
-import { loadExtendedFleet, UK_VEHICLE_CATALOG } from '../engine/vehicles/catalog';
+import { isValidVehicleDefinition, loadExtendedFleet, UK_VEHICLE_CATALOG } from '../engine/vehicles/catalog';
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -68,7 +68,12 @@ export async function initReviewPage(): Promise<void> {
   let candidates: VehicleDefinition[] = [];
   try {
     const res = await fetch(versionedAssetUrl('/assets/vehicles/candidates.json'));
-    if (res.ok) candidates = (await res.json()) as VehicleDefinition[];
+    if (res.ok) {
+      const raw: unknown = await res.json();
+      if (Array.isArray(raw)) {
+        candidates = raw.filter(isValidVehicleDefinition);
+      }
+    }
   } catch {
     // Ignore if no candidates.json exists
   }

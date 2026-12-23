@@ -180,18 +180,95 @@ export const UK_VEHICLE_CATALOG: VehicleDefinition[] = [
   },
 ];
 
+const VALID_CATEGORIES = new Set<VehicleDefinition['category']>([
+  'hatchback',
+  'supermini',
+  'saloon',
+  'suv',
+  'van',
+  'ev',
+  'bus',
+  'taxi',
+]);
+
+function isSafeLocalAssetPath(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.startsWith('/assets/vehicles/') &&
+    !value.includes('..') &&
+    !value.includes('//')
+  );
+}
+
+function isValidPlateQuad(q: unknown): boolean {
+  if (!q || typeof q !== 'object') return false;
+  const quad = q as Record<string, unknown>;
+  for (const corner of ['tl', 'tr', 'br', 'bl']) {
+    const pt = quad[corner];
+    if (
+      !Array.isArray(pt) ||
+      pt.length !== 2 ||
+      typeof pt[0] !== 'number' ||
+      typeof pt[1] !== 'number' ||
+      !Number.isFinite(pt[0]) ||
+      !Number.isFinite(pt[1])
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isValidAngle(angle: unknown): boolean {
+  if (!angle || typeof angle !== 'object') return false;
+  const a = angle as Record<string, unknown>;
+  if (!isSafeLocalAssetPath(a.src)) return false;
+  if (a.paintMaskSrc !== undefined && !isSafeLocalAssetPath(a.paintMaskSrc)) return false;
+  if (a.brakeOverlaySrc !== undefined && !isSafeLocalAssetPath(a.brakeOverlaySrc)) return false;
+  if (
+    typeof a.width !== 'number' ||
+    typeof a.height !== 'number' ||
+    !Number.isFinite(a.width) ||
+    !Number.isFinite(a.height) ||
+    a.width <= 0 ||
+    a.height <= 0
+  ) {
+    return false;
+  }
+  return isValidPlateQuad(a.plateQuad);
+}
+
+export function isValidVehicleDefinition(v: unknown): v is VehicleDefinition {
+  if (!v || typeof v !== 'object') return false;
+  const obj = v as Record<string, unknown>;
+  if (typeof obj.id !== 'string' || !/^[a-z0-9-]+$/i.test(obj.id)) return false;
+  if (typeof obj.makeModel !== 'string' || obj.makeModel.trim().length === 0) return false;
+  if (!VALID_CATEGORIES.has(obj.category as VehicleDefinition['category'])) return false;
+  if (typeof obj.isElectric !== 'boolean' || typeof obj.isClassic !== 'boolean') return false;
+  if (typeof obj.allowRecolor !== 'boolean') return false;
+  if (!Array.isArray(obj.colors) || obj.colors.length === 0 || !obj.colors.every((c) => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c))) {
+    return false;
+  }
+  if (typeof obj.ukWeight !== 'number' || !Number.isFinite(obj.ukWeight) || obj.ukWeight < 0) return false;
+  if (typeof obj.widthMetres !== 'number' || !Number.isFinite(obj.widthMetres) || obj.widthMetres <= 0) return false;
+  return isValidAngle(obj.front) && isValidAngle(obj.rear);
+}
+
 /**
- * Loads any additional vehicles from /assets/vehicles/fleet.json and merges them
- * with the built-in UK_VEHICLE_CATALOG.
+ * Loads any additional vehicles from /assets/vehicles/fleet.json, strictly
+ * validating each entry before merging into the built-in UK_VEHICLE_CATALOG.
  */
 export async function loadExtendedFleet(): Promise<VehicleDefinition[]> {
   try {
     const res = await fetch(versionedAssetUrl('/assets/vehicles/fleet.json'));
     if (!res.ok) return UK_VEHICLE_CATALOG;
-    const extra = (await res.json()) as VehicleDefinition[];
+    const raw: unknown = await res.json();
+    if (!Array.isArray(raw)) return UK_VEHICLE_CATALOG;
     const byId = new Map<string, VehicleDefinition>(UK_VEHICLE_CATALOG.map((v) => [v.id, v]));
-    for (const v of extra) {
-      byId.set(v.id, v);
+    for (const entry of raw) {
+      if (isValidVehicleDefinition(entry)) {
+        byId.set(entry.id, entry);
+      }
     }
     return [...byId.values()];
   } catch {

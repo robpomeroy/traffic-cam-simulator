@@ -3,3 +3,5 @@ node_modules/
 dist/
 .astro/
 tools/sprite-baker/out/
+public/assets/vehicles/candidates/
+public/assets/vehicles/candidates.json

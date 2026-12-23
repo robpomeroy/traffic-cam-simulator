@@ -14,9 +14,7 @@ export interface BuiltVehicleMesh {
   heightM: number;
 }
 
-let sharedShadowTex: THREE.CanvasTexture | null = null;
-
-function makeShadowTexture(): THREE.CanvasTexture {
+export function makeShadowTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 128;
   c.height = 128;
@@ -330,7 +328,11 @@ function getProfileSpec(category: VehicleDefinition['category']): ProfileSpec {
   }
 }
 
-export function buildVehicleMesh(def: VehicleDefinition, colorHex: string): BuiltVehicleMesh {
+export function buildVehicleMesh(
+  def: VehicleDefinition,
+  colorHex: string,
+  shadowTex?: THREE.CanvasTexture
+): BuiltVehicleMesh {
   const group = new THREE.Group();
   const spec = getProfileSpec(def.category);
   const w = def.widthMetres;
@@ -366,12 +368,11 @@ export function buildVehicleMesh(def: VehicleDefinition, colorHex: string): Buil
     roughness: 0.18,
   });
 
-  // Soft ground shadow
-  if (!sharedShadowTex) sharedShadowTex = makeShadowTexture();
+  // Soft ground shadow (scoped to the owning WebGLRenderer context)
   const shadowGeo = new THREE.PlaneGeometry(w * 1.24, spec.length * 1.06);
   shadowGeo.rotateX(-Math.PI / 2);
   const shadowMat = new THREE.MeshBasicMaterial({
-    map: sharedShadowTex,
+    map: shadowTex ?? null,
     transparent: true,
     depthWrite: false,
   });

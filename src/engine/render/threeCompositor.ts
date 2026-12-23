@@ -6,7 +6,7 @@ import type {
   SceneDefinition,
   VehicleDefinition,
 } from '../types';
-import { buildVehicleMesh, type BuiltVehicleMesh } from './threeVehicles';
+import { buildVehicleMesh, makeShadowTexture, type BuiltVehicleMesh } from './threeVehicles';
 import type { RoadCameraConfig } from '../traffic/perspective';
 
 /**
@@ -68,6 +68,7 @@ export class ThreeSceneCompositor {
   private entries = new Map<number, VehicleRenderEntry>();
   private backdropImg: HTMLImageElement;
   private selectionRing: THREE.Mesh;
+  private shadowTex: THREE.CanvasTexture;
   private pendingBackdropSrc: string | null = null;
   private pendingBackdropPromise: Promise<void> | null = null;
   private resolvePendingBackdrop: (() => void) | null = null;
@@ -110,6 +111,7 @@ export class ThreeSceneCompositor {
     this.selectionRing = new THREE.Mesh(ringGeo, ringMat);
     this.selectionRing.visible = false;
     this.scene.add(this.selectionRing);
+    this.shadowTex = makeShadowTexture();
   }
 
   public async preloadSceneAndFleet(
@@ -170,7 +172,7 @@ export class ThreeSceneCompositor {
     const existing = this.entries.get(v.uid);
     if (existing) return existing;
 
-    const built = buildVehicleMesh(v.def, v.colorHex);
+    const built = buildVehicleMesh(v.def, v.colorHex, this.shadowTex);
     const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
 
     const frontTex = new THREE.CanvasTexture(v.frontPlateCanvas);
@@ -229,6 +231,8 @@ export class ThreeSceneCompositor {
     this.entries.clear();
     this.selectionRing.geometry.dispose();
     (this.selectionRing.material as THREE.Material).dispose();
+    this.shadowTex.dispose();
+    this.renderer.forceContextLoss();
     this.renderer.dispose();
   }
 
