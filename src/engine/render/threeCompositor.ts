@@ -67,6 +67,8 @@ export class ThreeSceneCompositor {
   private pendingBackdropSrc: string | null = null;
   private pendingBackdropPromise: Promise<void> | null = null;
   private resolvePendingBackdrop: (() => void) | null = null;
+  private pendingOnLoad: (() => void) | null = null;
+  private pendingOnError: (() => void) | null = null;
   private failedBackdropSrc: string | null = null;
   public readonly antialiasEnabled: boolean;
 
@@ -122,12 +124,18 @@ export class ThreeSceneCompositor {
     if (this.pendingBackdropSrc === versionedSrc && this.pendingBackdropPromise) {
       return this.pendingBackdropPromise;
     }
-    if (this.backdropImg.getAttribute('src') === versionedSrc && this.backdropImg.complete) {
+    if (
+      this.backdropImg.getAttribute('src') === versionedSrc &&
+      this.backdropImg.complete &&
+      this.backdropImg.naturalWidth > 0 &&
+      this.failedBackdropSrc !== versionedSrc
+    ) {
       return;
     }
 
     // Settle any superseded pending backdrop request so callers never hang
     if (this.resolvePendingBackdrop) {
+      this.detachBackdropHandlers();
       const prevResolve = this.resolvePendingBackdrop;
       this.resolvePendingBackdrop = null;
       this.pendingBackdropPromise = null;
@@ -135,28 +143,50 @@ export class ThreeSceneCompositor {
       prevResolve();
     }
 
+    // Clear src before retrying a previously failed URL so the browser actually re-fetches it
+    const isRetry = this.backdropImg.getAttribute('src') === versionedSrc;
+    this.failedBackdropSrc = null;
     this.pendingBackdropSrc = versionedSrc;
     this.pendingBackdropPromise = new Promise<void>((resolve) => {
       const settle = () => {
         if (this.resolvePendingBackdrop === settle) {
+          this.detachBackdropHandlers();
           this.resolvePendingBackdrop = null;
           this.pendingBackdropPromise = null;
           this.pendingBackdropSrc = null;
         }
         resolve();
       };
-      this.resolvePendingBackdrop = settle;
-      this.backdropImg.onload = () => {
+      const onLoad = () => {
         if (this.failedBackdropSrc === versionedSrc) this.failedBackdropSrc = null;
         settle();
       };
-      this.backdropImg.onerror = () => {
+      const onError = () => {
         this.failedBackdropSrc = versionedSrc;
         settle();
       };
+      this.resolvePendingBackdrop = settle;
+      this.pendingOnLoad = onLoad;
+      this.pendingOnError = onError;
+      this.backdropImg.onload = onLoad;
+      this.backdropImg.onerror = onError;
+      if (isRetry) {
+        this.backdropImg.src = '';
+      }
       this.backdropImg.src = versionedSrc;
     });
     return this.pendingBackdropPromise;
+  }
+
+  private detachBackdropHandlers(): void {
+    if (this.pendingOnLoad && this.backdropImg.onload === this.pendingOnLoad) {
+      this.backdropImg.onload = null;
+    }
+    if (this.pendingOnError && this.backdropImg.onerror === this.pendingOnError) {
+      this.backdropImg.onerror = null;
+    }
+    this.pendingOnLoad = null;
+    this.pendingOnError = null;
   }
 
   private syncCamera(
@@ -230,13 +260,12 @@ export class ThreeSceneCompositor {
   }
 
   public dispose(): void {
+    this.detachBackdropHandlers();
     if (this.resolvePendingBackdrop) {
       const settle = this.resolvePendingBackdrop;
       this.resolvePendingBackdrop = null;
       this.pendingBackdropPromise = null;
       this.pendingBackdropSrc = null;
-      if (this.backdropImg.onload === settle) this.backdropImg.onload = null;
-      if (this.backdropImg.onerror === settle) this.backdropImg.onerror = null;
       settle();
     }
     for (const entry of this.entries.values()) {

@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { isValidVehicleDefinition, UK_VEHICLE_CATALOG } from '../src/engine/vehicles/catalog';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  isValidVehicleDefinition,
+  loadExtendedFleet,
+  UK_VEHICLE_CATALOG,
+} from '../src/engine/vehicles/catalog';
 
 describe('isValidVehicleDefinition', () => {
   const validSample = UK_VEHICLE_CATALOG[0];
@@ -43,5 +47,22 @@ describe('isValidVehicleDefinition', () => {
         front: { ...validSample.front, plateQuad: { tl: [0, 0] } },
       })
     ).toBe(false);
+  });
+
+  it('loadExtendedFleet merges only valid entries and falls back on fetch failure', async () => {
+    const validExtra = { ...validSample, id: 'custom-hatch', makeModel: 'Custom Hatch' };
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => [validExtra, { id: 'broken' }],
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const merged = await loadExtendedFleet();
+    expect(merged.some((v) => v.id === 'custom-hatch')).toBe(true);
+    expect(merged.some((v) => v.id === 'broken')).toBe(false);
+
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    const fallback = await loadExtendedFleet();
+    expect(fallback).toEqual(UK_VEHICLE_CATALOG);
+    vi.unstubAllGlobals();
   });
 });

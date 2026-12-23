@@ -300,11 +300,18 @@ export function initTrafficCamApp(): () => void {
     return compositor2d;
   }
 
+  // Wait briefly for the bundled plate font so starter vehicles don't bake a fallback font
+  const fontReady =
+    typeof document !== 'undefined' && document.fonts?.ready
+      ? Promise.race([document.fonts.ready, new Promise<void>((r) => setTimeout(r, 800))])
+      : Promise.resolve();
+
   // Preload initial scene & vehicles, then spawn starter cars and lazily load extended fleet
   const bootSceneSeq = sceneLoadSeq;
-  resolveActiveCompositor()
-    .then((comp) => comp.preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet))
-    .then(() => {
+  Promise.all([
+    resolveActiveCompositor().then((comp) => comp.preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet)),
+    fontReady,
+  ]).then(() => {
       if (bootSceneSeq === sceneLoadSeq) {
         const scene = SCENES[settings.sceneId];
         if (scene.lanes[0]) sim.spawnInLane(scene.lanes[0], 26);

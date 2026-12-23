@@ -2,6 +2,14 @@
 import pkg from '../../package.json';
 import { versionedAssetUrl, withBase } from '../engine/assets';
 import '../styles/global.css';
+
+const fontFaceCss = `@font-face {
+  font-family: 'PlateCondensed';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('${withBase('/fonts/barlow-condensed-700-latin.woff2')}') format('woff2');
+}`;
 ---
 
 <!doctype html>
@@ -21,6 +29,7 @@ import '../styles/global.css';
     <link rel="icon" type="image/svg+xml" href={withBase('/icon.svg')} />
     <link rel="apple-touch-icon" sizes="180x180" href={withBase('/apple-touch-icon.png')} />
     <link rel="preload" href={withBase('/fonts/barlow-condensed-700-latin.woff2')} as="font" type="font/woff2" crossorigin />
+    <style set:html={fontFaceCss}></style>
   </head>
   <body>
     <main id="app-shell" class="app-shell">
