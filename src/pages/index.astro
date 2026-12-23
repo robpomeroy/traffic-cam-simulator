@@ -52,8 +52,17 @@ import '../styles/global.css';
       <!-- Tap-to-Inspect Plate Popup (auto-closes when vehicle leaves frame or on tap elsewhere) -->
       <aside id="plate-popup" class="plate-popup" hidden aria-live="polite">
         <canvas id="popup-plate-canvas" width="520" height="112"></canvas>
-        <div id="plate-popup-meta" class="plate-popup-meta"></div>
+        <div class="plate-popup-footer">
+          <div id="plate-popup-meta" class="plate-popup-meta"></div>
+          <button id="btn-close-popup" class="popup-close-btn" type="button" aria-label="Close plate popup">Close</button>
+        </div>
       </aside>
+
+      <!-- Backdrop Load Error Banner (hidden unless a scene backdrop fails to load) -->
+      <div id="load-error-banner" class="load-error-banner" hidden role="alert">
+        <span>Could not load camera scene image.</span>
+        <button id="btn-retry-load" class="dialog-close-btn" type="button">Retry</button>
+      </div>
 
       <!-- Accessible Quick Bar -->
       <nav class="quick-bar" aria-label="Camera controls">
@@ -119,7 +128,7 @@ import '../styles/global.css';
 
           <div class="setting-group">
             <span class="setting-label">Vehicle Style</span>
-            <p class="setting-hint">Switch between real-time 3D models and photorealistic 2.5D sprites.</p>
+            <p id="render-mode-hint" class="setting-hint">Switch between real-time 3D models and photorealistic 2.5D sprites.</p>
             <div class="pill-row">
               <button class="pill-btn" type="button" data-render-mode="2.5d" aria-pressed="true">Photorealistic (2.5D)</button>
               <button class="pill-btn" type="button" data-render-mode="3d" aria-pressed="false">3D Models</button>

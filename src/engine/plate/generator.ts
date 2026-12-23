@@ -453,7 +453,7 @@ function generateForeign(format: PlateFormat, isElectric: boolean, rng: () => nu
     case 'foreign-be':
     default:
       return {
-        text: `${D(1, 2)}-${L()}${L()}${L()}-${D(100, 999)}`,
+        text: `${D(1, 2)}-${pickSafeTrigram(GB_SUFFIX_LETTERS, rng)}-${D(100, 999)}`,
         format: 'foreign-be',
         countryCode: 'B',
         countryName: 'Belgium',

@@ -119,31 +119,74 @@ const QUALITY_NAMES: Record<QualityTier, string> = {
   ultra: 'Ultra',
 };
 
+function requireEl<T extends HTMLElement>(id: string): T {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`Missing required element #${id}`);
+  return el as T;
+}
+
+const PLATE_PRESETS: Record<string, typeof DEFAULT_UK_PLATE_WEIGHTS> = {
+  'uk-standard': { ...DEFAULT_UK_PLATE_WEIGHTS },
+  'uk-classic': {
+    ...DEFAULT_UK_PLATE_WEIGHTS,
+    gbCurrent: 45,
+    gbPrefix: 25,
+    gbSuffix: 12,
+    gbDateless: 10,
+  },
+  'uk-visitors': {
+    ...DEFAULT_UK_PLATE_WEIGHTS,
+    gbCurrent: 55,
+    roi: 15,
+    foreign: 20,
+  },
+};
+
+function matchesPlatePreset(
+  weights: typeof DEFAULT_UK_PLATE_WEIGHTS,
+  preset: typeof DEFAULT_UK_PLATE_WEIGHTS
+): boolean {
+  return (Object.keys(preset) as Array<keyof typeof DEFAULT_UK_PLATE_WEIGHTS>).every(
+    (k) => weights[k] === preset[k]
+  );
+}
+
 export function initTrafficCamApp(): () => void {
-  const shell = document.getElementById('app-shell')!;
-  const backdropImg = document.getElementById('scene-backdrop') as HTMLImageElement;
-  let canvas3d = document.getElementById('cam-canvas-3d') as HTMLCanvasElement;
-  const canvas2d = document.getElementById('cam-canvas-2d') as HTMLCanvasElement;
-  const camBadgeText = document.getElementById('cam-badge-text')!;
+  const shell = requireEl<HTMLElement>('app-shell');
+  const backdropImg = requireEl<HTMLImageElement>('scene-backdrop');
+  let canvas3d = requireEl<HTMLCanvasElement>('cam-canvas-3d');
+  const canvas2d = requireEl<HTMLCanvasElement>('cam-canvas-2d');
+  const camBadgeText = requireEl<HTMLElement>('cam-badge-text');
 
-  const btnScene = document.getElementById('btn-scene')!;
-  const btnPace = document.getElementById('btn-pace')!;
-  const btnPause = document.getElementById('btn-pause')!;
-  const btnRandom = document.getElementById('btn-random')!;
-  const btnReset = document.getElementById('btn-reset')!;
-  const btnWatch = document.getElementById('btn-watch')!;
-  const btnExitWatch = document.getElementById('btn-exit-watch')!;
-  const btnSettings = document.getElementById('btn-settings')!;
-  const btnAbout = document.getElementById('btn-about')!;
+  const btnScene = requireEl<HTMLButtonElement>('btn-scene');
+  const btnPace = requireEl<HTMLButtonElement>('btn-pace');
+  const btnPause = requireEl<HTMLButtonElement>('btn-pause');
+  const btnRandom = requireEl<HTMLButtonElement>('btn-random');
+  const btnReset = requireEl<HTMLButtonElement>('btn-reset');
+  const btnWatch = requireEl<HTMLButtonElement>('btn-watch');
+  const btnExitWatch = requireEl<HTMLButtonElement>('btn-exit-watch');
+  const btnSettings = requireEl<HTMLButtonElement>('btn-settings');
+  const btnAbout = requireEl<HTMLButtonElement>('btn-about');
+  const btnClosePopup = requireEl<HTMLButtonElement>('btn-close-popup');
+  const btnRetryLoad = requireEl<HTMLButtonElement>('btn-retry-load');
+  const loadErrorBanner = requireEl<HTMLElement>('load-error-banner');
+  const renderModeHint = requireEl<HTMLElement>('render-mode-hint');
 
-  const settingsDialog = document.getElementById('settings-dialog') as HTMLDialogElement;
-  const aboutDialog = document.getElementById('about-dialog') as HTMLDialogElement;
-  const qualityRange = document.getElementById('quality-range') as HTMLInputElement;
-  const qualityLabel = document.getElementById('quality-label')!;
+  const settingsDialog = requireEl<HTMLDialogElement>('settings-dialog');
+  const aboutDialog = requireEl<HTMLDialogElement>('about-dialog');
+  const qualityRange = requireEl<HTMLInputElement>('quality-range');
+  const qualityLabel = requireEl<HTMLElement>('quality-label');
 
-  const popup = document.getElementById('plate-popup')!;
-  const popupPlateCanvas = document.getElementById('popup-plate-canvas') as HTMLCanvasElement;
-  const popupMeta = document.getElementById('plate-popup-meta')!;
+  const popup = requireEl<HTMLElement>('plate-popup');
+  const popupPlateCanvas = requireEl<HTMLCanvasElement>('popup-plate-canvas');
+  const popupMeta = requireEl<HTMLElement>('plate-popup-meta');
+
+  // Cache button lists once instead of querying the DOM on every UI update
+  const renderModeBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-render-mode]')];
+  const sideBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-side]')];
+  const speedBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-speed]')];
+  const plateScaleBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-plate-scale]')];
+  const platePresetBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-plate-preset]')];
 
   let settings = loadSettings();
   let selectedVehicleUid: number | null = null;
@@ -321,31 +364,32 @@ export function initTrafficCamApp(): () => void {
     qualityRange.value = String(qIdx >= 0 ? qIdx : 2);
     qualityLabel.textContent = QUALITY_NAMES[settings.quality];
 
-    document.querySelectorAll<HTMLButtonElement>('[data-render-mode]').forEach((el) => {
+    renderModeBtns.forEach((el) => {
+      const is3dBtn = el.dataset.renderMode === '3d';
+      el.disabled = is3dBtn && webglUnavailable;
       el.setAttribute('aria-pressed', String(el.dataset.renderMode === settings.renderMode));
     });
+    renderModeHint.textContent = webglUnavailable
+      ? '3D Models are unavailable on this device (using Photorealistic 2.5D).'
+      : 'Switch between real-time 3D models and photorealistic 2.5D sprites.';
 
-    document.querySelectorAll<HTMLButtonElement>('[data-side]').forEach((el) => {
+    sideBtns.forEach((el) => {
       el.setAttribute('aria-pressed', String(el.dataset.side === settings.drivingSide));
     });
-    document.querySelectorAll<HTMLButtonElement>('[data-speed]').forEach((el) => {
+    speedBtns.forEach((el) => {
       const val = el.dataset.speed;
       const isActive =
         (val === 'pause' && settings.paused) ||
         (!settings.paused && Number(val) === settings.simSpeed);
       el.setAttribute('aria-pressed', String(isActive));
     });
-    document.querySelectorAll<HTMLButtonElement>('[data-plate-scale]').forEach((el) => {
+    plateScaleBtns.forEach((el) => {
       el.setAttribute('aria-pressed', String(Number(el.dataset.plateScale) === settings.plateScale));
     });
-    document.querySelectorAll<HTMLButtonElement>('[data-plate-preset]').forEach((el) => {
-      const preset = el.dataset.platePreset;
-      const isForeignHeavy = settings.plateWeights.foreign > 10;
-      const isClassicHeavy = settings.plateWeights.gbPrefix > 15;
-      const active =
-        (preset === 'uk-standard' && !isForeignHeavy && !isClassicHeavy) ||
-        (preset === 'uk-classic' && isClassicHeavy) ||
-        (preset === 'uk-visitors' && isForeignHeavy);
+    platePresetBtns.forEach((el) => {
+      const presetKey = el.dataset.platePreset ?? '';
+      const preset = PLATE_PRESETS[presetKey];
+      const active = Boolean(preset && matchesPlatePreset(settings.plateWeights, preset));
       el.setAttribute('aria-pressed', String(active));
     });
   }
@@ -462,14 +506,24 @@ export function initTrafficCamApp(): () => void {
 
   btnWatch.addEventListener('click', enterWatchMode);
   btnExitWatch.addEventListener('click', exitWatchMode);
+  btnClosePopup.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closePopup();
+  });
+  btnRetryLoad.addEventListener('click', async () => {
+    loadErrorBanner.hidden = true;
+    const comp = await resolveActiveCompositor();
+    await comp.preloadSceneAndFleet(SCENES[settings.sceneId], activeFleet);
+  });
 
-  document.addEventListener('fullscreenchange', () => {
+  const onFullscreenChange = () => {
     if (!document.fullscreenElement) {
       shell.classList.remove('watch-mode');
     }
-  });
+  };
+  document.addEventListener('fullscreenchange', onFullscreenChange);
 
-  window.addEventListener('keydown', (e) => {
+  const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
       if (!popup.hidden) {
         closePopup();
@@ -479,6 +533,21 @@ export function initTrafficCamApp(): () => void {
         exitWatchMode();
         return;
       }
+    }
+    if (
+      (e.key === 'i' || e.key === 'I') &&
+      !settingsDialog.open &&
+      !aboutDialog.open &&
+      sim.vehicles.length > 0
+    ) {
+      const visible = [...sim.vehicles]
+        .filter((v) => v.opacity > 0.05)
+        .sort((a, b) => a.depthZM - b.depthZM);
+      if (visible.length > 0) {
+        const idx = visible.findIndex((v) => v.uid === selectedVehicleUid);
+        showPopupForVehicle(visible[(idx + 1) % visible.length].uid);
+      }
+      return;
     }
     if (
       e.key === ' ' &&
@@ -493,7 +562,8 @@ export function initTrafficCamApp(): () => void {
       e.preventDefault();
       togglePause();
     }
-  });
+  };
+  window.addEventListener('keydown', onKeyDown);
 
   // Settings & About Dialogs
   btnSettings.addEventListener('click', () => {
@@ -512,7 +582,7 @@ export function initTrafficCamApp(): () => void {
     syncUiFromSettings();
   });
 
-  document.querySelectorAll<HTMLButtonElement>('[data-render-mode]').forEach((btn) => {
+  renderModeBtns.forEach((btn) => {
     btn.addEventListener('click', async () => {
       const requested = btn.dataset.renderMode === '2.5d' ? '2.5d' : '3d';
       if (requested === '3d' && webglUnavailable) return;
@@ -529,23 +599,27 @@ export function initTrafficCamApp(): () => void {
     });
   });
 
-  document.querySelectorAll<HTMLButtonElement>('[data-side]').forEach((btn) => {
+  sideBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      settings.drivingSide = btn.dataset.side as DrivingSide;
+      const side = btn.dataset.side;
+      if (side !== 'left' && side !== 'right') return;
+      settings.drivingSide = side;
       sim.updateSettings(settings);
       saveSettings(settings);
       syncUiFromSettings();
     });
   });
 
-  document.querySelectorAll<HTMLButtonElement>('[data-speed]').forEach((btn) => {
+  speedBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       const val = btn.dataset.speed;
       if (val === 'pause') {
         settings.paused = true;
       } else {
+        const parsedSpeed = Number(val);
+        if (parsedSpeed !== 0.5 && parsedSpeed !== 1 && parsedSpeed !== 1.5) return;
         settings.paused = false;
-        settings.simSpeed = Number(val) as 0.5 | 1 | 1.5;
+        settings.simSpeed = parsedSpeed;
       }
       sim.updateSettings(settings);
       saveSettings(settings);
@@ -553,7 +627,7 @@ export function initTrafficCamApp(): () => void {
     });
   });
 
-  document.querySelectorAll<HTMLButtonElement>('[data-plate-scale]').forEach((btn) => {
+  plateScaleBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       settings.plateScale = Number(btn.dataset.plateScale) === 1 ? 1 : 1.35;
       saveSettings(settings);
@@ -561,27 +635,12 @@ export function initTrafficCamApp(): () => void {
     });
   });
 
-  document.querySelectorAll<HTMLButtonElement>('[data-plate-preset]').forEach((btn) => {
+  platePresetBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const preset = btn.dataset.platePreset;
-      if (preset === 'uk-standard') {
-        settings.plateWeights = { ...DEFAULT_UK_PLATE_WEIGHTS };
-      } else if (preset === 'uk-classic') {
-        settings.plateWeights = {
-          ...DEFAULT_UK_PLATE_WEIGHTS,
-          gbCurrent: 45,
-          gbPrefix: 25,
-          gbSuffix: 12,
-          gbDateless: 10,
-        };
-      } else if (preset === 'uk-visitors') {
-        settings.plateWeights = {
-          ...DEFAULT_UK_PLATE_WEIGHTS,
-          gbCurrent: 55,
-          roi: 15,
-          foreign: 20,
-        };
-      }
+      const presetKey = btn.dataset.platePreset ?? '';
+      const preset = PLATE_PRESETS[presetKey];
+      if (!preset) return;
+      settings.plateWeights = { ...preset };
       sim.updateSettings(settings);
       saveSettings(settings);
       syncUiFromSettings();
@@ -710,6 +769,8 @@ export function initTrafficCamApp(): () => void {
     cancelAnimationFrame(rafId);
     ro?.disconnect();
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    document.removeEventListener('fullscreenchange', onFullscreenChange);
+    window.removeEventListener('keydown', onKeyDown);
     compositor3d?.dispose();
   };
 }
