@@ -153,6 +153,7 @@ export function initTrafficCamApp(): () => void {
   let threeModule: typeof import('../engine/render/threeCompositor') | null = null;
   let threeLoadingPromise: Promise<typeof import('../engine/render/threeCompositor') | null> | null = null;
   let webglUnavailable = false;
+  let ro: ResizeObserver | null = null;
   const compositor2d = new SceneCompositor(canvas2d);
   const sim = new TrafficSimulation(SCENES[settings.sceneId], activeFleet, settings);
 
@@ -193,17 +194,26 @@ export function initTrafficCamApp(): () => void {
     return threeLoadingPromise;
   }
 
+  function disposeCompositor3d(): void {
+    if (!compositor3d) return;
+    compositor3d.dispose();
+    compositor3d = null;
+    // forceContextLoss() permanently poisons the canvas's WebGL context, so replace it with a fresh element
+    const oldCanvas = canvas3d;
+    const freshCanvas = oldCanvas.cloneNode(false) as HTMLCanvasElement;
+    oldCanvas.replaceWith(freshCanvas);
+    canvas3d = freshCanvas;
+    canvas3d.addEventListener('pointerdown', (e) => handleCanvasTap(e, canvas3d));
+    ro?.unobserve(oldCanvas);
+    ro?.observe(freshCanvas);
+  }
+
   function recreateCanvas3dIfNeeded(): void {
     const desiredAntialias = threeModule
       ? threeModule.QUALITY_CONFIG[settings.quality].antialias
       : settings.quality !== 'low';
     if (compositor3d && compositor3d.antialiasEnabled !== desiredAntialias) {
-      compositor3d.dispose();
-      compositor3d = null;
-      const freshCanvas = canvas3d.cloneNode(false) as HTMLCanvasElement;
-      canvas3d.replaceWith(freshCanvas);
-      canvas3d = freshCanvas;
-      canvas3d.addEventListener('pointerdown', (e) => handleCanvasTap(e, canvas3d));
+      disposeCompositor3d();
     }
   }
 
@@ -423,6 +433,7 @@ export function initTrafficCamApp(): () => void {
       ...DEFAULT_SETTINGS,
       plateWeights: { ...DEFAULT_UK_PLATE_WEIGHTS },
     };
+    disposeCompositor3d();
     closePopup();
     sim.updateSettings(settings);
     saveSettings(settings);
@@ -507,9 +518,8 @@ export function initTrafficCamApp(): () => void {
       if (requested === '3d' && webglUnavailable) return;
       const modeSeq = ++renderModeSeq;
       settings.renderMode = requested;
-      if (requested === '2.5d' && compositor3d) {
-        compositor3d.dispose();
-        compositor3d = null;
+      if (requested === '2.5d') {
+        disposeCompositor3d();
       }
       const comp = await resolveActiveCompositor();
       if (modeSeq !== renderModeSeq) return;
@@ -618,7 +628,7 @@ export function initTrafficCamApp(): () => void {
   let destroyed = false;
 
   const canvasSizeCache = new WeakMap<HTMLCanvasElement, { width: number; height: number }>();
-  const ro =
+  ro =
     typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver((entries) => {
           for (const entry of entries) {
