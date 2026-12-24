@@ -19,11 +19,11 @@ def parse_args():
     if not math.isfinite(width_m) or width_m <= 0:
         raise ValueError(f"width_m must be a positive finite number, got {argv[3]!r}")
     return {
-        "glb_path": argv[0],
-        "out_dir": argv[1],
+        "glb_path": os.path.abspath(argv[0]),
+        "out_dir": os.path.abspath(argv[1]),
         "vehicle_id": argv[2],
         "width_m": width_m,
-        "config_path": argv[4] if len(argv) > 4 else os.path.join(os.path.dirname(__file__), "config.json"),
+        "config_path": os.path.abspath(argv[4]) if len(argv) > 4 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json"),
     }
 
 

@@ -119,9 +119,9 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
       cameraHeightM: 8.34,
       focalX: 1.235,
       focalY: 2.2,
-      nearZ: 18.0,
+      nearZ: 16.0,
       farZ: 280,
-      vehicleScaleBoost: 1.22,
+      vehicleScaleBoost: 1.32,
     },
     camera3d: {
       vpX: 0.495,
@@ -148,6 +148,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
         lateralXM: 7.47,
         cruiseSpeedMps: 26,
         flipX: false,
+        requireMultiYaw: true,
         categoryWeights: { hgv: 0.3, bus: 0.4 },
       },
       {
@@ -156,6 +157,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
         lateralXM: 11.12,
         cruiseSpeedMps: 22.5,
         flipX: false,
+        requireMultiYaw: true,
         categoryWeights: { hgv: 3.0, van: 2.2, bus: 1.6 },
       },
       {
@@ -172,6 +174,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
         lateralXM: -7.47,
         cruiseSpeedMps: 26,
         flipX: false,
+        requireMultiYaw: true,
         categoryWeights: { hgv: 0.3, bus: 0.4 },
       },
       {
@@ -180,6 +183,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
         lateralXM: -11.12,
         cruiseSpeedMps: 22.5,
         flipX: false,
+        requireMultiYaw: true,
         categoryWeights: { hgv: 3.0, van: 2.2, bus: 1.6 },
       },
     ],

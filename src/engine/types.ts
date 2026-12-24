@@ -91,6 +91,8 @@ export interface TrafficLane {
   categoryWeights?: Partial<Record<VehicleDefinition['category'], number>>;
   /** Optional horizontal screen offset [normalized] to compensate for asymmetric backdrops */
   vpXOffset?: number;
+  /** When true, prefer vehicles with multi-yaw sprites (frontViews & rearViews) for wide outer lanes */
+  requireMultiYaw?: boolean;
 }
 
 export interface SceneDefinition {

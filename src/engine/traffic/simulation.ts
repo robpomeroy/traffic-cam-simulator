@@ -19,10 +19,16 @@ function pickWeightedVehicle(
   fleet: VehicleDefinition[],
   lane?: TrafficLane
 ): VehicleDefinition {
-  const candidates =
+  let candidates =
     lane?.allowedCategories && lane.allowedCategories.length > 0
       ? fleet.filter((v) => lane.allowedCategories!.includes(v.category))
       : fleet;
+  if (lane?.requireMultiYaw) {
+    const yawOnly = candidates.filter(
+      (v) => v.frontViews && v.frontViews.length > 0 && v.rearViews && v.rearViews.length > 0
+    );
+    if (yawOnly.length > 0) candidates = yawOnly;
+  }
   const pool = candidates.length > 0 ? candidates : fleet;
   const weightOf = (v: VehicleDefinition): number => {
     const mult = lane?.categoryWeights?.[v.category] ?? 1;
