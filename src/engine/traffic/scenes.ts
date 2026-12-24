@@ -114,22 +114,24 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
     backdropSrc: '/assets/scenes/motorway.webp',
     defaultDrivingSide: 'left',
     camera: {
-      vpX: 0.499,
+      vpX: 0.495,
       vpY: 0.3,
       cameraHeightM: 8.34,
       focalX: 1.235,
       focalY: 2.2,
       nearZ: 18.0,
       farZ: 280,
+      vehicleScaleBoost: 1.22,
     },
     camera3d: {
-      vpX: 0.499,
+      vpX: 0.495,
       vpY: 0.3,
       cameraHeightM: 8.34,
       focalX: 1.235,
       focalY: 2.2,
       nearZ: 18.0,
       farZ: 280,
+      vehicleScaleBoost: 1.15,
     },
     lanes: [
       {

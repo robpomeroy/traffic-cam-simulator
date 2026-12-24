@@ -270,6 +270,44 @@ function isValidYawAngle(angle: unknown): boolean {
   return true;
 }
 
+function isSafeLocalModelPath(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.startsWith('/assets/models/') &&
+    (value.endsWith('.glb') || value.endsWith('.gltf')) &&
+    !value.includes('..') &&
+    !value.includes('//')
+  );
+}
+
+function isVec3Tuple(value: unknown): value is [number, number, number] {
+  return (
+    Array.isArray(value) &&
+    value.length === 3 &&
+    value.every((n) => typeof n === 'number' && Number.isFinite(n))
+  );
+}
+
+function isValidModel3d(model: unknown): boolean {
+  if (!model || typeof model !== 'object') return false;
+  const m = model as Record<string, unknown>;
+  if (!isSafeLocalModelPath(m.glbSrc)) return false;
+  if (!isVec3Tuple(m.frontPlatePos) || !isVec3Tuple(m.rearPlatePos)) return false;
+  if (
+    m.bodyMaterialNames !== undefined &&
+    (!Array.isArray(m.bodyMaterialNames) || !m.bodyMaterialNames.every((s) => typeof s === 'string'))
+  ) {
+    return false;
+  }
+  if (
+    m.brakeMaterialNames !== undefined &&
+    (!Array.isArray(m.brakeMaterialNames) || !m.brakeMaterialNames.every((s) => typeof s === 'string'))
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export function isValidVehicleDefinition(v: unknown): v is VehicleDefinition {
   if (!v || typeof v !== 'object') return false;
   const obj = v as Record<string, unknown>;
@@ -287,6 +325,9 @@ export function isValidVehicleDefinition(v: unknown): v is VehicleDefinition {
     return false;
   }
   if (obj.rearViews !== undefined && (!Array.isArray(obj.rearViews) || !obj.rearViews.every(isValidYawAngle))) {
+    return false;
+  }
+  if (obj.model3d !== undefined && !isValidModel3d(obj.model3d)) {
     return false;
   }
   return isValidAngle(obj.front) && isValidAngle(obj.rear);

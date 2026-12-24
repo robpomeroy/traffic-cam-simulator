@@ -97,7 +97,7 @@ export class TrafficSimulation {
       v.lateralXM = eff.lateralXM;
       v.flipX = eff.flipX;
       const proj = projectRoadPoint(cam, v.lateralXM, v.depthZM, v.def.widthMetres);
-      v.x = proj.x;
+      v.x = proj.x + (lane.vpXOffset ?? 0);
       v.y = proj.y;
       v.widthNorm = proj.widthNorm;
       v.opacity = proj.opacity;
@@ -168,7 +168,7 @@ export class TrafficSimulation {
       lateralXM: eff.lateralXM,
       speedMps: cruise,
       maxSpeedMps: cruise,
-      x: proj.x,
+      x: proj.x + (lane.vpXOffset ?? 0),
       y: proj.y,
       widthNorm: proj.widthNorm,
       opacity: proj.opacity,
@@ -279,7 +279,7 @@ export class TrafficSimulation {
       }
 
       const proj = projectRoadPoint(stepCam, v.lateralXM, v.depthZM, v.def.widthMetres);
-      v.x = proj.x;
+      v.x = proj.x + (lane.vpXOffset ?? 0);
       v.y = proj.y;
       v.widthNorm = proj.widthNorm;
       v.opacity = proj.opacity;

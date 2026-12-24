@@ -97,6 +97,37 @@ describe('isValidVehicleDefinition', () => {
         ],
       })
     ).toBe(false);
+    expect(
+      isValidVehicleDefinition({
+        ...validSample,
+        model3d: {
+          glbSrc: '/assets/models/fiesta.glb',
+          frontPlatePos: [0, 0.45, 2.0],
+          rearPlatePos: [0, 0.55, -2.0],
+          bodyMaterialNames: ['CarPaint'],
+        },
+      })
+    ).toBe(true);
+    expect(
+      isValidVehicleDefinition({
+        ...validSample,
+        model3d: {
+          glbSrc: 'https://evil.example/car.glb',
+          frontPlatePos: [0, 0.45, 2.0],
+          rearPlatePos: [0, 0.55, -2.0],
+        },
+      })
+    ).toBe(false);
+    expect(
+      isValidVehicleDefinition({
+        ...validSample,
+        model3d: {
+          glbSrc: '/assets/models/fiesta.glb',
+          frontPlatePos: [0, 0.45],
+          rearPlatePos: [0, 0.55, -2.0],
+        },
+      })
+    ).toBe(false);
   });
 
   it('loadExtendedFleet merges only valid entries and falls back on fetch failure', async () => {

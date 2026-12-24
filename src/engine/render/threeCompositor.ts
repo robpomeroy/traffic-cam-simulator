@@ -1,5 +1,6 @@
 import {
   CanvasTexture,
+  Color,
   DirectionalLight,
   DoubleSide,
   HemisphereLight,
@@ -8,11 +9,13 @@ import {
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
+  PMREMGenerator,
   RingGeometry,
   Scene,
   SRGBColorSpace,
   Vector3,
   WebGLRenderer,
+  type WebGLRenderTarget,
 } from 'three';
 import { versionedAssetUrl } from '../assets';
 import { PlateCanvasPool } from '../plate/platePool';
@@ -22,6 +25,7 @@ import type {
   SceneDefinition,
   VehicleDefinition,
 } from '../types';
+import { GltfVehicleLoader } from './gltfVehicles';
 import { QUALITY_CONFIG } from './quality';
 import {
   buildVehicleMesh,
@@ -87,6 +91,8 @@ export class ThreeSceneCompositor {
   private selectionRing: Mesh;
   private shadowTex: CanvasTexture;
   private assetPool = new ThreeAssetPool();
+  private gltfLoader = new GltfVehicleLoader();
+  private envRenderTarget: WebGLRenderTarget | null = null;
   private platePool = new PlateCanvasPool();
   private pendingBackdropSrc: string | null = null;
   private pendingBackdropPromise: Promise<void> | null = null;
@@ -123,6 +129,19 @@ export class ThreeSceneCompositor {
     sun.position.set(8, 18, 12);
     this.scene.add(sun);
 
+    // Subtle procedural overcast environment map for realistic PBR metallic/glass reflections
+    try {
+      const pmrem = new PMREMGenerator(this.renderer);
+      const envScene = new Scene();
+      envScene.background = new Color(0xcbd5e1);
+      envScene.add(new HemisphereLight(0xf8fafc, 0x475569, 1.6));
+      this.envRenderTarget = pmrem.fromScene(envScene, 0.04);
+      this.scene.environment = this.envRenderTarget.texture;
+      pmrem.dispose();
+    } catch {
+      // Non-fatal: continue with direct lights if environment generation is unavailable
+    }
+
     this.camera = new PerspectiveCamera(45, 16 / 9, 0.5, 220);
 
     // Subtle selection highlight ring on the ground
@@ -142,11 +161,13 @@ export class ThreeSceneCompositor {
 
   public async preloadSceneAndFleet(
     sceneDef: SceneDefinition,
-    _fleet: VehicleDefinition[]
+    fleet: VehicleDefinition[]
   ): Promise<void> {
+    const modelPreload = this.gltfLoader.preload(fleet);
     const versionedSrc = versionedAssetUrl(sceneDef.backdropSrc);
     if (this.pendingBackdropSrc === versionedSrc && this.pendingBackdropPromise) {
-      return this.pendingBackdropPromise;
+      await Promise.all([this.pendingBackdropPromise, modelPreload]);
+      return;
     }
     if (
       this.backdropImg.getAttribute('src') === versionedSrc &&
@@ -154,6 +175,7 @@ export class ThreeSceneCompositor {
       this.backdropImg.naturalWidth > 0 &&
       this.failedBackdropSrc !== versionedSrc
     ) {
+      await modelPreload;
       return;
     }
 
@@ -234,7 +256,9 @@ export class ThreeSceneCompositor {
     const existing = this.entries.get(v.uid);
     if (existing) return existing;
 
-    const built = buildVehicleMesh(v.def, v.colorHex, this.shadowTex, this.assetPool);
+    const built =
+      this.gltfLoader.instantiate(v.def, v.colorHex, this.shadowTex) ??
+      buildVehicleMesh(v.def, v.colorHex, this.shadowTex, this.assetPool);
     const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
 
     const plateCanvas = this.platePool.getOrRender(v);
@@ -302,7 +326,10 @@ export class ThreeSceneCompositor {
     this.selectionRing.geometry.dispose();
     (this.selectionRing.material as Material).dispose();
     this.platePool.dispose();
+    this.gltfLoader.dispose();
     this.assetPool.dispose();
+    this.envRenderTarget?.dispose();
+    this.envRenderTarget = null;
     this.shadowTex.dispose();
     this.renderer.forceContextLoss();
     this.renderer.dispose();
