@@ -1,0 +1,12 @@
+{
+  "resolution": [800, 600],
+  "cameraDistanceM": 9.5,
+  "cameraElevationDeg": 15,
+  "focalLengthMm": 85,
+  "views": {
+    "front": { "yawDeg": 6 },
+    "rear": { "yawDeg": 186 }
+  },
+  "cyclesSamples": 48,
+  "denoise": true
+}

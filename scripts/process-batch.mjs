@@ -1,0 +1,192 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import sharp from 'sharp';
+import {
+  chromaKeyAndTrim,
+  detectPlateQuad,
+  extractBrakeOverlay,
+  extractPaintMask,
+  findLatestArtifact,
+} from './lib/imageProcessing.mjs';
+
+function hashFile(filePath) {
+  return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex').slice(0, 12);
+}
+
+const ARTIFACT_DIR = process.env.ASSET_INPUT_DIR
+  ? path.resolve(process.env.ASSET_INPUT_DIR)
+  : path.resolve('raw-assets');
+const ROSTER_PATH = path.resolve('scripts/fleet-roster.json');
+const VEHICLES_OUT = path.resolve('public/assets/vehicles');
+const FLEET_JSON_PATH = path.join(VEHICLES_OUT, 'fleet.json');
+const FORCE_REBUILD = process.argv.includes('--force');
+
+function isStaleOrMissing(rawPath, outPath) {
+  if (!fs.existsSync(outPath)) return true;
+  return fs.statSync(rawPath).mtimeMs > fs.statSync(outPath).mtimeMs;
+}
+
+function shouldRebuild(rawPath, outPath, derivedPaths = []) {
+  if (!rawPath) return false;
+  if (FORCE_REBUILD || isStaleOrMissing(rawPath, outPath)) return true;
+  return derivedPaths.some((p) => isStaleOrMissing(rawPath, p) || fs.statSync(outPath).mtimeMs > fs.statSync(p).mtimeMs);
+}
+
+fs.mkdirSync(VEHICLES_OUT, { recursive: true });
+
+const DEFAULT_COLORS = ['#cbd5e1', '#1e293b', '#2563eb', '#dc2626', '#f8fafc', '#475569'];
+
+async function main() {
+  const roster = JSON.parse(fs.readFileSync(ROSTER_PATH, 'utf8'));
+  const existingFleet = fs.existsSync(FLEET_JSON_PATH)
+    ? JSON.parse(fs.readFileSync(FLEET_JSON_PATH, 'utf8'))
+    : [];
+  const byId = new Map(existingFleet.map((v) => [v.id, v]));
+
+  const fleetJsonMtime = fs.existsSync(FLEET_JSON_PATH)
+    ? fs.statSync(FLEET_JSON_PATH).mtimeMs
+    : 0;
+  const updatedEntries = new Map();
+
+  let processedCount = 0;
+  for (const item of roster) {
+    const existing = byId.get(item.id);
+    // Never overwrite an approved non-batch entry (including unmarked legacy Blender entries)
+    if (existing && existing.producer !== 'batch-2d') {
+      continue;
+    }
+
+    const safeId = item.id.replace(/-/g, '_');
+    const frontRaw = findLatestArtifact(ARTIFACT_DIR, `${safeId}_front`);
+    const rearRaw = findLatestArtifact(ARTIFACT_DIR, `${safeId}_rear`);
+
+    // Ignore orphan root sprites when no existing batch-2d entry and no complete raw pair exist
+    const hasBothRaw = Boolean(frontRaw && rearRaw);
+    if (!existing && !hasBothRaw) {
+      continue;
+    }
+
+    const frontOut = path.join(VEHICLES_OUT, `${item.id}-front.webp`);
+    const rearOut = path.join(VEHICLES_OUT, `${item.id}-rear.webp`);
+
+    const frontMaskOut = path.join(VEHICLES_OUT, `${item.id}-front-mask.png`);
+    const frontDerived = item.allowRecolor ? [frontMaskOut] : [];
+    // On first publication (!existing), always rebuild from supplied raw inputs rather than trusting retained files
+    const frontRebuilt = !existing || shouldRebuild(frontRaw, frontOut, frontDerived);
+    if (frontRebuilt) {
+      const targetW = item.category === 'bus' ? 760 : item.category === 'van' ? 680 : 640;
+      const meta = await chromaKeyAndTrim(frontRaw, frontOut, targetW);
+      if (item.allowRecolor) {
+        await extractPaintMask(frontOut, frontMaskOut);
+      }
+      console.log(`[batch] Processed ${item.id}-front (${meta.width}x${meta.height})`);
+    }
+
+    const rearBrakesOut = path.join(VEHICLES_OUT, `${item.id}-rear-brakes.webp`);
+    const rearMaskOut = path.join(VEHICLES_OUT, `${item.id}-rear-mask.png`);
+    const rearDerived = item.allowRecolor ? [rearBrakesOut, rearMaskOut] : [rearBrakesOut];
+    const rearRebuilt = !existing || shouldRebuild(rearRaw, rearOut, rearDerived);
+    if (rearRebuilt) {
+      const targetW = item.category === 'bus' ? 760 : item.category === 'van' ? 680 : 640;
+      const meta = await chromaKeyAndTrim(rearRaw, rearOut, targetW);
+      await extractBrakeOverlay(rearOut, rearBrakesOut, item.category === 'bus');
+      if (item.allowRecolor) {
+        await extractPaintMask(rearOut, rearMaskOut);
+      }
+      console.log(`[batch] Processed ${item.id}-rear (${meta.width}x${meta.height})`);
+    }
+
+    if (fs.existsSync(frontOut) && fs.existsSync(rearOut)) {
+      const frontHash = hashFile(frontOut);
+      const rearHash = hashFile(rearOut);
+      const frontHashChanged = Boolean(existing?.front?.sha256 && existing.front.sha256 !== frontHash);
+      const rearHashChanged = Boolean(existing?.rear?.sha256 && existing.rear.sha256 !== rearHash);
+      const frontChanged =
+        frontRebuilt || frontHashChanged || (FORCE_REBUILD && Boolean(frontRaw)) || !existing;
+      const rearChanged =
+        rearRebuilt || rearHashChanged || (FORCE_REBUILD && Boolean(rearRaw)) || !existing;
+
+      // Also recover after an interrupted run that wrote sprites newer than fleet.json with no recorded hash
+      const frontInterrupted =
+        !existing?.front?.sha256 && fs.statSync(frontOut).mtimeMs > fleetJsonMtime && Boolean(frontRaw);
+      const rearInterrupted =
+        !existing?.rear?.sha256 && fs.statSync(rearOut).mtimeMs > fleetJsonMtime && Boolean(rearRaw);
+
+      if (existing && !frontChanged && !rearChanged && !frontInterrupted && !rearInterrupted) {
+        // Preserve existing calibrated fleet.json entry (including manually tuned plateQuad values)
+        processedCount++;
+        continue;
+      }
+
+      const fMeta = await sharp(frontOut).metadata();
+      const rMeta = await sharp(rearOut).metadata();
+      const fQuad =
+        !(frontChanged || frontInterrupted) && existing?.front?.plateQuad
+          ? existing.front.plateQuad
+          : await detectPlateQuad(frontOut, false, { mode: 'bbox' });
+      const rQuad =
+        !(rearChanged || rearInterrupted) && existing?.rear?.plateQuad
+          ? existing.rear.plateQuad
+          : await detectPlateQuad(rearOut, true, { mode: 'bbox' });
+
+      const entry = {
+        id: item.id,
+        producer: 'batch-2d',
+        makeModel: item.makeModel,
+        category: item.category,
+        isElectric: item.isElectric,
+        isClassic: false,
+        allowRecolor: item.allowRecolor,
+        colors: item.allowRecolor ? DEFAULT_COLORS : ['#f8fafc'],
+        ukWeight: item.ukWeight,
+        widthMetres: item.widthMetres,
+        front: {
+          src: `/assets/vehicles/${item.id}-front.webp`,
+          ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${item.id}-front-mask.png` } : {}),
+          sha256: frontHash,
+          width: fMeta.width,
+          height: fMeta.height,
+          plateQuad: fQuad,
+        },
+        rear: {
+          src: `/assets/vehicles/${item.id}-rear.webp`,
+          ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${item.id}-rear-mask.png` } : {}),
+          brakeOverlaySrc: `/assets/vehicles/${item.id}-rear-brakes.webp`,
+          sha256: rearHash,
+          width: rMeta.width,
+          height: rMeta.height,
+          plateQuad: rQuad,
+        },
+      };
+      updatedEntries.set(item.id, entry);
+      byId.set(item.id, entry);
+      processedCount++;
+    }
+  }
+
+  // Re-read fleet.json immediately before writing so concurrent edits to other vehicles are preserved
+  const latestFleet = fs.existsSync(FLEET_JSON_PATH)
+    ? JSON.parse(fs.readFileSync(FLEET_JSON_PATH, 'utf8'))
+    : [];
+  const merged = new Map(latestFleet.map((v) => [v.id, v]));
+  for (const [id, entry] of updatedEntries) {
+    const current = merged.get(id);
+    if (current && current.producer !== 'batch-2d') continue;
+    merged.set(id, entry);
+  }
+  const fleet = [...merged.values()];
+  const tmpPath = `${FLEET_JSON_PATH}.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+  try {
+    fs.writeFileSync(tmpPath, JSON.stringify(fleet, null, 2));
+    fs.renameSync(tmpPath, FLEET_JSON_PATH);
+  } finally {
+    if (fs.existsSync(tmpPath)) fs.rmSync(tmpPath, { force: true });
+  }
+  console.log(`[batch] fleet.json updated: ${fleet.length} vehicles ready (${processedCount} matched from roster, ${updatedEntries.size} updated).`);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

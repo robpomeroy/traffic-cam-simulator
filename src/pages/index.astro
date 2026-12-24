@@ -1,0 +1,231 @@
+---
+import pkg from '../../package.json';
+import { versionedAssetUrl, withBase } from '../engine/assets';
+import '../styles/global.css';
+
+const fontFaceCss = `@font-face {
+  font-family: 'PlateCondensed';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('${withBase('/fonts/barlow-condensed-700-latin.woff2')}') format('woff2');
+}`;
+---
+
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Traffic Cam Simulator</title>
+    <meta
+      name="description"
+      content="Live photorealistic traffic camera simulator with authentic UK, Irish, and European number plates."
+    />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href={withBase('/manifest.webmanifest')} />
+    <link rel="icon" type="image/svg+xml" href={withBase('/icon.svg')} />
+    <link rel="apple-touch-icon" sizes="180x180" href={withBase('/apple-touch-icon.png')} />
+    <link rel="preload" href={withBase('/fonts/barlow-condensed-700-latin.woff2')} as="font" type="font/woff2" crossorigin />
+    <style set:html={fontFaceCss}></style>
+  </head>
+  <body>
+    <main id="app-shell" class="app-shell">
+      <h1 class="sr-only">Traffic Cam Simulator</h1>
+      <img
+        id="scene-backdrop"
+        class="scene-backdrop"
+        src={versionedAssetUrl('/assets/scenes/abbey-road.webp')}
+        alt=""
+        hidden
+        aria-hidden="true"
+      />
+      <canvas id="cam-canvas-3d" class="cam-canvas" hidden aria-label="Live 3D traffic camera view. Tap any vehicle to inspect its number plate."></canvas>
+      <canvas id="cam-canvas-2d" class="cam-canvas" aria-label="Live photorealistic traffic camera view. Tap any vehicle to inspect its number plate."></canvas>
+
+      <div class="cam-badge" aria-live="polite">
+        <span class="cam-dot" aria-hidden="true"></span>
+        <span id="cam-badge-text">Abbey Road Crossing · UK Left</span>
+      </div>
+
+      <button
+        id="btn-exit-watch"
+        class="exit-watch-btn"
+        type="button"
+        aria-label="Show Controls"
+      >
+        Show Controls
+      </button>
+
+      <!-- Tap-to-Inspect Plate Popup (auto-closes when vehicle leaves frame or on tap elsewhere) -->
+      <aside id="plate-popup" class="plate-popup" hidden aria-live="polite">
+        <canvas id="popup-plate-canvas" width="520" height="112"></canvas>
+        <div class="plate-popup-footer">
+          <div id="plate-popup-meta" class="plate-popup-meta"></div>
+          <button id="btn-close-popup" class="popup-close-btn" type="button" aria-label="Close plate popup">Close</button>
+        </div>
+      </aside>
+
+      <!-- Backdrop Load Error Banner (hidden unless a scene backdrop fails to load) -->
+      <div id="load-error-banner" class="load-error-banner" hidden role="alert">
+        <span>Could not load camera scene image.</span>
+        <button id="btn-retry-load" class="dialog-close-btn" type="button">Retry</button>
+      </div>
+
+      <!-- Accessible Quick Bar -->
+      <nav class="quick-bar" aria-label="Camera controls">
+        <button id="btn-scene" class="quick-btn primary" type="button">
+          <span aria-hidden="true">📷</span>
+          <span class="btn-label">Abbey Road</span>
+        </button>
+
+        <button id="btn-pace" class="quick-btn" type="button">
+          <span aria-hidden="true">🚗</span>
+          <span class="btn-label">Pace: Normal</span>
+        </button>
+
+        <button id="btn-pause" class="quick-btn" type="button" aria-pressed="false">
+          <span class="btn-icon" aria-hidden="true">⏸</span>
+          <span class="btn-label">Pause</span>
+        </button>
+
+        <button id="btn-random" class="quick-btn" type="button">
+          <span aria-hidden="true">🎲</span>
+          <span class="btn-label">Randomise</span>
+        </button>
+
+        <button id="btn-reset" class="quick-btn" type="button">
+          <span aria-hidden="true">↺</span>
+          <span class="btn-label">Reset</span>
+        </button>
+
+        <button id="btn-watch" class="quick-btn" type="button">
+          <span aria-hidden="true">⛶</span>
+          <span class="btn-label">Watch Mode</span>
+        </button>
+
+        <button id="btn-settings" class="quick-btn" type="button" aria-label="Open settings">
+          <span aria-hidden="true">⚙</span>
+          <span class="btn-label">Settings</span>
+        </button>
+
+        <button id="btn-about" class="quick-btn" type="button" aria-label="About Traffic Cam Simulator">
+          <span aria-hidden="true">ℹ</span>
+          <span class="btn-label">About</span>
+        </button>
+      </nav>
+
+      <!-- Native Modal Settings Dialog -->
+      <dialog id="settings-dialog" class="settings-dialog" closedby="any" aria-labelledby="settings-title">
+        <div class="dialog-inner">
+          <div class="dialog-header">
+            <h2 id="settings-title">Traffic Cam Settings</h2>
+            <form method="dialog">
+              <button class="dialog-close-btn" type="submit" autofocus>Done</button>
+            </form>
+          </div>
+
+          <div class="setting-group">
+            <label class="setting-label" for="quality-range">Graphics Quality</label>
+            <p class="setting-hint">Lower settings save battery on older tablets; High/Ultra look sharpest on TVs.</p>
+            <div class="range-row">
+              <input id="quality-range" type="range" min="0" max="3" step="1" value="2" />
+              <span id="quality-label" class="range-value">High</span>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <span class="setting-label">Vehicle Style</span>
+            <p id="render-mode-hint" class="setting-hint">Switch between real-time 3D models and photorealistic 2.5D sprites.</p>
+            <div class="pill-row">
+              <button class="pill-btn" type="button" data-render-mode="2.5d" aria-pressed="true">Photorealistic (2.5D)</button>
+              <button class="pill-btn" type="button" data-render-mode="3d" aria-pressed="false">3D Models</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <span class="setting-label">Driving Side</span>
+            <div class="pill-row">
+              <button class="pill-btn" type="button" data-side="left" aria-pressed="true">Drive on Left (UK)</button>
+              <button class="pill-btn" type="button" data-side="right" aria-pressed="false">Drive on Right</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <span class="setting-label">Simulation Speed</span>
+            <div class="pill-row">
+              <button class="pill-btn" type="button" data-speed="0.5" aria-pressed="false">0.5× Slow</button>
+              <button class="pill-btn" type="button" data-speed="1" aria-pressed="true">1× Normal</button>
+              <button class="pill-btn" type="button" data-speed="1.5" aria-pressed="false">1.5× Fast</button>
+              <button class="pill-btn" type="button" data-speed="pause" aria-pressed="false">Pause</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <span class="setting-label">Plate Readability</span>
+            <div class="pill-row">
+              <button class="pill-btn" type="button" data-plate-scale="1.35" aria-pressed="true">Enhanced (1.35×)</button>
+              <button class="pill-btn" type="button" data-plate-scale="1" aria-pressed="false">Realistic (1×)</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <span class="setting-label">Number Plate Mix</span>
+            <p class="setting-hint">All plates are date-validated so future plates never appear.</p>
+            <div class="pill-row">
+              <button class="pill-btn" type="button" data-plate-preset="uk-standard" aria-pressed="true">UK Road Mix</button>
+              <button class="pill-btn" type="button" data-plate-preset="uk-classic" aria-pressed="false">More Classics &amp; Prefix</button>
+              <button class="pill-btn" type="button" data-plate-preset="uk-visitors" aria-pressed="false">More ROI &amp; Visitors</button>
+            </div>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- Native Modal About Dialog -->
+      <dialog id="about-dialog" class="settings-dialog" closedby="any" aria-labelledby="about-title">
+        <div class="dialog-inner">
+          <div class="dialog-header">
+            <h2 id="about-title">About Traffic Cam Simulator</h2>
+            <form method="dialog">
+              <button class="dialog-close-btn" type="submit" autofocus>Done</button>
+            </form>
+          </div>
+
+          <p class="about-meta">Version {pkg.version} · Open Source (GPL-3.0)</p>
+
+          <p class="about-copy">
+            An open-source, static traffic camera simulator featuring realistic, date-validated UK,
+            Irish, and visiting European number plates. Created by Rob Pomeroy for his son James
+            and anyone else who enjoys watching traffic and spotting registrations.
+          </p>
+
+          <div class="about-links">
+            <a
+              class="about-link-btn"
+              href="https://github.com/robpomeroy/traffic-cam-simulator"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub Repository
+            </a>
+            <a
+              class="about-link-btn"
+              href="https://pomeroy.me/about/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              About Rob Pomeroy
+            </a>
+          </div>
+        </div>
+      </dialog>
+    </main>
+
+    <script>
+      import { initTrafficCamApp } from '../client/app';
+      initTrafficCamApp();
+    </script>
+  </body>
+</html>

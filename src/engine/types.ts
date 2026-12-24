@@ -1,0 +1,114 @@
+import type { GeneratedPlate, PlateMixWeights } from './plate/types';
+import type { RoadCameraConfig } from './traffic/perspective';
+
+export type SceneId = 'abbey-road' | 'car-park';
+export type PaceLevel = 'quiet' | 'normal' | 'busy';
+export type QualityTier = 'low' | 'medium' | 'high' | 'ultra';
+export type DrivingSide = 'left' | 'right';
+export type RenderMode = '3d' | '2.5d';
+
+export interface PlateQuad {
+  /** Normalized [0..1] coordinates relative to the sprite image bounding box */
+  tl: [number, number];
+  tr: [number, number];
+  br: [number, number];
+  bl: [number, number];
+}
+
+export interface VehicleSpriteAngle {
+  src: string;
+  /** Optional body-paint mask PNG (white alpha = paintable body panels) */
+  paintMaskSrc?: string;
+  /** Optional pixel-exact taillight glow overlay extracted from the sprite */
+  brakeOverlaySrc?: string;
+  width: number;
+  height: number;
+  plateQuad: PlateQuad;
+}
+
+export interface VehicleDefinition {
+  id: string;
+  makeModel: string;
+  category: 'hatchback' | 'suv' | 'saloon' | 'ev' | 'supermini' | 'van' | 'taxi' | 'bus';
+  isElectric: boolean;
+  isClassic: boolean;
+  allowRecolor: boolean;
+  colors: string[];
+  ukWeight: number;
+  /** Real-world vehicle width in metres (e.g. 1.85m for a car, 2.5m for a bus) */
+  widthMetres: number;
+  front: VehicleSpriteAngle;
+  rear: VehicleSpriteAngle;
+}
+
+export interface TrafficLane {
+  id: string;
+  /** 'approaching' moves from farZ -> nearZ (front plate); 'departing' moves nearZ -> farZ (rear plate) */
+  direction: 'approaching' | 'departing';
+  /** Lateral offset from road centreline in metres (negative = left, positive = right) */
+  lateralXM: number;
+  /** Base cruise speed in metres/sec */
+  cruiseSpeedMps: number;
+  /** Optional stop zone depth in metres (e.g. zebra crossing) */
+  stopZone?: {
+    depthZM: number;
+    stopProbability: number;
+    minWaitSec: number;
+    maxWaitSec: number;
+  };
+  /** Whether sprite should be horizontally flipped for this lane */
+  flipX: boolean;
+}
+
+export interface SceneDefinition {
+  id: SceneId;
+  name: string;
+  subtitle: string;
+  backdropSrc: string;
+  occlusionSrc?: string;
+  defaultDrivingSide: DrivingSide;
+  camera: RoadCameraConfig;
+  /** Optional independent camera calibration for ThreeSceneCompositor (3D Models mode) */
+  camera3d?: RoadCameraConfig;
+  lanes: TrafficLane[];
+}
+
+export interface ActiveVehicle {
+  uid: number;
+  def: VehicleDefinition;
+  plate: GeneratedPlate;
+  colorHex: string;
+  laneId: string;
+  direction: 'approaching' | 'departing';
+  flipX: boolean;
+  /** Depth from camera in metres */
+  depthZM: number;
+  /** Lateral offset in metres */
+  lateralXM: number;
+  /** Current speed in m/s */
+  speedMps: number;
+  maxSpeedMps: number;
+  /** Projected normalized screen coords */
+  x: number;
+  y: number;
+  widthNorm: number;
+  opacity: number;
+  /** Smooth brake light intensity [0..1] */
+  brakeIntensity: number;
+  waitTimer: number;
+  hasStoppedAtZone: boolean;
+  screenRect: { x: number; y: number; w: number; h: number };
+}
+
+export interface SimulatorSettings {
+  sceneId: SceneId;
+  pace: PaceLevel;
+  quality: QualityTier;
+  drivingSide: DrivingSide;
+  simSpeed: 0.5 | 1 | 1.5;
+  paused: boolean;
+  /** Number plate scale multiplier for readability (1 = realistic, 1.35 = enhanced) */
+  plateScale: 1 | 1.35;
+  renderMode: RenderMode;
+  plateWeights: PlateMixWeights;
+}
