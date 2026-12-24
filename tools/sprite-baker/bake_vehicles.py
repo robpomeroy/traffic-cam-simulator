@@ -147,12 +147,12 @@ def position_camera(cam_obj, target, distance_m, elev_deg, yaw_deg, focal_mm):
     cam_obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 
 
-def project_plate_quad(scene, cam_obj, bbox_min, bbox_max, view_name):
+def project_plate_quad(scene, cam_obj, bbox_min, bbox_max, direction):
     # Project a standard 0.52m x 0.111m UK plate at bumper centre
     plate_w = 0.52
     plate_h = 0.111
-    y_bumper = bbox_min.y if view_name == "front" else bbox_max.y
-    z_center = 0.45 if view_name == "front" else 0.62
+    y_bumper = bbox_min.y if direction == "front" else bbox_max.y
+    z_center = 0.45 if direction == "front" else 0.62
 
     corners_3d = [
         Vector((-plate_w / 2, y_bumper, z_center + plate_h / 2)),  # TL
@@ -162,7 +162,7 @@ def project_plate_quad(scene, cam_obj, bbox_min, bbox_max, view_name):
     ]
 
     # Flip TL/TR order for rear view so text reads left-to-right from behind
-    if view_name == "rear":
+    if direction == "rear":
         corners_3d = [corners_3d[1], corners_3d[0], corners_3d[3], corners_3d[2]]
 
     pts = []
@@ -197,21 +197,33 @@ def main():
     meta = {"id": args["vehicle_id"], "widthMetres": args["width_m"], "views": {}}
 
     for view_name, view_cfg in cfg["views"].items():
+        direction = view_cfg.get("direction", "front" if view_name.startswith("front") else "rear")
+        yaw_deg = float(view_cfg["yawDeg"])
+        # Canonical yaw magnitude relative to straight-on (0° front, 180° rear).
+        # Front uses +yaw (camera right of centreline) and rear uses 180 - yaw so the
+        # same screen-left flank is visible for canonical right-side lanes.
+        canonical_yaw = abs(yaw_deg - (0.0 if direction == "front" else 180.0))
+
         position_camera(
             cam_obj,
             target,
             cfg["cameraDistanceM"],
             cfg["cameraElevationDeg"],
-            view_cfg["yawDeg"],
+            yaw_deg,
             cfg["focalLengthMm"],
         )
         out_png = os.path.join(args["out_dir"], f"{args['vehicle_id']}-{view_name}-raw.png")
         scene.render.filepath = out_png
         bpy.ops.render.render(write_still=True)
 
+        anchor_co = world_to_camera_view(scene, cam_obj, Vector((0.0, 0.0, 0.0)))
         meta["views"][view_name] = {
+            "direction": direction,
+            "yawDeg": yaw_deg,
+            "canonicalYawDeg": round(canonical_yaw, 2),
+            "anchorU": round(anchor_co.x, 4),
             "rawPng": out_png,
-            "plateQuad": project_plate_quad(scene, cam_obj, bbox_min, bbox_max, view_name),
+            "plateQuad": project_plate_quad(scene, cam_obj, bbox_min, bbox_max, direction),
         }
 
     meta_path = os.path.join(args["out_dir"], f"{args['vehicle_id']}-meta.json")

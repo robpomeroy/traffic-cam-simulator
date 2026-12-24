@@ -155,4 +155,45 @@ describe('SceneCompositor (2.5D)', () => {
 
     comp.dispose();
   });
+
+  it('preloads and renders multi-yaw variants with widthScale and anchorX mirroring', async () => {
+    installMockImage({ naturalWidth: 1920, naturalHeight: 1080 });
+    const ctx = createMockContext2d();
+    installCanvasGetContextMock(ctx);
+
+    const yawDef: VehicleDefinition = {
+      ...UK_VEHICLE_CATALOG[0],
+      id: 'yaw-car',
+      frontViews: [
+        {
+          ...UK_VEHICLE_CATALOG[0].front,
+          src: '/assets/vehicles/yaw-front-20.webp',
+          yawDeg: 20,
+          widthScale: 1.7,
+          anchorX: 0.4,
+        },
+      ],
+    };
+
+    const comp = new SceneCompositor(document.createElement('canvas'));
+    await comp.preloadSceneAndFleet(SCENES.motorway, [yawDef]);
+
+    const leftOuter = makeVehicle({
+      uid: 10,
+      def: yawDef,
+      direction: 'approaching',
+      lateralXM: -11.12,
+      depthZM: 30,
+      widthNorm: 0.08,
+    });
+    comp.render(SCENES.motorway, [leftOuter], 'high', null, false, 1.35, {
+      width: 1280,
+      height: 720,
+    });
+    // widthScale 1.7 expands rendered bounding box width
+    expect(leftOuter.screenRect.w).toBeGreaterThan(0.08 * 1280 * 1.5);
+    expect(ctx.scale).toHaveBeenCalledWith(-1, 1);
+
+    comp.dispose();
+  });
 });

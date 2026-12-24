@@ -26,6 +26,15 @@ export interface VehicleSpriteAngle {
   plateQuad: PlateQuad;
 }
 
+export interface YawSpriteAngle extends VehicleSpriteAngle {
+  /** Canonical camera yaw in degrees [0..45] (vehicle on right side of camera, inner flank visible). */
+  yawDeg: number;
+  /** Trimmed silhouette width multiplier relative to the 0° straight-on sprite (default 1). */
+  widthScale?: number;
+  /** Horizontal ground-contact anchor [0..1] inside the trimmed sprite (default 0.5). */
+  anchorX?: number;
+}
+
 export interface VehicleDefinition {
   id: string;
   makeModel: string;
@@ -39,6 +48,10 @@ export interface VehicleDefinition {
   widthMetres: number;
   front: VehicleSpriteAngle;
   rear: VehicleSpriteAngle;
+  /** Optional multi-yaw front sprites (e.g. 10°, 20°) for wide multi-lane scenes. */
+  frontViews?: YawSpriteAngle[];
+  /** Optional multi-yaw rear sprites (e.g. 10°, 20°) for wide multi-lane scenes. */
+  rearViews?: YawSpriteAngle[];
 }
 
 export interface TrafficLane {

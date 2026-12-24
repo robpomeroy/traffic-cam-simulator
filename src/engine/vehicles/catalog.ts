@@ -243,6 +243,33 @@ function isValidAngle(angle: unknown): boolean {
   return isValidPlateQuad(a.plateQuad);
 }
 
+function isValidYawAngle(angle: unknown): boolean {
+  if (!isValidAngle(angle)) return false;
+  const a = angle as Record<string, unknown>;
+  if (typeof a.yawDeg !== 'number' || !Number.isFinite(a.yawDeg) || a.yawDeg < 0 || a.yawDeg > 45) {
+    return false;
+  }
+  if (
+    a.widthScale !== undefined &&
+    (typeof a.widthScale !== 'number' ||
+      !Number.isFinite(a.widthScale) ||
+      a.widthScale <= 0 ||
+      a.widthScale > 4)
+  ) {
+    return false;
+  }
+  if (
+    a.anchorX !== undefined &&
+    (typeof a.anchorX !== 'number' ||
+      !Number.isFinite(a.anchorX) ||
+      a.anchorX < 0 ||
+      a.anchorX > 1)
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export function isValidVehicleDefinition(v: unknown): v is VehicleDefinition {
   if (!v || typeof v !== 'object') return false;
   const obj = v as Record<string, unknown>;
@@ -256,6 +283,12 @@ export function isValidVehicleDefinition(v: unknown): v is VehicleDefinition {
   }
   if (typeof obj.ukWeight !== 'number' || !Number.isFinite(obj.ukWeight) || obj.ukWeight < 0) return false;
   if (typeof obj.widthMetres !== 'number' || !Number.isFinite(obj.widthMetres) || obj.widthMetres <= 0) return false;
+  if (obj.frontViews !== undefined && (!Array.isArray(obj.frontViews) || !obj.frontViews.every(isValidYawAngle))) {
+    return false;
+  }
+  if (obj.rearViews !== undefined && (!Array.isArray(obj.rearViews) || !obj.rearViews.every(isValidYawAngle))) {
+    return false;
+  }
   return isValidAngle(obj.front) && isValidAngle(obj.rear);
 }
 

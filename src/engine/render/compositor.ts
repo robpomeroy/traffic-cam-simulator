@@ -10,6 +10,7 @@ import type {
 import { drawPerspectiveQuad } from './homography';
 import { QUALITY_CONFIG } from './quality';
 import { tintSpriteWithMask } from './tinting';
+import { selectSpriteView } from './yawSelect';
 
 export { QUALITY_CONFIG };
 
@@ -41,12 +42,16 @@ export class SceneCompositor {
   ): Promise<void> {
     const urls = new Set<string>([scene.backdropSrc]);
     if (scene.occlusionSrc) urls.add(scene.occlusionSrc);
+    const enqueueAngle = (a: { src: string; paintMaskSrc?: string; brakeOverlaySrc?: string }) => {
+      urls.add(a.src);
+      if (a.paintMaskSrc) urls.add(a.paintMaskSrc);
+      if (a.brakeOverlaySrc) urls.add(a.brakeOverlaySrc);
+    };
     for (const v of fleet) {
-      urls.add(v.front.src);
-      urls.add(v.rear.src);
-      if (v.front.paintMaskSrc) urls.add(v.front.paintMaskSrc);
-      if (v.rear.paintMaskSrc) urls.add(v.rear.paintMaskSrc);
-      if (v.rear.brakeOverlaySrc) urls.add(v.rear.brakeOverlaySrc);
+      enqueueAngle(v.front);
+      enqueueAngle(v.rear);
+      if (v.frontViews) v.frontViews.forEach(enqueueAngle);
+      if (v.rearViews) v.rearViews.forEach(enqueueAngle);
     }
     await Promise.allSettled([...urls].map((u) => this.loadImage(u)));
   }
@@ -186,7 +191,9 @@ export class SceneCompositor {
         continue;
       }
 
-      const angle = v.direction === 'approaching' ? v.def.front : v.def.rear;
+      const view = selectSpriteView(v.def, v.direction, v.lateralXM, v.depthZM, v.flipX);
+      const angle = view.angle;
+      const flipX = view.flipX;
       const rawImg = this.imageCache.get(angle.src);
       if (!rawImg || !rawImg.complete) {
         v.screenRect = { x: 0, y: 0, w: 0, h: 0 };
@@ -197,12 +204,12 @@ export class SceneCompositor {
       const sprite = this.getTintedSprite(
         rawImg,
         maskImg,
-        `${v.def.id}:${v.direction}`,
+        `${v.def.id}:${view.cacheKeySuffix}`,
         v.colorHex,
         v.def.allowRecolor
       );
 
-      const vw = v.widthNorm * drawW;
+      const vw = v.widthNorm * drawW * (angle.widthScale ?? 1);
       const vh = vw * (angle.height / angle.width);
 
       // Shift v.x by (1 - 2*vpX) when the backdrop is mirrored so the vanishing point aligns
@@ -210,7 +217,9 @@ export class SceneCompositor {
       const screenXNorm = drivingSideFlipped ? v.x + (1 - 2 * scene.camera.vpX) : v.x;
       const cx = drawX + screenXNorm * drawW;
       const by = drawY + v.y * drawH;
-      const vx = cx - vw / 2;
+      const rawAnchorX = angle.anchorX ?? 0.5;
+      const anchorX = flipX ? 1 - rawAnchorX : rawAnchorX;
+      const vx = cx - vw * anchorX;
       const vy = by - vh;
 
       v.screenRect = {
@@ -260,7 +269,7 @@ export class SceneCompositor {
 
       // Draw vehicle sprite
       ctx.save();
-      if (v.flipX) {
+      if (flipX) {
         ctx.translate(vx + vw, vy);
         ctx.scale(-1, 1);
         ctx.drawImage(sprite, 0, 0, vw, vh);
@@ -275,7 +284,7 @@ export class SceneCompositor {
         if (brakeImg && brakeImg.complete) {
           ctx.save();
           ctx.globalAlpha = v.opacity * v.brakeIntensity;
-          if (v.flipX) {
+          if (flipX) {
             ctx.translate(vx + vw, vy);
             ctx.scale(-1, 1);
             ctx.drawImage(brakeImg, 0, 0, vw, vh);
@@ -291,11 +300,11 @@ export class SceneCompositor {
       const qDef = angle.plateQuad;
 
       const mapPt = ([nx, ny]: [number, number]): [number, number] => [
-        vx + (v.flipX ? 1 - nx : nx) * vw,
+        vx + (flipX ? 1 - nx : nx) * vw,
         vy + ny * vh,
       ];
 
-      const screenQuad: PlateQuad = v.flipX
+      const screenQuad: PlateQuad = flipX
         ? {
             tl: mapPt(qDef.tr),
             tr: mapPt(qDef.tl),

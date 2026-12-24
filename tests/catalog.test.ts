@@ -65,6 +65,38 @@ describe('isValidVehicleDefinition', () => {
         },
       })
     ).toBe(false);
+    expect(
+      isValidVehicleDefinition({
+        ...validSample,
+        frontViews: [
+          { ...validSample.front, yawDeg: 10, widthScale: 1.35, anchorX: 0.45 },
+        ],
+      })
+    ).toBe(true);
+    expect(
+      isValidVehicleDefinition({
+        ...validSample,
+        frontViews: [
+          { ...validSample.front, yawDeg: 90 },
+        ],
+      })
+    ).toBe(false);
+    expect(
+      isValidVehicleDefinition({
+        ...validSample,
+        rearViews: [
+          { ...validSample.rear, yawDeg: 10, widthScale: 0 },
+        ],
+      })
+    ).toBe(false);
+    expect(
+      isValidVehicleDefinition({
+        ...validSample,
+        rearViews: [
+          { ...validSample.rear, yawDeg: 10, anchorX: 1.5 },
+        ],
+      })
+    ).toBe(false);
   });
 
   it('loadExtendedFleet merges only valid entries and falls back on fetch failure', async () => {

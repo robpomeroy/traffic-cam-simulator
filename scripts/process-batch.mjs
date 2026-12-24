@@ -130,6 +130,52 @@ async function main() {
           ? existing.rear.plateQuad
           : await detectPlateQuad(rearOut, true, { mode: 'bbox' });
 
+      // Optional multi-yaw sprites (e.g. `${safeId}_front_10.jpg`, `${safeId}_rear_20.png`)
+      const targetW = item.category === 'bus' ? 760 : item.category === 'van' ? 680 : 640;
+      const processYawList = async (dir, baseMeta) => {
+        const list = [];
+        for (const yawDeg of [10, 20]) {
+          const rawYaw = findLatestArtifact(ARTIFACT_DIR, `${safeId}_${dir}_${yawDeg}`);
+          if (!rawYaw) continue;
+          const outName = `${item.id}-${dir}-${yawDeg}`;
+          const yawOut = path.join(VEHICLES_OUT, `${outName}.webp`);
+          const yawMaskOut = path.join(VEHICLES_OUT, `${outName}-mask.png`);
+          const yawBrakesOut = path.join(VEHICLES_OUT, `${outName}-brakes.webp`);
+          const derived = [
+            ...(item.allowRecolor ? [yawMaskOut] : []),
+            ...(dir === 'rear' ? [yawBrakesOut] : []),
+          ];
+          if (shouldRebuild(rawYaw, yawOut, derived)) {
+            await chromaKeyAndTrim(rawYaw, yawOut, targetW);
+            if (dir === 'rear') {
+              await extractBrakeOverlay(yawOut, yawBrakesOut, item.category === 'bus');
+            }
+            if (item.allowRecolor) {
+              await extractPaintMask(yawOut, yawMaskOut);
+            }
+            console.log(`[batch] Processed ${outName}`);
+          }
+          if (fs.existsSync(yawOut)) {
+            const yMeta = await sharp(yawOut).metadata();
+            const yQuad = await detectPlateQuad(yawOut, dir === 'rear', { mode: 'bbox' });
+            list.push({
+              src: `/assets/vehicles/${outName}.webp`,
+              ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${outName}-mask.png` } : {}),
+              ...(dir === 'rear' ? { brakeOverlaySrc: `/assets/vehicles/${outName}-brakes.webp` } : {}),
+              yawDeg,
+              widthScale: Number((yMeta.width / Math.max(1, baseMeta.width)).toFixed(3)),
+              anchorX: 0.5,
+              width: yMeta.width,
+              height: yMeta.height,
+              plateQuad: yQuad,
+            });
+          }
+        }
+        return list;
+      };
+      const frontViews = await processYawList('front', fMeta);
+      const rearViews = await processYawList('rear', rMeta);
+
       const entry = {
         id: item.id,
         producer: 'batch-2d',
@@ -158,6 +204,8 @@ async function main() {
           height: rMeta.height,
           plateQuad: rQuad,
         },
+        ...(frontViews.length > 0 ? { frontViews } : {}),
+        ...(rearViews.length > 0 ? { rearViews } : {}),
       };
       updatedEntries.set(item.id, entry);
       byId.set(item.id, entry);
