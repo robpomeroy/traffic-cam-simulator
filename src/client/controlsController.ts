@@ -3,6 +3,16 @@ import { renderPlateToCanvas } from '../engine/plate/renderer';
 import { SCENES } from '../engine/traffic/scenes';
 import type { TrafficSimulation } from '../engine/traffic/simulation';
 import type { ActiveVehicle, PaceLevel, SceneId, SimulatorSettings, VehicleDefinition } from '../engine/types';
+import type { CompositorManager } from './compositorManager';
+import { attachDialogLightDismiss, requireEl } from './dom';
+import {
+  DEFAULT_SETTINGS,
+  matchesPlatePreset,
+  PLATE_PRESETS,
+  QUALITY_NAMES,
+  QUALITY_TIERS,
+  saveSettings,
+} from './settingsStore';
 
 function isVehicleOnScreen(v: ActiveVehicle, cw: number, ch: number): boolean {
   const r = v.screenRect;
@@ -16,16 +26,6 @@ function isVehicleOnScreen(v: ActiveVehicle, cw: number, ch: number): boolean {
     r.y <= ch
   );
 }
-import type { CompositorManager } from './compositorManager';
-import { attachDialogLightDismiss, requireEl } from './dom';
-import {
-  DEFAULT_SETTINGS,
-  matchesPlatePreset,
-  PLATE_PRESETS,
-  QUALITY_NAMES,
-  QUALITY_TIERS,
-  saveSettings,
-} from './settingsStore';
 
 export interface ControlsControllerOptions {
   compositors: CompositorManager;
