@@ -189,6 +189,7 @@ const VALID_CATEGORIES = new Set<VehicleDefinition['category']>([
   'ev',
   'bus',
   'taxi',
+  'hgv',
 ]);
 
 function isSafeLocalAssetPath(value: unknown): value is string {

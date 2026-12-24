@@ -15,18 +15,33 @@ const PACE_SPAWN_INTERVAL: Record<PaceLevel, [number, number]> = {
   busy: [1.3, 2.6],
 };
 
-function pickWeightedVehicle(fleet: VehicleDefinition[]): VehicleDefinition {
-  const total = fleet.reduce((sum, v) => sum + v.ukWeight, 0);
+function pickWeightedVehicle(
+  fleet: VehicleDefinition[],
+  lane?: TrafficLane
+): VehicleDefinition {
+  const candidates =
+    lane?.allowedCategories && lane.allowedCategories.length > 0
+      ? fleet.filter((v) => lane.allowedCategories!.includes(v.category))
+      : fleet;
+  const pool = candidates.length > 0 ? candidates : fleet;
+  const weightOf = (v: VehicleDefinition): number => {
+    const mult = lane?.categoryWeights?.[v.category] ?? 1;
+    return Math.max(0, v.ukWeight * mult);
+  };
+  const total = pool.reduce((sum, v) => sum + weightOf(v), 0);
+  if (total <= 0) return pool[0];
   let r = Math.random() * total;
-  for (const v of fleet) {
-    r -= v.ukWeight;
+  for (const v of pool) {
+    r -= weightOf(v);
     if (r <= 0) return v;
   }
-  return fleet[0];
+  return pool[0];
 }
 
 function vehicleLengthMetres(def: VehicleDefinition): number {
   switch (def.category) {
+    case 'hgv':
+      return 12.2;
     case 'bus':
       return 10.2;
     case 'van':
@@ -37,8 +52,10 @@ function vehicleLengthMetres(def: VehicleDefinition): number {
 }
 
 function getNearExitDepth(nearZ: number, def: VehicleDefinition): number {
-  // Keep tall vehicles (buses) active longer so their upper deck clears the viewport before removal
-  return def.category === 'bus' ? Math.max(1.2, nearZ - 1.8) : nearZ;
+  // Keep tall vehicles (buses/HGVs) active longer so their upper roof clears the viewport before removal
+  return def.category === 'bus' || def.category === 'hgv'
+    ? Math.max(1.2, nearZ - 1.8)
+    : nearZ;
 }
 
 export class TrafficSimulation {
@@ -110,7 +127,7 @@ export class TrafficSimulation {
 
     const cam = this.getActiveCamera();
     const { nearZ, farZ } = cam;
-    const def = pickWeightedVehicle(this.fleet);
+    const def = pickWeightedVehicle(this.fleet, lane);
     const spawnZ =
       overrideDepthZM ??
       (lane.direction === 'approaching' ? farZ : getNearExitDepth(nearZ, def));

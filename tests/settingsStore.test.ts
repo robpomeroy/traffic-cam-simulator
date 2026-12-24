@@ -32,6 +32,8 @@ describe('settingsStore', () => {
       plateScale: 1,
       renderMode: '3d',
       plateWeights: { gbCurrent: 45, foreign: -5 },
+      audioEnabled: true,
+      audioVolume: 0.75,
     });
     const loaded = loadSettings(
       mockStorage(stored),
@@ -46,6 +48,8 @@ describe('settingsStore', () => {
     expect(loaded.plateScale).toBe(1);
     expect(loaded.renderMode).toBe('3d');
     expect(loaded.plateWeights.gbCurrent).toBe(45);
+    expect(loaded.audioEnabled).toBe(true);
+    expect(loaded.audioVolume).toBe(0.75);
     // Negative weight is rejected and retains default
     expect(loaded.plateWeights.foreign).toBe(DEFAULT_SETTINGS.plateWeights.foreign);
   });

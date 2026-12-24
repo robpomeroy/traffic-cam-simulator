@@ -41,6 +41,7 @@ flowchart LR
 │   │   └── review.astro           # Dev-only route (excluded from production dist/)
 │   ├── engine/
 │   │   ├── assets.ts              # ASSET_VERSION, withBase(), & versionedAssetUrl()
+│   │   ├── audio/                 # Procedural Web Audio API synthesizer (TrafficAudioEngine)
 │   │   ├── plate/                 # Date-validated generator, PlateCanvasPool & Canvas2D renderer
 │   │   ├── render/                # SceneCompositor, ThreeSceneCompositor, ThreeAssetPool, tinting & homography
 │   │   ├── traffic/               # DOM-free 3D-to-2D RoadCamera & TrafficSimulation physics

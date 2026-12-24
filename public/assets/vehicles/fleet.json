@@ -1,1 +1,317 @@
-[]
+[
+  {
+    "id": "levc-tx-blackcab",
+    "producer": "batch-2d",
+    "makeModel": "LEVC TX London Black Cab",
+    "category": "taxi",
+    "isElectric": true,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#f8fafc"
+    ],
+    "ukWeight": 12,
+    "widthMetres": 1.88,
+    "front": {
+      "src": "/assets/vehicles/levc-tx-blackcab-front.webp",
+      "sha256": "6df5e40e70e3",
+      "width": 640,
+      "height": 685,
+      "plateQuad": {
+        "tl": [
+          0.34,
+          0.72
+        ],
+        "tr": [
+          0.66,
+          0.72
+        ],
+        "br": [
+          0.66,
+          0.8
+        ],
+        "bl": [
+          0.34,
+          0.8
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/levc-tx-blackcab-rear.webp",
+      "brakeOverlaySrc": "/assets/vehicles/levc-tx-blackcab-rear-brakes.webp",
+      "sha256": "383c9f86afd7",
+      "width": 640,
+      "height": 693,
+      "plateQuad": {
+        "tl": [
+          0.347,
+          0.579
+        ],
+        "tr": [
+          0.653,
+          0.579
+        ],
+        "br": [
+          0.653,
+          0.639
+        ],
+        "bl": [
+          0.347,
+          0.639
+        ]
+      }
+    }
+  },
+  {
+    "id": "royal-mail-van",
+    "producer": "batch-2d",
+    "makeModel": "Royal Mail Delivery Van",
+    "category": "van",
+    "isElectric": false,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#f8fafc"
+    ],
+    "ukWeight": 8,
+    "widthMetres": 1.92,
+    "front": {
+      "src": "/assets/vehicles/royal-mail-van-front.webp",
+      "sha256": "e96885e1c932",
+      "width": 680,
+      "height": 689,
+      "plateQuad": {
+        "tl": [
+          0.362,
+          0.829
+        ],
+        "tr": [
+          0.638,
+          0.829
+        ],
+        "br": [
+          0.638,
+          0.881
+        ],
+        "bl": [
+          0.362,
+          0.881
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/royal-mail-van-rear.webp",
+      "brakeOverlaySrc": "/assets/vehicles/royal-mail-van-rear-brakes.webp",
+      "sha256": "d28be7f28638",
+      "width": 680,
+      "height": 876,
+      "plateQuad": {
+        "tl": [
+          0.25,
+          0.715
+        ],
+        "tr": [
+          0.418,
+          0.715
+        ],
+        "br": [
+          0.418,
+          0.758
+        ],
+        "bl": [
+          0.25,
+          0.758
+        ]
+      }
+    }
+  },
+  {
+    "id": "uk-ambulance",
+    "producer": "batch-2d",
+    "makeModel": "NHS Ambulance",
+    "category": "van",
+    "isElectric": false,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#f8fafc"
+    ],
+    "ukWeight": 4,
+    "widthMetres": 2.15,
+    "front": {
+      "src": "/assets/vehicles/uk-ambulance-front.webp",
+      "sha256": "92ef383f2328",
+      "width": 680,
+      "height": 789,
+      "plateQuad": {
+        "tl": [
+          0.34,
+          0.72
+        ],
+        "tr": [
+          0.66,
+          0.72
+        ],
+        "br": [
+          0.66,
+          0.8
+        ],
+        "bl": [
+          0.34,
+          0.8
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/uk-ambulance-rear.webp",
+      "brakeOverlaySrc": "/assets/vehicles/uk-ambulance-rear-brakes.webp",
+      "sha256": "1790caa2a06e",
+      "width": 680,
+      "height": 849,
+      "plateQuad": {
+        "tl": [
+          0.25,
+          0.614
+        ],
+        "tr": [
+          0.5,
+          0.614
+        ],
+        "br": [
+          0.5,
+          0.813
+        ],
+        "bl": [
+          0.25,
+          0.813
+        ]
+      }
+    }
+  },
+  {
+    "id": "uk-police-car",
+    "producer": "batch-2d",
+    "makeModel": "UK Police Patrol Car",
+    "category": "saloon",
+    "isElectric": false,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#f8fafc"
+    ],
+    "ukWeight": 4,
+    "widthMetres": 1.83,
+    "front": {
+      "src": "/assets/vehicles/uk-police-car-front.webp",
+      "sha256": "72c36f935d2a",
+      "width": 640,
+      "height": 589,
+      "plateQuad": {
+        "tl": [
+          0.25,
+          0.62
+        ],
+        "tr": [
+          0.748,
+          0.62
+        ],
+        "br": [
+          0.748,
+          0.666
+        ],
+        "bl": [
+          0.25,
+          0.666
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/uk-police-car-rear.webp",
+      "brakeOverlaySrc": "/assets/vehicles/uk-police-car-rear-brakes.webp",
+      "sha256": "cee635aaabdd",
+      "width": 640,
+      "height": 538,
+      "plateQuad": {
+        "tl": [
+          0.345,
+          0.52
+        ],
+        "tr": [
+          0.655,
+          0.52
+        ],
+        "br": [
+          0.655,
+          0.597
+        ],
+        "bl": [
+          0.345,
+          0.597
+        ]
+      }
+    }
+  },
+  {
+    "id": "uk-hgv-lorry",
+    "producer": "batch-2d",
+    "makeModel": "UK Articulated HGV Lorry",
+    "category": "hgv",
+    "isElectric": false,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#f8fafc"
+    ],
+    "ukWeight": 12,
+    "widthMetres": 2.55,
+    "front": {
+      "src": "/assets/vehicles/uk-hgv-lorry-front.webp",
+      "sha256": "5f38001c02d6",
+      "width": 640,
+      "height": 1021,
+      "plateQuad": {
+        "tl": [
+          0.34,
+          0.72
+        ],
+        "tr": [
+          0.66,
+          0.72
+        ],
+        "br": [
+          0.66,
+          0.8
+        ],
+        "bl": [
+          0.34,
+          0.8
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/uk-hgv-lorry-rear.webp",
+      "brakeOverlaySrc": "/assets/vehicles/uk-hgv-lorry-rear-brakes.webp",
+      "sha256": "5ee8d251faf4",
+      "width": 640,
+      "height": 1032,
+      "plateQuad": {
+        "tl": [
+          0.444,
+          0.832
+        ],
+        "tr": [
+          0.556,
+          0.832
+        ],
+        "br": [
+          0.556,
+          0.88
+        ],
+        "bl": [
+          0.444,
+          0.88
+        ]
+      }
+    }
+  }
+]
