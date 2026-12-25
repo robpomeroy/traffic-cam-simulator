@@ -1,9 +1,20 @@
+import type { RoadCameraConfig } from '../traffic/perspective';
 import type { VehicleDefinition, YawSpriteAngle } from '../types';
 
 export interface SelectedSpriteView {
   angle: YawSpriteAngle;
   flipX: boolean;
   cacheKeySuffix: string;
+}
+
+/**
+ * Computes a constant foreground reference depth (in metres) for a scene camera
+ * (corresponding to ground contact at screen y = 0.76). Using this fixed depth
+ * keeps each vehicle locked to one consistent yaw sprite for its entire straight
+ * path, avoiding jerky mid-path sprite swaps as depthZM changes.
+ */
+export function computeLaneReferenceDepth(cam: RoadCameraConfig): number {
+  return Math.max(1.5, (cam.cameraHeightM * cam.focalY) / Math.max(0.15, 0.76 - cam.vpY));
 }
 
 /**

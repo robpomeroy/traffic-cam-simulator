@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { selectSpriteView } from '../src/engine/render/yawSelect';
+import { computeLaneReferenceDepth, selectSpriteView } from '../src/engine/render/yawSelect';
+import { SCENES } from '../src/engine/traffic/scenes';
 import type { VehicleDefinition } from '../src/engine/types';
 import { UK_VEHICLE_CATALOG } from '../src/engine/vehicles/catalog';
 
@@ -47,5 +48,15 @@ describe('selectSpriteView', () => {
     expect(leftOuter.angle.yawDeg).toBe(20);
     expect(leftOuter.flipX).toBe(true);
     expect(leftOuter.angle.anchorX).toBe(0.39);
+  });
+
+  it('computeLaneReferenceDepth locks each motorway lane to a constant yaw throughout its path', () => {
+    const refDepth = computeLaneReferenceDepth(SCENES.motorway.camera);
+    const lane2 = selectSpriteView(multiYawVehicle, 'departing', -7.47, refDepth, false);
+    const lane3 = selectSpriteView(multiYawVehicle, 'departing', -11.12, refDepth, false);
+    expect(lane2.angle.yawDeg).toBe(10);
+    expect(lane2.flipX).toBe(true);
+    expect(lane3.angle.yawDeg).toBe(20);
+    expect(lane3.flipX).toBe(true);
   });
 });

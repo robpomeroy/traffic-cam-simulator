@@ -10,7 +10,7 @@ import type {
 import { drawPerspectiveQuad } from './homography';
 import { QUALITY_CONFIG } from './quality';
 import { tintSpriteWithMask } from './tinting';
-import { selectSpriteView } from './yawSelect';
+import { computeLaneReferenceDepth, selectSpriteView } from './yawSelect';
 
 export { QUALITY_CONFIG };
 
@@ -184,6 +184,7 @@ export class SceneCompositor {
 
     // Sort back-to-front by 3D depth (largest depthZM first)
     const sorted = [...vehicles].sort((a, b) => b.depthZM - a.depthZM);
+    const laneRefDepthM = computeLaneReferenceDepth(scene.camera);
 
     for (const v of sorted) {
       if (v.opacity <= 0.01) {
@@ -191,7 +192,7 @@ export class SceneCompositor {
         continue;
       }
 
-      const view = selectSpriteView(v.def, v.direction, v.lateralXM, v.depthZM, v.flipX);
+      const view = selectSpriteView(v.def, v.direction, v.lateralXM, laneRefDepthM, v.flipX);
       const angle = view.angle;
       const flipX = view.flipX;
       const rawImg = this.imageCache.get(angle.src);
