@@ -120,7 +120,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
       focalX: 1.235,
       focalY: 2.2,
       nearZ: 16.0,
-      farZ: 280,
+      farZ: 650,
       vehicleScaleBoost: 1.35,
     },
     camera3d: {
@@ -130,7 +130,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
       focalX: 1.235,
       focalY: 2.2,
       nearZ: 18.0,
-      farZ: 280,
+      farZ: 650,
       vehicleScaleBoost: 1.25,
     },
     lanes: [
