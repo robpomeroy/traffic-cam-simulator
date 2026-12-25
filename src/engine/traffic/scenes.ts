@@ -121,7 +121,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
       focalY: 2.2,
       nearZ: 16.0,
       farZ: 280,
-      vehicleScaleBoost: 1.32,
+      vehicleScaleBoost: 1.2,
     },
     camera3d: {
       vpX: 0.495,
@@ -137,7 +137,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
       {
         id: 'mw-app-1',
         direction: 'approaching',
-        lateralXM: 3.82,
+        lateralXM: 3.55,
         cruiseSpeedMps: 30,
         flipX: false,
         allowedCategories: ['hatchback', 'supermini', 'saloon', 'suv', 'ev', 'taxi'],
@@ -145,7 +145,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
       {
         id: 'mw-app-2',
         direction: 'approaching',
-        lateralXM: 7.47,
+        lateralXM: 7.05,
         cruiseSpeedMps: 26,
         flipX: false,
         requireMultiYaw: true,
@@ -154,7 +154,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
       {
         id: 'mw-app-3',
         direction: 'approaching',
-        lateralXM: 11.12,
+        lateralXM: 10.5,
         cruiseSpeedMps: 22.5,
         flipX: false,
         requireMultiYaw: true,
@@ -163,7 +163,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
       {
         id: 'mw-dep-1',
         direction: 'departing',
-        lateralXM: -3.82,
+        lateralXM: -3.55,
         cruiseSpeedMps: 30,
         flipX: false,
         allowedCategories: ['hatchback', 'supermini', 'saloon', 'suv', 'ev', 'taxi'],
@@ -171,7 +171,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
       {
         id: 'mw-dep-2',
         direction: 'departing',
-        lateralXM: -7.47,
+        lateralXM: -7.05,
         cruiseSpeedMps: 26,
         flipX: false,
         requireMultiYaw: true,
@@ -180,7 +180,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
       {
         id: 'mw-dep-3',
         direction: 'departing',
-        lateralXM: -11.12,
+        lateralXM: -10.5,
         cruiseSpeedMps: 22.5,
         flipX: false,
         requireMultiYaw: true,

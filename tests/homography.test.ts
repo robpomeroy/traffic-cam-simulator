@@ -25,11 +25,12 @@ describe('drawPerspectiveQuad', () => {
     expect(ctx.drawImage).not.toHaveBeenCalled();
   });
 
-  it('uses direct drawImage fast path for small distant plates (<40px)', () => {
+  it('uses single affine transform fast path for small distant plates (<40px)', () => {
     const ctx = makeMockCtx();
     const src = { width: 640, height: 140 } as HTMLCanvasElement;
-    const quad: PlateQuad = { tl: [10, 10], tr: [34, 10], br: [34, 18], bl: [10, 18] };
+    const quad: PlateQuad = { tl: [10, 12], tr: [34, 10], br: [34, 18], bl: [10, 20] };
     drawPerspectiveQuad(ctx, src, quad, 4, 2);
+    expect(ctx.transform).toHaveBeenCalledTimes(1);
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
     expect(ctx.clip).not.toHaveBeenCalled();
   });

@@ -218,9 +218,7 @@ export class SceneCompositor {
       const screenXNorm = drivingSideFlipped ? v.x + (1 - 2 * scene.camera.vpX) : v.x;
       const cx = drawX + screenXNorm * drawW;
       const by = drawY + v.y * drawH;
-      const rawAnchorX = angle.anchorX ?? 0.5;
-      const anchorX = flipX ? 1 - rawAnchorX : rawAnchorX;
-      const vx = cx - vw * anchorX;
+      const vx = cx - vw * 0.5;
       const vy = by - vh;
 
       v.screenRect = {
@@ -233,29 +231,33 @@ export class SceneCompositor {
       ctx.save();
       ctx.globalAlpha = v.opacity;
 
-      // Tight ground contact shadow + tyre contact patches (avoids hovering look)
-      const shadowGrad = ctx.createRadialGradient(
-        cx,
-        by - vh * 0.015,
-        vw * 0.1,
-        cx,
-        by - vh * 0.015,
-        vw * 0.43
-      );
-      shadowGrad.addColorStop(0, 'rgba(10, 15, 28, 0.72)');
-      shadowGrad.addColorStop(0.65, 'rgba(10, 15, 28, 0.35)');
+      // Ground contact shadow (tilts along the tyre line for angled multi-yaw sprites so cars never float)
+      const yawNorm = Math.min(1, angle.yawDeg / 20);
+      const shadowCy = by - vh * (0.015 + yawNorm * 0.055);
+      const shadowTiltRad =
+        angle.yawDeg > 0 ? ((flipX ? -1 : 1) * angle.yawDeg * 0.42 * Math.PI) / 180 : 0;
+
+      ctx.save();
+      ctx.translate(cx, shadowCy);
+      if (shadowTiltRad !== 0) ctx.rotate(shadowTiltRad);
+      const shadowGrad = ctx.createRadialGradient(0, 0, vw * 0.1, 0, 0, vw * 0.42);
+      shadowGrad.addColorStop(0, 'rgba(10, 15, 28, 0.68)');
+      shadowGrad.addColorStop(0.65, 'rgba(10, 15, 28, 0.3)');
       shadowGrad.addColorStop(1, 'rgba(10, 15, 28, 0)');
       ctx.fillStyle = shadowGrad;
       ctx.beginPath();
-      ctx.ellipse(cx, by - vh * 0.012, vw * 0.43, vh * 0.042, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, vw * 0.42, vh * (angle.yawDeg > 0 ? 0.036 : 0.042), 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
-      // Subtle dark contact patches directly under left & right tyres
-      ctx.fillStyle = 'rgba(10, 15, 28, 0.55)';
-      for (const side of [-1, 1]) {
-        ctx.beginPath();
-        ctx.ellipse(cx + side * vw * 0.33, by - vh * 0.01, vw * 0.09, vh * 0.018, 0, 0, Math.PI * 2);
-        ctx.fill();
+      // Subtle dark contact patches directly under left & right tyres for straight-on sprites
+      if (angle.yawDeg === 0) {
+        ctx.fillStyle = 'rgba(10, 15, 28, 0.55)';
+        for (const side of [-1, 1]) {
+          ctx.beginPath();
+          ctx.ellipse(cx + side * vw * 0.33, by - vh * 0.01, vw * 0.09, vh * 0.018, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       // Selection highlight ring

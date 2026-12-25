@@ -17,15 +17,19 @@ export function drawPerspectiveQuad(
   const sh = src.height;
   if (sw === 0 || sh === 0) return;
 
-  // Fast path: when a distant plate is tiny on screen, skip 16-triangle clipping
+  // Fast path: when a distant plate is small on screen, use a single affine transform
+  // (mapping TL, TR, BL) instead of 16 clipped triangles so rotation & shear stay exact.
   const topW = Math.hypot(quad.tr[0] - quad.tl[0], quad.tr[1] - quad.tl[1]);
   const botW = Math.hypot(quad.br[0] - quad.bl[0], quad.br[1] - quad.bl[1]);
   if (Math.max(topW, botW) < 40) {
-    const minX = Math.min(quad.tl[0], quad.tr[0], quad.bl[0], quad.br[0]);
-    const maxX = Math.max(quad.tl[0], quad.tr[0], quad.bl[0], quad.br[0]);
-    const minY = Math.min(quad.tl[1], quad.tr[1], quad.bl[1], quad.br[1]);
-    const maxY = Math.max(quad.tl[1], quad.tr[1], quad.bl[1], quad.br[1]);
-    ctx.drawImage(src, minX, minY, Math.max(1, maxX - minX), Math.max(1, maxY - minY));
+    const m11 = (quad.tr[0] - quad.tl[0]) / sw;
+    const m12 = (quad.tr[1] - quad.tl[1]) / sw;
+    const m21 = (quad.bl[0] - quad.tl[0]) / sh;
+    const m22 = (quad.bl[1] - quad.tl[1]) / sh;
+    ctx.save();
+    ctx.transform(m11, m12, m21, m22, quad.tl[0], quad.tl[1]);
+    ctx.drawImage(src, 0, 0);
+    ctx.restore();
     return;
   }
 
