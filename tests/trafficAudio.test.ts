@@ -84,7 +84,9 @@ describe('TrafficAudioEngine', () => {
 
   it('lazily creates AudioContext only when enabled and synthesises up to 3 nearest vehicles', () => {
     const mockCtx = makeAudioContextMock();
-    const AudioCtxCtor = vi.fn(() => mockCtx);
+    const AudioCtxCtor = vi.fn(function () {
+      return mockCtx;
+    });
     vi.stubGlobal('AudioContext', AudioCtxCtor);
 
     const engine = new TrafficAudioEngine();
