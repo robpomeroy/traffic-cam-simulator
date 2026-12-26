@@ -386,6 +386,7 @@ export class ControlsController {
       this.closePopup();
       this.opts.sim.updateSettings(nextSettings);
       saveSettings(nextSettings);
+      this.opts.onAudioChange?.(nextSettings.audioEnabled, nextSettings.audioVolume);
       this.syncUiFromSettings();
 
       const scene = SCENES[nextSettings.sceneId];

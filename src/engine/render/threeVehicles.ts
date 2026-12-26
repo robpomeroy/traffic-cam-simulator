@@ -27,6 +27,7 @@ export interface BuiltVehicleMesh {
   group: Group;
   paintMat: MeshStandardMaterial | null;
   brakeMat: MeshStandardMaterial | null;
+  brakeMats?: MeshStandardMaterial[];
   shadowMat: MeshBasicMaterial;
   fadeMaterials: Material[];
   frontPlateMesh: Mesh;

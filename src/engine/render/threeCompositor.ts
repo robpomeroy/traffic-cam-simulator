@@ -80,6 +80,7 @@ interface VehicleRenderEntry {
   baseFrontPlateZ: number;
   baseRearPlateZ: number;
   lastDepth: number;
+  isGltfFallback: boolean;
 }
 
 export class ThreeSceneCompositor {
@@ -223,7 +224,7 @@ export class ThreeSceneCompositor {
       this.backdropImg.onerror = onError;
       this.backdropImg.src = versionedSrc;
     });
-    return this.pendingBackdropPromise;
+    await Promise.all([this.pendingBackdropPromise, modelPreload]);
   }
 
   private detachBackdropHandlers(): void {
@@ -254,11 +255,18 @@ export class ThreeSceneCompositor {
 
   private getOrCreateEntry(v: ActiveVehicle): VehicleRenderEntry {
     const existing = this.entries.get(v.uid);
-    if (existing) return existing;
+    if (existing) {
+      if (existing.isGltfFallback && this.gltfLoader.hasModel(v.def)) {
+        this.disposeEntry(existing);
+        this.entries.delete(v.uid);
+      } else {
+        return existing;
+      }
+    }
 
-    const built =
-      this.gltfLoader.instantiate(v.def, v.colorHex, this.shadowTex) ??
-      buildVehicleMesh(v.def, v.colorHex, this.shadowTex, this.assetPool);
+    const gltfBuilt = this.gltfLoader.instantiate(v.def, v.colorHex, this.shadowTex);
+    const built = gltfBuilt ?? buildVehicleMesh(v.def, v.colorHex, this.shadowTex, this.assetPool);
+    const isGltfFallback = Boolean(v.def.model3d && !gltfBuilt);
     const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
 
     const plateCanvas = this.platePool.getOrRender(v);
@@ -289,6 +297,7 @@ export class ThreeSceneCompositor {
       baseFrontPlateZ: built.frontPlateMesh.position.z,
       baseRearPlateZ: built.rearPlateMesh.position.z,
       lastDepth: v.depthZM,
+      isGltfFallback,
     };
     this.entries.set(v.uid, entry);
     return entry;
@@ -409,8 +418,11 @@ export class ThreeSceneCompositor {
       built.rearPlateMesh.position.z = entry.baseRearPlateZ - zNudge;
 
       // Smoothly illuminate 3D taillights when braking
-      if (built.brakeMat) {
-        built.brakeMat.emissiveIntensity = 0.25 + v.brakeIntensity * 2.2;
+      const brakeIntensity = 0.25 + v.brakeIntensity * 2.2;
+      if (built.brakeMats && built.brakeMats.length > 0) {
+        for (const m of built.brakeMats) m.emissiveIntensity = brakeIntensity;
+      } else if (built.brakeMat) {
+        built.brakeMat.emissiveIntensity = brakeIntensity;
       }
 
       // Spin wheels proportionally to distance travelled

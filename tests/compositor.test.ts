@@ -195,4 +195,48 @@ describe('SceneCompositor (2.5D)', () => {
 
     comp.dispose();
   });
+
+  it('falls back to base 0° view when an optional yaw sprite fails to load', async () => {
+    installMockImage({
+      naturalWidth: 1920,
+      naturalHeight: 1080,
+      shouldFail: (src) => src.includes('yaw-front-20'),
+    });
+    const ctx = createMockContext2d();
+    installCanvasGetContextMock(ctx);
+
+    const yawDef: VehicleDefinition = {
+      ...UK_VEHICLE_CATALOG[0],
+      id: 'yaw-fallback-car',
+      frontViews: [
+        {
+          ...UK_VEHICLE_CATALOG[0].front,
+          src: '/assets/vehicles/yaw-front-20.webp',
+          yawDeg: 20,
+          widthScale: 1.7,
+        },
+      ],
+    };
+
+    const comp = new SceneCompositor(document.createElement('canvas'));
+    await comp.preloadSceneAndFleet(SCENES.motorway, [yawDef]);
+
+    const leftOuter = makeVehicle({
+      uid: 11,
+      def: yawDef,
+      direction: 'approaching',
+      lateralXM: -11.12,
+      depthZM: 30,
+      widthNorm: 0.08,
+    });
+    comp.render(SCENES.motorway, [leftOuter], 'high', null, false, 1.35, {
+      width: 1280,
+      height: 720,
+    });
+    // Still rendered and selectable using the base 0° sprite instead of widthScale 1.7
+    expect(leftOuter.screenRect.w).toBeGreaterThan(0);
+    expect(leftOuter.screenRect.w).toBeLessThan(0.08 * 1280 * 1.3);
+
+    comp.dispose();
+  });
 });

@@ -4,12 +4,20 @@ import sharp from 'sharp';
 
 /**
  * Find the lexicographically latest .jpg/.png artifact in `artifactDir` matching `prefix`.
+ * @param {string} artifactDir
+ * @param {string} prefix
+ * @param {RegExp | null} [excludeSuffixRe]
  */
-export function findLatestArtifact(artifactDir, prefix) {
+export function findLatestArtifact(artifactDir, prefix, excludeSuffixRe = null) {
   if (!fs.existsSync(artifactDir)) return null;
   const files = fs
     .readdirSync(artifactDir)
-    .filter((f) => f.startsWith(prefix) && (f.endsWith('.jpg') || f.endsWith('.png')))
+    .filter(
+      (f) =>
+        f.startsWith(prefix) &&
+        (f.endsWith('.jpg') || f.endsWith('.png')) &&
+        !(excludeSuffixRe && excludeSuffixRe.test(f))
+    )
     .sort();
   if (files.length === 0) return null;
   return path.join(artifactDir, files[files.length - 1]);
@@ -105,11 +113,18 @@ export async function chromaKeyAndTrim(srcPath, outPath, targetWidth) {
     }
   }
 
-  return sharp(out, { raw: { width, height, channels } })
+  const trimmed = await sharp(out, { raw: { width, height, channels } })
     .trim()
+    .toBuffer({ resolveWithObject: true });
+
+  const infoOut = await sharp(trimmed.data, {
+    raw: { width: trimmed.info.width, height: trimmed.info.height, channels: trimmed.info.channels },
+  })
     .resize({ width: targetWidth })
     .webp({ quality: 90, alphaQuality: 95 })
     .toFile(outPath);
+
+  return { ...infoOut, cropWidth: trimmed.info.width };
 }
 
 /**

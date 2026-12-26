@@ -58,8 +58,9 @@ async function main() {
     }
 
     const safeId = item.id.replace(/-/g, '_');
-    const frontRaw = findLatestArtifact(ARTIFACT_DIR, `${safeId}_front`);
-    const rearRaw = findLatestArtifact(ARTIFACT_DIR, `${safeId}_rear`);
+    const yawSuffixRe = /_(10|20)\.(jpg|png)$/i;
+    const frontRaw = findLatestArtifact(ARTIFACT_DIR, `${safeId}_front`, yawSuffixRe);
+    const rearRaw = findLatestArtifact(ARTIFACT_DIR, `${safeId}_rear`, yawSuffixRe);
 
     // Ignore orphan root sprites when no existing batch-2d entry and no complete raw pair exist
     const hasBothRaw = Boolean(frontRaw && rearRaw);
@@ -69,27 +70,30 @@ async function main() {
 
     const frontOut = path.join(VEHICLES_OUT, `${item.id}-front.webp`);
     const rearOut = path.join(VEHICLES_OUT, `${item.id}-rear.webp`);
+    const targetW = item.category === 'bus' ? 760 : item.category === 'van' ? 680 : 640;
 
+    let frontCropWidth = existing?.front?.cropWidth ?? null;
     const frontMaskOut = path.join(VEHICLES_OUT, `${item.id}-front-mask.png`);
     const frontDerived = item.allowRecolor ? [frontMaskOut] : [];
     // On first publication (!existing), always rebuild from supplied raw inputs rather than trusting retained files
     const frontRebuilt = !existing || shouldRebuild(frontRaw, frontOut, frontDerived);
     if (frontRebuilt) {
-      const targetW = item.category === 'bus' ? 760 : item.category === 'van' ? 680 : 640;
       const meta = await chromaKeyAndTrim(frontRaw, frontOut, targetW);
+      frontCropWidth = meta.cropWidth;
       if (item.allowRecolor) {
         await extractPaintMask(frontOut, frontMaskOut);
       }
       console.log(`[batch] Processed ${item.id}-front (${meta.width}x${meta.height})`);
     }
 
+    let rearCropWidth = existing?.rear?.cropWidth ?? null;
     const rearBrakesOut = path.join(VEHICLES_OUT, `${item.id}-rear-brakes.webp`);
     const rearMaskOut = path.join(VEHICLES_OUT, `${item.id}-rear-mask.png`);
     const rearDerived = item.allowRecolor ? [rearBrakesOut, rearMaskOut] : [rearBrakesOut];
     const rearRebuilt = !existing || shouldRebuild(rearRaw, rearOut, rearDerived);
     if (rearRebuilt) {
-      const targetW = item.category === 'bus' ? 760 : item.category === 'van' ? 680 : 640;
       const meta = await chromaKeyAndTrim(rearRaw, rearOut, targetW);
+      rearCropWidth = meta.cropWidth;
       await extractBrakeOverlay(rearOut, rearBrakesOut, item.category === 'bus');
       if (item.allowRecolor) {
         await extractPaintMask(rearOut, rearMaskOut);
@@ -113,30 +117,18 @@ async function main() {
       const rearInterrupted =
         !existing?.rear?.sha256 && fs.statSync(rearOut).mtimeMs > fleetJsonMtime && Boolean(rearRaw);
 
-      if (existing && !frontChanged && !rearChanged && !frontInterrupted && !rearInterrupted) {
-        // Preserve existing calibrated fleet.json entry (including manually tuned plateQuad values)
-        processedCount++;
-        continue;
-      }
-
-      const fMeta = await sharp(frontOut).metadata();
-      const rMeta = await sharp(rearOut).metadata();
-      const fQuad =
-        !(frontChanged || frontInterrupted) && existing?.front?.plateQuad
-          ? existing.front.plateQuad
-          : await detectPlateQuad(frontOut, false, { mode: 'bbox' });
-      const rQuad =
-        !(rearChanged || rearInterrupted) && existing?.rear?.plateQuad
-          ? existing.rear.plateQuad
-          : await detectPlateQuad(rearOut, true, { mode: 'bbox' });
-
-      // Optional multi-yaw sprites (e.g. `${safeId}_front_10.jpg`, `${safeId}_rear_20.png`)
-      const targetW = item.category === 'bus' ? 760 : item.category === 'van' ? 680 : 640;
-      const processYawList = async (dir, baseMeta) => {
+      // Process optional multi-yaw sprites before deciding whether to skip this vehicle
+      const processYawList = async (dir, baseMeta, baseCropWidth, prevViews = []) => {
+        const prevByDeg = new Map(prevViews.map((v) => [v.yawDeg, v]));
         const list = [];
+        let changed = false;
         for (const yawDeg of [10, 20]) {
           const rawYaw = findLatestArtifact(ARTIFACT_DIR, `${safeId}_${dir}_${yawDeg}`);
-          if (!rawYaw) continue;
+          const prev = prevByDeg.get(yawDeg);
+          if (!rawYaw) {
+            if (prev) list.push(prev);
+            continue;
+          }
           const outName = `${item.id}-${dir}-${yawDeg}`;
           const yawOut = path.join(VEHICLES_OUT, `${outName}.webp`);
           const yawMaskOut = path.join(VEHICLES_OUT, `${outName}-mask.png`);
@@ -145,36 +137,75 @@ async function main() {
             ...(item.allowRecolor ? [yawMaskOut] : []),
             ...(dir === 'rear' ? [yawBrakesOut] : []),
           ];
-          if (shouldRebuild(rawYaw, yawOut, derived)) {
-            await chromaKeyAndTrim(rawYaw, yawOut, targetW);
+          const rebuilt = shouldRebuild(rawYaw, yawOut, derived);
+          let yawCropWidth = null;
+          if (rebuilt) {
+            const yInfo = await chromaKeyAndTrim(rawYaw, yawOut, targetW);
+            yawCropWidth = yInfo.cropWidth;
             if (dir === 'rear') {
               await extractBrakeOverlay(yawOut, yawBrakesOut, item.category === 'bus');
             }
             if (item.allowRecolor) {
               await extractPaintMask(yawOut, yawMaskOut);
             }
+            changed = true;
             console.log(`[batch] Processed ${outName}`);
           }
           if (fs.existsSync(yawOut)) {
             const yMeta = await sharp(yawOut).metadata();
+            const interrupted = fs.statSync(yawOut).mtimeMs > fleetJsonMtime;
+            if (!rebuilt && !interrupted && prev) {
+              list.push(prev);
+              continue;
+            }
+            if (interrupted) changed = true;
             const yQuad = await detectPlateQuad(yawOut, dir === 'rear', { mode: 'bbox' });
+            const scaleDenom = Math.max(1, baseCropWidth ?? baseMeta.width);
+            const scaleNum = yawCropWidth ?? yMeta.width;
             list.push({
               src: `/assets/vehicles/${outName}.webp`,
               ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${outName}-mask.png` } : {}),
               ...(dir === 'rear' ? { brakeOverlaySrc: `/assets/vehicles/${outName}-brakes.webp` } : {}),
               yawDeg,
-              widthScale: Number((yMeta.width / Math.max(1, baseMeta.width)).toFixed(3)),
-              anchorX: 0.5,
+              widthScale: Number((scaleNum / scaleDenom).toFixed(3)),
               width: yMeta.width,
               height: yMeta.height,
               plateQuad: yQuad,
             });
           }
         }
-        return list;
+        return { list, changed };
       };
-      const frontViews = await processYawList('front', fMeta);
-      const rearViews = await processYawList('rear', rMeta);
+
+      const fMeta = await sharp(frontOut).metadata();
+      const rMeta = await sharp(rearOut).metadata();
+      const frontYawRes = await processYawList('front', fMeta, frontCropWidth, existing?.frontViews ?? []);
+      const rearYawRes = await processYawList('rear', rMeta, rearCropWidth, existing?.rearViews ?? []);
+
+      if (
+        existing &&
+        !frontChanged &&
+        !rearChanged &&
+        !frontInterrupted &&
+        !rearInterrupted &&
+        !frontYawRes.changed &&
+        !rearYawRes.changed
+      ) {
+        // Preserve existing calibrated fleet.json entry (including manually tuned plateQuad values)
+        processedCount++;
+        continue;
+      }
+
+      const fQuad =
+        !(frontChanged || frontInterrupted) && existing?.front?.plateQuad
+          ? existing.front.plateQuad
+          : await detectPlateQuad(frontOut, false, { mode: 'bbox' });
+      const rQuad =
+        !(rearChanged || rearInterrupted) && existing?.rear?.plateQuad
+          ? existing.rear.plateQuad
+          : await detectPlateQuad(rearOut, true, { mode: 'bbox' });
+      const frontViews = frontYawRes.list;
+      const rearViews = rearYawRes.list;
 
       const entry = {
         id: item.id,
@@ -182,7 +213,7 @@ async function main() {
         makeModel: item.makeModel,
         category: item.category,
         isElectric: item.isElectric,
-        isClassic: false,
+        isClassic: Boolean(item.isClassic),
         allowRecolor: item.allowRecolor,
         colors: item.allowRecolor ? DEFAULT_COLORS : ['#f8fafc'],
         ukWeight: item.ukWeight,

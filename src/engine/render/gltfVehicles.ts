@@ -103,7 +103,7 @@ export class GltfVehicleLoader {
     const bodyNames = new Set(spec.bodyMaterialNames ?? []);
     const brakeNames = new Set(spec.brakeMaterialNames ?? []);
     let paintMat: MeshStandardMaterial | null = null;
-    let brakeMat: MeshStandardMaterial | null = null;
+    const brakeMats: MeshStandardMaterial[] = [];
 
     model.traverse((obj) => {
       if (!(obj instanceof Mesh)) return;
@@ -117,7 +117,7 @@ export class GltfVehicleLoader {
           }
           if (brakeNames.has(next.name) || (brakeNames.size === 0 && /brake|tail/i.test(next.name))) {
             next.emissive.setHex(0xdc2626);
-            brakeMat = next;
+            brakeMats.push(next);
           }
         }
         fadeMaterials.push(next);
@@ -161,7 +161,8 @@ export class GltfVehicleLoader {
       frontPlateMesh,
       rearPlateMesh,
       paintMat,
-      brakeMat,
+      brakeMat: brakeMats[0] ?? null,
+      brakeMats,
       wheels: [],
       lengthM: Math.max(2.0, scaledSize.z),
       heightM: Math.max(1.2, scaledSize.y),

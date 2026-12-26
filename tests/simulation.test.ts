@@ -106,4 +106,39 @@ describe('TrafficSimulation — Deadlock & Flow Regression', () => {
     }
     expect(seen.size).toBeGreaterThan(20);
   });
+
+  it('keeps heavy-vehicle categories eligible on requireMultiYaw lanes', () => {
+    const yawCar = {
+      ...UK_VEHICLE_CATALOG[0],
+      id: 'yaw-car',
+      category: 'hatchback' as const,
+      ukWeight: 10,
+      frontViews: [{ ...UK_VEHICLE_CATALOG[0].front, yawDeg: 20, widthScale: 1.3 }],
+      rearViews: [{ ...UK_VEHICLE_CATALOG[0].rear, yawDeg: 20, widthScale: 1.3 }],
+    };
+    const hgvOnly = {
+      ...UK_VEHICLE_CATALOG[0],
+      id: 'test-hgv',
+      category: 'hgv' as const,
+      widthMetres: 2.55,
+      ukWeight: 1000,
+    };
+    const sim = new TrafficSimulation(SCENES.motorway, [yawCar, hgvOnly], {
+      ...BASE_SETTINGS,
+      sceneId: 'motorway',
+      renderMode: '2.5d',
+    });
+
+    const outerLane = SCENES.motorway.lanes.find((l) => l.requireMultiYaw)!;
+    let sawHgv = false;
+    for (let i = 0; i < 20; i++) {
+      sim.vehicles = [];
+      const spawned = sim.spawnInLane(outerLane, 40);
+      if (spawned?.def.category === 'hgv') {
+        sawHgv = true;
+        break;
+      }
+    }
+    expect(sawHgv).toBe(true);
+  });
 });

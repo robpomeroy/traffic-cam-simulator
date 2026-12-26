@@ -19,29 +19,49 @@ function pickWeightedVehicle(
   fleet: VehicleDefinition[],
   lane?: TrafficLane
 ): VehicleDefinition {
-  let candidates =
+  const candidates =
     lane?.allowedCategories && lane.allowedCategories.length > 0
       ? fleet.filter((v) => lane.allowedCategories!.includes(v.category))
       : fleet;
-  if (lane?.requireMultiYaw) {
-    const yawOnly = candidates.filter(
-      (v) => v.frontViews && v.frontViews.length > 0 && v.rearViews && v.rearViews.length > 0
-    );
-    if (yawOnly.length > 0) candidates = yawOnly;
-  }
   const pool = candidates.length > 0 ? candidates : fleet;
   const weightOf = (v: VehicleDefinition): number => {
     const mult = lane?.categoryWeights?.[v.category] ?? 1;
     return Math.max(0, v.ukWeight * mult);
   };
   const total = pool.reduce((sum, v) => sum + weightOf(v), 0);
-  if (total <= 0) return pool[0];
-  let r = Math.random() * total;
-  for (const v of pool) {
-    r -= weightOf(v);
-    if (r <= 0) return v;
+  let chosen = pool[0];
+  if (total > 0) {
+    let r = Math.random() * total;
+    for (const v of pool) {
+      r -= weightOf(v);
+      if (r <= 0) {
+        chosen = v;
+        break;
+      }
+    }
   }
-  return pool[0];
+  // Prefer multi-yaw sprites within the chosen category so heavy vehicles (HGV/van/bus) stay eligible
+  if (lane?.requireMultiYaw) {
+    const sameCatYaw = pool.filter(
+      (v) =>
+        v.category === chosen.category &&
+        v.frontViews &&
+        v.frontViews.length > 0 &&
+        v.rearViews &&
+        v.rearViews.length > 0
+    );
+    if (sameCatYaw.length > 0) {
+      const catTotal = sameCatYaw.reduce((sum, v) => sum + weightOf(v), 0);
+      if (catTotal <= 0) return sameCatYaw[0];
+      let r = Math.random() * catTotal;
+      for (const v of sameCatYaw) {
+        r -= weightOf(v);
+        if (r <= 0) return v;
+      }
+      return sameCatYaw[0];
+    }
+  }
+  return chosen;
 }
 
 function vehicleLengthMetres(def: VehicleDefinition): number {

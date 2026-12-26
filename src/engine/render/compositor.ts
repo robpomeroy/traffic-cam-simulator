@@ -193,9 +193,18 @@ export class SceneCompositor {
       }
 
       const view = selectSpriteView(v.def, v.direction, v.lateralXM, laneRefDepthM, v.flipX);
-      const angle = view.angle;
-      const flipX = view.flipX;
-      const rawImg = this.imageCache.get(angle.src);
+      let angle = view.angle;
+      let flipX = view.flipX;
+      let cacheKeySuffix = view.cacheKeySuffix;
+      let rawImg = this.imageCache.get(angle.src);
+      // If an optional yaw sprite failed to load, fall back to the straight-on base view
+      if ((!rawImg || !rawImg.complete) && angle.yawDeg > 0) {
+        const base = v.direction === 'approaching' ? v.def.front : v.def.rear;
+        angle = { ...base, yawDeg: 0, widthScale: 1 };
+        flipX = v.flipX;
+        cacheKeySuffix = `${v.direction}:0`;
+        rawImg = this.imageCache.get(angle.src);
+      }
       if (!rawImg || !rawImg.complete) {
         v.screenRect = { x: 0, y: 0, w: 0, h: 0 };
         continue;
@@ -205,7 +214,7 @@ export class SceneCompositor {
       const sprite = this.getTintedSprite(
         rawImg,
         maskImg,
-        `${v.def.id}:${view.cacheKeySuffix}`,
+        `${v.def.id}:${cacheKeySuffix}`,
         v.colorHex,
         v.def.allowRecolor
       );

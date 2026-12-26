@@ -166,8 +166,17 @@ export class TrafficAudioEngine {
 
     this.masterGain.gain.setTargetAtTime(this.volume * 0.28, now, 0.08);
 
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 0;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 0;
     const nearest = vehicles
-      .filter((v) => v.opacity > 0.05 && v.depthZM > 0)
+      .filter((v) => {
+        if (v.opacity <= 0.05 || v.depthZM <= 0) return false;
+        const r = v.screenRect;
+        if (r && r.w > 0 && r.h > 0 && vw > 0 && vh > 0) {
+          return r.x + r.w > 0 && r.x < vw && r.y + r.h > 0 && r.y < vh;
+        }
+        return true;
+      })
       .sort((a, b) => a.depthZM - b.depthZM)
       .slice(0, MAX_VOICES);
 

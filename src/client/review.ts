@@ -145,10 +145,11 @@ export async function initReviewPage(): Promise<void> {
         base: VehicleDefinition['front'],
         extras?: VehicleDefinition['frontViews']
       ) => {
+        const baseCandidate = { ...base, yawDeg: 0, widthScale: 1 };
         if (targetYaw === 0 || !extras || extras.length === 0) {
-          return { ...base, yawDeg: 0, widthScale: 1 };
+          return baseCandidate;
         }
-        return extras.reduce((best, cur) =>
+        return [baseCandidate, ...extras].reduce((best, cur) =>
           Math.abs(cur.yawDeg - targetYaw) < Math.abs(best.yawDeg - targetYaw) ? cur : best
         );
       };
@@ -165,8 +166,8 @@ export async function initReviewPage(): Promise<void> {
       ]);
 
       if (seq !== renderSeq) return;
-      drawLanePreview(frontCanvas, backdrop, fImg, fMask, null, fAngle.plateQuad, frontPlateCanvas, colorHex, def.allowRecolor, 'front', false, fAngle.yawDeg > 0 && mirrorLeft);
-      drawLanePreview(rearCanvas, backdrop, rImg, rMask, rBrakes, rAngle.plateQuad, rearPlateCanvas, colorHex, def.allowRecolor, 'rear', showBrakes, rAngle.yawDeg > 0 && mirrorLeft);
+      drawLanePreview(frontCanvas, backdrop, fImg, fMask, null, fAngle.plateQuad, frontPlateCanvas, colorHex, def.allowRecolor, 'front', false, fAngle.yawDeg > 0 && mirrorLeft, fAngle.widthScale ?? 1);
+      drawLanePreview(rearCanvas, backdrop, rImg, rMask, rBrakes, rAngle.plateQuad, rearPlateCanvas, colorHex, def.allowRecolor, 'rear', showBrakes, rAngle.yawDeg > 0 && mirrorLeft, rAngle.widthScale ?? 1);
     }
   }
 
@@ -190,7 +191,8 @@ function drawLanePreview(
   allowRecolor: boolean,
   side: 'front' | 'rear',
   showBrakes: boolean,
-  flipX = false
+  flipX = false,
+  widthScale = 1
 ): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -221,9 +223,9 @@ function drawLanePreview(
   const tinted = tintSpriteWithMask(spriteImg, maskImg, colorHex, allowRecolor);
   const maxW = cw * 0.56;
   const maxH = ch * 0.72;
-  const scale = Math.min(maxW / spriteImg.naturalWidth, maxH / spriteImg.naturalHeight);
-  const vw = spriteImg.naturalWidth * scale;
-  const vh = spriteImg.naturalHeight * scale;
+  const baseScale = Math.min(maxW / spriteImg.naturalWidth, maxH / spriteImg.naturalHeight);
+  const vw = spriteImg.naturalWidth * baseScale * Math.min(1.5, Math.max(0.5, widthScale));
+  const vh = vw * (spriteImg.naturalHeight / spriteImg.naturalWidth);
   const vx = cw / 2 - vw * 0.5;
   const by = ch * 0.88;
   const vy = by - vh;

@@ -100,5 +100,5 @@
   { "id": "uk-ambulance", "makeModel": "NHS Ambulance", "category": "van", "widthMetres": 2.15, "isElectric": false, "allowRecolor": false, "ukWeight": 4 },
   { "id": "uk-police-car", "makeModel": "UK Police Patrol Car", "category": "saloon", "widthMetres": 1.83, "isElectric": false, "allowRecolor": false, "ukWeight": 4 },
   { "id": "uk-hgv-lorry", "makeModel": "UK Articulated HGV Lorry", "category": "hgv", "widthMetres": 2.55, "isElectric": false, "allowRecolor": false, "ukWeight": 12 },
-  { "id": "classic-mini", "makeModel": "Classic Mini (1976)", "category": "supermini", "widthMetres": 1.48, "isElectric": false, "allowRecolor": true, "ukWeight": 5 }
+  { "id": "classic-mini", "makeModel": "Classic Mini (1976)", "category": "supermini", "widthMetres": 1.48, "isElectric": false, "isClassic": true, "allowRecolor": true, "ukWeight": 5 }
 ]

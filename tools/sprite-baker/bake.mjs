@@ -201,7 +201,7 @@ async function main() {
           makeModel: rosterMeta?.makeModel ?? id.replace(/-/g, ' '),
           category: rosterMeta?.category ?? 'hatchback',
           isElectric: Boolean(rosterMeta?.isElectric),
-          isClassic: false,
+          isClassic: Boolean(rosterMeta?.isClassic),
           allowRecolor: Boolean(rosterMeta?.allowRecolor),
           colors: ['#cbd5e1'],
           ukWeight: typeof rosterMeta?.ukWeight === 'number' ? rosterMeta.ukWeight : 15,
