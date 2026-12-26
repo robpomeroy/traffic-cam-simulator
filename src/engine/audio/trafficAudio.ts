@@ -1,11 +1,12 @@
 import type { ActiveVehicle } from '../types';
 
 interface VehicleVoice {
+  vehicleUid: number | null;
   osc: OscillatorNode;
   oscGain: GainNode;
   filter: BiquadFilterNode;
   noiseGain: GainNode;
-  panner: StereoPannerNode;
+  panner: StereoPannerNode | null;
   outGain: GainNode;
 }
 
@@ -113,24 +114,28 @@ export class TrafficAudioEngine {
         const noiseGain = ctx.createGain();
         noiseGain.gain.value = 0;
 
-        const panner = ctx.createStereoPanner();
-        panner.pan.value = 0;
+        const panner =
+          typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : null;
+        if (panner) panner.pan.value = 0;
 
         const outGain = ctx.createGain();
         outGain.gain.value = 0;
 
         osc.connect(oscGain);
-        oscGain.connect(panner);
-
         noiseSource.connect(filter);
         filter.connect(noiseGain);
-        noiseGain.connect(panner);
-
-        panner.connect(outGain);
+        if (panner) {
+          oscGain.connect(panner);
+          noiseGain.connect(panner);
+          panner.connect(outGain);
+        } else {
+          oscGain.connect(outGain);
+          noiseGain.connect(outGain);
+        }
         outGain.connect(masterGain);
 
         osc.start();
-        voices.push({ osc, oscGain, filter, noiseGain, panner, outGain });
+        voices.push({ vehicleUid: null, osc, oscGain, filter, noiseGain, panner, outGain });
       }
 
       noiseSource.start();
@@ -151,25 +156,50 @@ export class TrafficAudioEngine {
       this.masterGain.gain.setTargetAtTime(0, now, 0.08);
     }
     for (const v of this.voices) {
+      v.vehicleUid = null;
       v.outGain.gain.setTargetAtTime(0, now, 0.08);
     }
   }
 
-  public update(vehicles: ActiveVehicle[], paused: boolean, hidden: boolean): void {
+  public update(
+    vehicles: ActiveVehicle[],
+    paused: boolean,
+    hidden: boolean,
+    viewportWidth?: number,
+    viewportHeight?: number
+  ): void {
     if (!this.enabled || !this.ctx || !this.masterGain) return;
     const now = this.ctx.currentTime;
 
     if (paused || hidden) {
       this.silenceAll();
+      if (this.ctx.state === 'running' && typeof this.ctx.suspend === 'function') {
+        void this.ctx.suspend().catch(() => {});
+      }
       return;
+    }
+
+    if (this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
+      void this.ctx.resume().catch(() => {});
     }
 
     this.masterGain.gain.setTargetAtTime(this.volume * 0.28, now, 0.08);
 
-    const vw = typeof window !== 'undefined' ? window.innerWidth : 0;
-    const vh = typeof window !== 'undefined' ? window.innerHeight : 0;
+    const vw =
+      viewportWidth && viewportWidth > 0
+        ? viewportWidth
+        : typeof window !== 'undefined'
+          ? window.innerWidth
+          : 0;
+    const vh =
+      viewportHeight && viewportHeight > 0
+        ? viewportHeight
+        : typeof window !== 'undefined'
+          ? window.innerHeight
+          : 0;
     const nearest = vehicles
       .filter((v) => {
+        if (!Number.isFinite(v.opacity) || !Number.isFinite(v.depthZM)) return false;
         if (v.opacity <= 0.05 || v.depthZM <= 0) return false;
         const r = v.screenRect;
         if (r && r.w > 0 && r.h > 0 && vw > 0 && vh > 0) {
@@ -180,42 +210,62 @@ export class TrafficAudioEngine {
       .sort((a, b) => a.depthZM - b.depthZM)
       .slice(0, MAX_VOICES);
 
-    for (let i = 0; i < MAX_VOICES; i++) {
-      const voice = this.voices[i];
-      const veh = nearest[i];
-      if (!veh) {
+    const activeUids = new Set(nearest.map((v) => v.uid));
+    // Release voices whose vehicle left the top-3 before assigning newly entered vehicles
+    for (const voice of this.voices) {
+      if (voice.vehicleUid !== null && !activeUids.has(voice.vehicleUid)) {
+        voice.vehicleUid = null;
         voice.outGain.gain.setTargetAtTime(0, now, 0.12);
-        continue;
+      }
+    }
+
+    const assignedByUid = new Map<number, VehicleVoice>();
+    for (const voice of this.voices) {
+      if (voice.vehicleUid !== null) assignedByUid.set(voice.vehicleUid, voice);
+    }
+
+    for (const veh of nearest) {
+      let voice = assignedByUid.get(veh.uid);
+      const isNewBinding = !voice;
+      if (!voice) {
+        voice = this.voices.find((v) => v.vehicleUid === null);
+        if (!voice) continue;
+        voice.vehicleUid = veh.uid;
+        assignedByUid.set(veh.uid, voice);
       }
 
       // Inverse-distance attenuation scaled gently so close vehicles feel present without clipping
       const distGain = Math.min(1, 14 / Math.max(8, veh.depthZM));
-      const speedNorm = Math.min(2.2, Math.max(0.05, veh.speedMps / 12));
+      const rawSpeed = Number.isFinite(veh.speedMps) ? veh.speedMps : 0;
+      const speedNorm = Math.min(2.2, Math.max(0.05, rawSpeed / 12));
       const isHeavy = veh.def.category === 'bus' || veh.def.category === 'hgv';
       const isEv = veh.def.isElectric;
 
       if (isEv) {
-        voice.osc.type = 'sine';
+        if (isNewBinding) voice.osc.type = 'sine';
         voice.osc.frequency.setTargetAtTime(160 + speedNorm * 145, now, 0.08);
         voice.oscGain.gain.setTargetAtTime(0.18, now, 0.08);
         voice.filter.frequency.setTargetAtTime(420 + speedNorm * 520, now, 0.08);
         voice.noiseGain.gain.setTargetAtTime(0.32 * Math.min(1.2, speedNorm), now, 0.08);
       } else if (isHeavy) {
-        voice.osc.type = 'sawtooth';
+        if (isNewBinding) voice.osc.type = 'sawtooth';
         voice.osc.frequency.setTargetAtTime(44 + speedNorm * 32, now, 0.08);
         voice.oscGain.gain.setTargetAtTime(0.28, now, 0.08);
         voice.filter.frequency.setTargetAtTime(240 + speedNorm * 340, now, 0.08);
         voice.noiseGain.gain.setTargetAtTime(0.55 * Math.min(1.3, speedNorm), now, 0.08);
       } else {
-        voice.osc.type = 'triangle';
+        if (isNewBinding) voice.osc.type = 'triangle';
         voice.osc.frequency.setTargetAtTime(64 + speedNorm * 58, now, 0.08);
         voice.oscGain.gain.setTargetAtTime(0.22, now, 0.08);
         voice.filter.frequency.setTargetAtTime(380 + speedNorm * 460, now, 0.08);
         voice.noiseGain.gain.setTargetAtTime(0.42 * Math.min(1.2, speedNorm), now, 0.08);
       }
 
-      const pan = Math.max(-0.85, Math.min(0.85, veh.lateralXM / 8));
-      voice.panner.pan.setTargetAtTime(pan, now, 0.1);
+      if (voice.panner) {
+        const lat = Number.isFinite(veh.lateralXM) ? veh.lateralXM : 0;
+        const pan = Math.max(-0.85, Math.min(0.85, lat / 8));
+        voice.panner.pan.setTargetAtTime(pan, now, 0.1);
+      }
       voice.outGain.gain.setTargetAtTime(distGain * veh.opacity, now, 0.1);
     }
   }
@@ -237,7 +287,7 @@ export class TrafficAudioEngine {
       v.oscGain.disconnect();
       v.filter.disconnect();
       v.noiseGain.disconnect();
-      v.panner.disconnect();
+      v.panner?.disconnect();
       v.outGain.disconnect();
     }
     this.noiseSource?.disconnect();

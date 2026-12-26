@@ -73,8 +73,8 @@ export class ControlsController {
   private aboutDialog = requireEl<HTMLDialogElement>('about-dialog');
   private qualityRange = requireEl<HTMLInputElement>('quality-range');
   private qualityLabel = requireEl<HTMLElement>('quality-label');
-  private audioVolumeRange: HTMLInputElement | null = null;
-  private audioVolumeLabel: HTMLElement | null = null;
+  private audioVolumeRange = requireEl<HTMLInputElement>('audio-volume-range');
+  private audioVolumeLabel = requireEl<HTMLElement>('audio-volume-label');
 
   private popup = requireEl<HTMLElement>('plate-popup');
   private popupPlateCanvas = requireEl<HTMLCanvasElement>('popup-plate-canvas');
@@ -100,8 +100,6 @@ export class ControlsController {
     this.plateScaleBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-plate-scale]')];
     this.platePresetBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-plate-preset]')];
     this.audioBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-audio]')];
-    this.audioVolumeRange = document.getElementById('audio-volume-range') as HTMLInputElement | null;
-    this.audioVolumeLabel = document.getElementById('audio-volume-label');
 
     attachDialogLightDismiss(this.settingsDialog);
     attachDialogLightDismiss(this.aboutDialog);
@@ -313,11 +311,17 @@ export class ControlsController {
     saveSettings(settings);
     this.syncUiFromSettings();
     const scene = SCENES[settings.sceneId];
-    await this.opts.compositors
-      .getActiveCompositor()
-      .preloadSceneAndFleet(scene, this.opts.getActiveFleet());
-    if (seq !== this.opts.getSceneLoadSeq()) return;
-    this.opts.onApplySimScene(scene.id);
+    try {
+      await this.opts.compositors
+        .getActiveCompositor()
+        .preloadSceneAndFleet(scene, this.opts.getActiveFleet());
+      if (seq !== this.opts.getSceneLoadSeq()) return;
+      this.opts.onApplySimScene(scene.id);
+    } catch {
+      if (seq === this.opts.getSceneLoadSeq()) {
+        this.loadErrorBanner.hidden = false;
+      }
+    }
   }
 
   private bindEvents(): void {
@@ -390,11 +394,17 @@ export class ControlsController {
       this.syncUiFromSettings();
 
       const scene = SCENES[nextSettings.sceneId];
-      await this.opts.compositors
-        .getActiveCompositor()
-        .preloadSceneAndFleet(scene, this.opts.getActiveFleet());
-      if (seq !== this.opts.getSceneLoadSeq()) return;
-      this.opts.onApplySimScene(scene.id);
+      try {
+        await this.opts.compositors
+          .getActiveCompositor()
+          .preloadSceneAndFleet(scene, this.opts.getActiveFleet());
+        if (seq !== this.opts.getSceneLoadSeq()) return;
+        this.opts.onApplySimScene(scene.id);
+      } catch {
+        if (seq === this.opts.getSceneLoadSeq()) {
+          this.loadErrorBanner.hidden = false;
+        }
+      }
     });
 
     this.btnWatch.addEventListener('click', () => this.enterWatchMode());

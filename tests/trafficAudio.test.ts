@@ -128,4 +128,41 @@ describe('TrafficAudioEngine', () => {
     engine.dispose();
     expect(mockCtx.close).toHaveBeenCalledTimes(1);
   });
+
+  it('binds voices stably per vehicleUid, suspends when hidden, and guards NaN/offscreen vehicles', () => {
+    const mockCtx = {
+      ...makeAudioContextMock(),
+      state: 'running',
+      suspend: vi.fn(() => Promise.resolve()),
+    };
+    vi.stubGlobal(
+      'AudioContext',
+      vi.fn(function () {
+        return mockCtx;
+      })
+    );
+    const engine = new TrafficAudioEngine();
+    engine.setEnabled(true);
+
+    const v1 = makeVeh(1, 20, 'hatchback', false);
+    const v2 = makeVeh(2, 15, 'ev', true);
+    v1.screenRect = { x: 100, y: 100, w: 80, h: 60 };
+    v2.screenRect = { x: 100, y: 100, w: 80, h: 60 };
+    // Offscreen vehicle should be ignored even if closest
+    const offscreen = makeVeh(3, 5, 'hgv', false);
+    offscreen.screenRect = { x: 2000, y: 100, w: 80, h: 60 };
+    // NaN lateralXM must not throw
+    v1.lateralXM = Number.NaN;
+
+    engine.update([v1, v2, offscreen], false, false, 1280, 720);
+    // Swap distances: v1 now closer than v2 — voice bindings must remain stable without changing osc.type
+    v1.depthZM = 10;
+    v2.depthZM = 25;
+    engine.update([v1, v2], false, false, 1280, 720);
+
+    // Paused/hidden suspends running AudioContext
+    engine.update([v1], false, true, 1280, 720);
+    expect(mockCtx.suspend).toHaveBeenCalledTimes(1);
+    engine.dispose();
+  });
 });

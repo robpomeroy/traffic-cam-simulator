@@ -58,7 +58,7 @@ async function main() {
     }
 
     const safeId = item.id.replace(/-/g, '_');
-    const yawSuffixRe = /_(10|20)\.(jpg|png)$/i;
+    const yawSuffixRe = /_(10|20)(?:_[^.]*)?\.(jpg|png)$/i;
     const frontRaw = findLatestArtifact(ARTIFACT_DIR, `${safeId}_front`, yawSuffixRe);
     const rearRaw = findLatestArtifact(ARTIFACT_DIR, `${safeId}_rear`, yawSuffixRe);
 
@@ -138,7 +138,7 @@ async function main() {
             ...(dir === 'rear' ? [yawBrakesOut] : []),
           ];
           const rebuilt = shouldRebuild(rawYaw, yawOut, derived);
-          let yawCropWidth = null;
+          let yawCropWidth = prev?.cropWidth ?? null;
           if (rebuilt) {
             const yInfo = await chromaKeyAndTrim(rawYaw, yawOut, targetW);
             yawCropWidth = yInfo.cropWidth;
@@ -160,14 +160,18 @@ async function main() {
             }
             if (interrupted) changed = true;
             const yQuad = await detectPlateQuad(yawOut, dir === 'rear', { mode: 'bbox' });
-            const scaleDenom = Math.max(1, baseCropWidth ?? baseMeta.width);
-            const scaleNum = yawCropWidth ?? yMeta.width;
+            // Only divide matching coordinate spaces: cropWidth/cropWidth if both exist, else resized width/width
+            const widthScale =
+              yawCropWidth && baseCropWidth
+                ? Number((yawCropWidth / Math.max(1, baseCropWidth)).toFixed(3))
+                : Number((yMeta.width / Math.max(1, baseMeta.width)).toFixed(3));
             list.push({
               src: `/assets/vehicles/${outName}.webp`,
               ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${outName}-mask.png` } : {}),
               ...(dir === 'rear' ? { brakeOverlaySrc: `/assets/vehicles/${outName}-brakes.webp` } : {}),
               yawDeg,
-              widthScale: Number((scaleNum / scaleDenom).toFixed(3)),
+              widthScale,
+              ...(yawCropWidth ? { cropWidth: yawCropWidth } : {}),
               width: yMeta.width,
               height: yMeta.height,
               plateQuad: yQuad,
@@ -222,6 +226,7 @@ async function main() {
           src: `/assets/vehicles/${item.id}-front.webp`,
           ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${item.id}-front-mask.png` } : {}),
           sha256: frontHash,
+          ...(frontCropWidth ? { cropWidth: frontCropWidth } : {}),
           width: fMeta.width,
           height: fMeta.height,
           plateQuad: fQuad,
@@ -231,6 +236,7 @@ async function main() {
           ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${item.id}-rear-mask.png` } : {}),
           brakeOverlaySrc: `/assets/vehicles/${item.id}-rear-brakes.webp`,
           sha256: rearHash,
+          ...(rearCropWidth ? { cropWidth: rearCropWidth } : {}),
           width: rMeta.width,
           height: rMeta.height,
           plateQuad: rQuad,

@@ -143,7 +143,7 @@ export function initTrafficCamApp(): () => void {
       sim.step(Math.min(0.05, accumulatedDt));
       accumulatedDt = 0;
 
-      const scene = SCENES[settings.sceneId];
+      const scene = SCENES[appliedSceneId];
       const flipped = settings.drivingSide !== scene.defaultDrivingSide;
       const activeCanvas = compositors.getActiveCanvas();
       const { width: cw, height: ch } = compositors.getViewportSize(activeCanvas);
@@ -159,7 +159,7 @@ export function initTrafficCamApp(): () => void {
       );
       controls.setBackdropErrorVisible(activeComp.hasBackdropError(scene));
       controls.checkPopupBounds(cw, ch);
-      audio.update(sim.vehicles, settings.paused, document.hidden);
+      audio.update(sim.vehicles, settings.paused, document.hidden, cw, ch);
     }
 
     rafId = requestAnimationFrame(frame);

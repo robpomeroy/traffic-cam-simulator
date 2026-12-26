@@ -23,9 +23,17 @@ function findBlenderExecutable() {
   if (process.env.BLENDER_BIN && fs.existsSync(process.env.BLENDER_BIN)) {
     return process.env.BLENDER_BIN;
   }
-  const winDefault = 'C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe';
-  if (fs.existsSync(winDefault)) {
-    return winDefault;
+  const winRoot = 'C:\\Program Files\\Blender Foundation';
+  if (fs.existsSync(winRoot)) {
+    const versions = fs
+      .readdirSync(winRoot)
+      .filter((d) => /^Blender\s+\d+/i.test(d))
+      .sort()
+      .reverse();
+    for (const dir of versions) {
+      const candidate = path.join(winRoot, dir, 'blender.exe');
+      if (fs.existsSync(candidate)) return candidate;
+    }
   }
   return 'blender';
 }

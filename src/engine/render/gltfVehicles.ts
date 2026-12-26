@@ -16,6 +16,23 @@ import { versionedAssetUrl } from '../assets';
 import type { VehicleDefinition } from '../types';
 import type { BuiltVehicleMesh } from './threeVehicles';
 
+const PAINT_NAME_RE = /(?:^|[_\-\s])(paint|carpaint|body)(?:$|[_\-\s])/i;
+const PAINT_EXCLUDE_RE = /(?:underbody|trim|interior|glass|wheel|tyre|tire|chrome|detail)/i;
+const BRAKE_NAME_RE = /(?:^|[_\-\s])(brake|brakelight|taillight|tail)(?:$|[_\-\s])/i;
+const BRAKE_EXCLUDE_RE = /(?:disc|caliper|pad|detail|retail)/i;
+
+const TEXTURE_MAP_KEYS = [
+  'map',
+  'normalMap',
+  'roughnessMap',
+  'metalnessMap',
+  'emissiveMap',
+  'aoMap',
+  'alphaMap',
+  'bumpMap',
+  'envMap',
+] as const;
+
 /**
  * Loads, caches, and instantiates real glTF/GLB vehicle models for ThreeSceneCompositor.
  * Models are normalised to `def.widthMetres`, centred on X/Z with tyres resting at Y=0,
@@ -37,6 +54,10 @@ export class GltfVehicleLoader {
     return Boolean(def.model3d && this.cache.has(def.model3d.glbSrc));
   }
 
+  public clearFailed(): void {
+    this.failed.clear();
+  }
+
   public async preload(fleet: VehicleDefinition[]): Promise<void> {
     const urls = new Set<string>();
     for (const def of fleet) {
@@ -53,23 +74,28 @@ export class GltfVehicleLoader {
     const inFlight = this.loading.get(glbSrc);
     if (inFlight) return inFlight;
 
+    let settled = false;
     const p = new Promise<Group | null>((resolve) => {
       this.loader.load(
         versionedAssetUrl(glbSrc),
         (gltf: GLTF) => {
+          settled = true;
           this.cache.set(glbSrc, gltf.scene);
           this.loading.delete(glbSrc);
           resolve(gltf.scene);
         },
         undefined,
         () => {
+          settled = true;
           this.failed.add(glbSrc);
           this.loading.delete(glbSrc);
           resolve(null);
         }
       );
     });
-    this.loading.set(glbSrc, p);
+    if (!settled) {
+      this.loading.set(glbSrc, p);
+    }
     return p;
   }
 
@@ -111,11 +137,21 @@ export class GltfVehicleLoader {
       const cloned = mats.map((m) => {
         const next = m.clone();
         if (next instanceof MeshStandardMaterial) {
-          if (def.allowRecolor && (bodyNames.has(next.name) || (bodyNames.size === 0 && /paint|body|carpaint/i.test(next.name)))) {
+          const isPaintMatch =
+            bodyNames.has(next.name) ||
+            (bodyNames.size === 0 &&
+              PAINT_NAME_RE.test(next.name) &&
+              !PAINT_EXCLUDE_RE.test(next.name));
+          if (def.allowRecolor && isPaintMatch) {
             next.color.copy(paintColor);
             paintMat = next;
           }
-          if (brakeNames.has(next.name) || (brakeNames.size === 0 && /brake|tail/i.test(next.name))) {
+          const isBrakeMatch =
+            brakeNames.has(next.name) ||
+            (brakeNames.size === 0 &&
+              BRAKE_NAME_RE.test(next.name) &&
+              !BRAKE_EXCLUDE_RE.test(next.name));
+          if (isBrakeMatch) {
             next.emissive.setHex(0xdc2626);
             brakeMats.push(next);
           }
@@ -172,6 +208,32 @@ export class GltfVehicleLoader {
   }
 
   public dispose(): void {
+    const disposedGeos = new Set<unknown>();
+    const disposedMats = new Set<unknown>();
+    const disposedTexs = new Set<unknown>();
+    for (const template of this.cache.values()) {
+      template.traverse((obj) => {
+        if (!(obj instanceof Mesh)) return;
+        if (obj.geometry && !disposedGeos.has(obj.geometry)) {
+          disposedGeos.add(obj.geometry);
+          obj.geometry.dispose();
+        }
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (!m || disposedMats.has(m)) continue;
+          disposedMats.add(m);
+          const rec = m as unknown as Record<string, { dispose?: () => void } | null | undefined>;
+          for (const key of TEXTURE_MAP_KEYS) {
+            const tex = rec[key];
+            if (tex && typeof tex.dispose === 'function' && !disposedTexs.has(tex)) {
+              disposedTexs.add(tex);
+              tex.dispose();
+            }
+          }
+          m.dispose();
+        }
+      });
+    }
     this.sharedPlateGeo.dispose();
     this.sharedShadowGeo.dispose();
     this.cache.clear();

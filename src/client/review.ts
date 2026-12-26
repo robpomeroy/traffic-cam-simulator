@@ -6,13 +6,22 @@ import { tintSpriteWithMask } from '../engine/render/tinting';
 import type { PlateQuad, VehicleDefinition } from '../engine/types';
 import { isValidVehicleDefinition, loadExtendedFleet, UK_VEHICLE_CATALOG } from '../engine/vehicles/catalog';
 
+const imageCache = new Map<string, Promise<HTMLImageElement | null>>();
+
 function loadImage(src: string): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
+  const existing = imageCache.get(src);
+  if (existing) return existing;
+  const p = new Promise<HTMLImageElement | null>((resolve) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
+    img.onerror = () => {
+      imageCache.delete(src);
+      resolve(null);
+    };
     img.src = versionedAssetUrl(src);
   });
+  imageCache.set(src, p);
+  return p;
 }
 
 export async function initReviewPage(): Promise<void> {
