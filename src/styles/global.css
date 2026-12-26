@@ -312,6 +312,9 @@ body {
 dialog.settings-dialog {
   width: min(560px, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
+  max-block-size: min(90dvh, 760px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 1.25rem;
@@ -327,9 +330,6 @@ dialog.settings-dialog:modal {
 dialog.settings-dialog::backdrop {
   background: rgba(2, 6, 23, 0.72);
   backdrop-filter: blur(4px);
-  max-block-size: min(90dvh, 760px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 .dialog-inner {

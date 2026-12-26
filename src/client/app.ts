@@ -22,6 +22,7 @@ export function initTrafficCamApp(): () => void {
   const sim = new TrafficSimulation(SCENES[settings.sceneId], activeFleet, settings);
   const audio = new TrafficAudioEngine();
   audio.setVolume(settings.audioVolume);
+  audio.setEnabled(settings.audioEnabled);
 
   let controls: ControlsController;
   const compositors = new CompositorManager({
@@ -110,7 +111,9 @@ export function initTrafficCamApp(): () => void {
   let destroyed = false;
 
   const onVisibilityChange = () => {
-    if (!document.hidden) {
+    if (document.hidden) {
+      audio.update(sim.vehicles, settings.paused, true);
+    } else {
       lastTime = performance.now();
       accumulatedDt = 0;
     }
