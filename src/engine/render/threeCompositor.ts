@@ -409,7 +409,9 @@ export class ThreeSceneCompositor {
       built.rearPlateMesh.position.z = entry.baseRearPlateZ - zNudge;
 
       // Smoothly illuminate 3D taillights when braking
-      built.brakeMat.emissiveIntensity = 0.25 + v.brakeIntensity * 2.2;
+      if (built.brakeMat) {
+        built.brakeMat.emissiveIntensity = 0.25 + v.brakeIntensity * 2.2;
+      }
 
       // Spin wheels proportionally to distance travelled
       const deltaZ = Math.abs(v.depthZM - entry.lastDepth);

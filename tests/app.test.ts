@@ -116,6 +116,10 @@ describe('initTrafficCamApp()', () => {
     Object.defineProperty(document, 'hidden', { value: false, configurable: true });
     expect(masterGain.setTargetAtTime).toHaveBeenCalledWith(0, 0, expect.any(Number));
 
+    mockCtx.resume.mockClear();
+    document.dispatchEvent(new Event('pointerdown'));
+    expect(mockCtx.resume).toHaveBeenCalledTimes(1);
+
     destroy();
     expect(mockCtx.close).toHaveBeenCalledTimes(1);
   });

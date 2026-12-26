@@ -126,9 +126,6 @@ export class GltfVehicleLoader {
       obj.material = Array.isArray(obj.material) ? cloned : cloned[0];
     });
 
-    const fallbackPaintMat = paintMat ?? new MeshStandardMaterial({ color: paintColor });
-    const fallbackBrakeMat = brakeMat ?? new MeshStandardMaterial({ color: 0xdc2626, emissive: 0xdc2626, emissiveIntensity: 0.25 });
-
     // Front & rear crisp number plate planes
     const frontMat = new MeshBasicMaterial({ color: 0xffffff, side: DoubleSide });
     const rearMat = new MeshBasicMaterial({ color: 0xffffff, side: DoubleSide });
@@ -163,8 +160,8 @@ export class GltfVehicleLoader {
       group,
       frontPlateMesh,
       rearPlateMesh,
-      paintMat: fallbackPaintMat,
-      brakeMat: fallbackBrakeMat,
+      paintMat,
+      brakeMat,
       wheels: [],
       lengthM: Math.max(2.0, scaledSize.z),
       heightM: Math.max(1.2, scaledSize.y),

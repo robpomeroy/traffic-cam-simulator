@@ -118,7 +118,12 @@ export function initTrafficCamApp(): () => void {
       accumulatedDt = 0;
     }
   };
+  const onFirstUserGesture = () => {
+    audio.resumeIfSuspended();
+  };
   document.addEventListener('visibilitychange', onVisibilityChange);
+  document.addEventListener('pointerdown', onFirstUserGesture, { passive: true });
+  document.addEventListener('keydown', onFirstUserGesture, { passive: true });
 
   function frame(now: number): void {
     if (destroyed) return;
@@ -166,6 +171,8 @@ export function initTrafficCamApp(): () => void {
     destroyed = true;
     cancelAnimationFrame(rafId);
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    document.removeEventListener('pointerdown', onFirstUserGesture);
+    document.removeEventListener('keydown', onFirstUserGesture);
     controls.destroy();
     audio.dispose();
     compositors.dispose();

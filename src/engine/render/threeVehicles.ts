@@ -25,8 +25,8 @@ import type { VehicleDefinition } from '../types';
 
 export interface BuiltVehicleMesh {
   group: Group;
-  paintMat: MeshStandardMaterial;
-  brakeMat: MeshStandardMaterial;
+  paintMat: MeshStandardMaterial | null;
+  brakeMat: MeshStandardMaterial | null;
   shadowMat: MeshBasicMaterial;
   fadeMaterials: Material[];
   frontPlateMesh: Mesh;

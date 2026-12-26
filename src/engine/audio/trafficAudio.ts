@@ -44,6 +44,13 @@ export class TrafficAudioEngine {
     return this.enabled;
   }
 
+  public resumeIfSuspended(): void {
+    if (!this.enabled || !this.ctx) return;
+    if (this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
+      void this.ctx.resume().catch(() => {});
+    }
+  }
+
   public setVolume(volume: number): void {
     this.volume = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 0.5));
     if (this.ctx && this.masterGain) {
