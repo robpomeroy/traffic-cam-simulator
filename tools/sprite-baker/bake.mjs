@@ -23,9 +23,17 @@ function findBlenderExecutable() {
   if (process.env.BLENDER_BIN && fs.existsSync(process.env.BLENDER_BIN)) {
     return process.env.BLENDER_BIN;
   }
-  const winDefault = 'C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe';
-  if (fs.existsSync(winDefault)) {
-    return winDefault;
+  const winRoot = 'C:\\Program Files\\Blender Foundation';
+  if (fs.existsSync(winRoot)) {
+    const versions = fs
+      .readdirSync(winRoot)
+      .filter((d) => /^Blender\s+\d+/i.test(d))
+      .sort()
+      .reverse();
+    for (const dir of versions) {
+      const candidate = path.join(winRoot, dir, 'blender.exe');
+      if (fs.existsSync(candidate)) return candidate;
+    }
   }
   return 'blender';
 }
@@ -149,48 +157,83 @@ async function main() {
       const meta = JSON.parse(fs.readFileSync(path.join(runOutDir, `${id}-meta.json`), 'utf8'));
       // Stage baked sprites under revision-stamped filenames so later bakes never mutate inspected URLs
       const tmpSuffix = `${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}`;
-      const frontTmp = path.join(CANDIDATES_DIR, `${id}-front.${tmpSuffix}.webp`);
-      const rearTmp = path.join(CANDIDATES_DIR, `${id}-rear.${tmpSuffix}.webp`);
-
-      const fTrim = await trimAndSaveWebp(meta.views.front.rawPng, frontTmp, 640);
-      const rTrim = await trimAndSaveWebp(meta.views.rear.rawPng, rearTmp, 640);
-      const revision = hashFiles([frontTmp, rearTmp]);
-
-      const frontName = `${id}-${revision}-front.webp`;
-      const rearName = `${id}-${revision}-rear.webp`;
+      const viewEntries = Object.entries(meta.views);
+      const staged = [];
       try {
-        fs.renameSync(frontTmp, path.join(CANDIDATES_DIR, frontName));
-        fs.renameSync(rearTmp, path.join(CANDIDATES_DIR, rearName));
-      } finally {
-        if (fs.existsSync(frontTmp)) fs.rmSync(frontTmp, { force: true });
-        if (fs.existsSync(rearTmp)) fs.rmSync(rearTmp, { force: true });
-      }
+        for (const [viewName, viewMeta] of viewEntries) {
+          const tmpFile = path.join(CANDIDATES_DIR, `${id}-${viewName}.${tmpSuffix}.webp`);
+          const trim = await trimAndSaveWebp(viewMeta.rawPng, tmpFile, 640);
+          staged.push({ viewName, viewMeta, tmpFile, trim });
+        }
 
-      candidates.push({
-        id,
-        producer: 'blender',
-        revision,
-        makeModel: rosterMeta?.makeModel ?? id.replace(/-/g, ' '),
-        category: rosterMeta?.category ?? 'hatchback',
-        isElectric: Boolean(rosterMeta?.isElectric),
-        isClassic: false,
-        allowRecolor: Boolean(rosterMeta?.allowRecolor),
-        colors: ['#cbd5e1'],
-        ukWeight: typeof rosterMeta?.ukWeight === 'number' ? rosterMeta.ukWeight : 15,
-        widthMetres: meta.widthMetres,
-        front: {
-          src: `/assets/vehicles/candidates/${frontName}`,
-          width: fTrim.width,
-          height: fTrim.height,
-          plateQuad: remapQuadToCrop(meta.views.front.plateQuad, fTrim.crop),
-        },
-        rear: {
-          src: `/assets/vehicles/candidates/${rearName}`,
-          width: rTrim.width,
-          height: rTrim.height,
-          plateQuad: remapQuadToCrop(meta.views.rear.plateQuad, rTrim.crop),
-        },
-      });
+        const revision = hashFiles(staged.map((s) => s.tmpFile));
+
+        const builtByName = new Map();
+        for (const s of staged) {
+          const finalName = `${id}-${revision}-${s.viewName}.webp`;
+          fs.renameSync(s.tmpFile, path.join(CANDIDATES_DIR, finalName));
+          builtByName.set(s.viewName, { finalName, ...s });
+        }
+
+        const frontBase = builtByName.get('front-0') ?? builtByName.get('front');
+        const rearBase = builtByName.get('rear-0') ?? builtByName.get('rear');
+        if (!frontBase || !rearBase) {
+          throw new Error(`Missing front/rear base views for ${id}`);
+        }
+
+        const toYawEntry = (item, baseTrim) => ({
+          src: `/assets/vehicles/candidates/${item.finalName}`,
+          width: item.trim.width,
+          height: item.trim.height,
+          yawDeg: item.viewMeta.canonicalYawDeg ?? 0,
+          widthScale: Number((item.trim.crop.cropW / baseTrim.crop.cropW).toFixed(3)),
+          plateQuad: remapQuadToCrop(item.viewMeta.plateQuad, item.trim.crop),
+        });
+
+        const frontViews = staged
+          .map((s) => builtByName.get(s.viewName))
+          .filter((item) => item && item.finalName !== frontBase.finalName && (item.viewMeta.direction ?? (item.viewName.startsWith('front') ? 'front' : 'rear')) === 'front')
+          .map((item) => toYawEntry(item, frontBase.trim))
+          .sort((a, b) => a.yawDeg - b.yawDeg);
+
+        const rearViews = staged
+          .map((s) => builtByName.get(s.viewName))
+          .filter((item) => item && item.finalName !== rearBase.finalName && (item.viewMeta.direction ?? (item.viewName.startsWith('front') ? 'front' : 'rear')) === 'rear')
+          .map((item) => toYawEntry(item, rearBase.trim))
+          .sort((a, b) => a.yawDeg - b.yawDeg);
+
+        candidates.push({
+          id,
+          producer: 'blender',
+          revision,
+          makeModel: rosterMeta?.makeModel ?? id.replace(/-/g, ' '),
+          category: rosterMeta?.category ?? 'hatchback',
+          isElectric: Boolean(rosterMeta?.isElectric),
+          isClassic: Boolean(rosterMeta?.isClassic),
+          allowRecolor: Boolean(rosterMeta?.allowRecolor),
+          colors: ['#cbd5e1'],
+          ukWeight: typeof rosterMeta?.ukWeight === 'number' ? rosterMeta.ukWeight : 15,
+          widthMetres: meta.widthMetres,
+          front: {
+            src: `/assets/vehicles/candidates/${frontBase.finalName}`,
+            width: frontBase.trim.width,
+            height: frontBase.trim.height,
+            plateQuad: remapQuadToCrop(frontBase.viewMeta.plateQuad, frontBase.trim.crop),
+          },
+          rear: {
+            src: `/assets/vehicles/candidates/${rearBase.finalName}`,
+            width: rearBase.trim.width,
+            height: rearBase.trim.height,
+            plateQuad: remapQuadToCrop(rearBase.viewMeta.plateQuad, rearBase.trim.crop),
+          },
+          ...(frontViews.length > 0 ? { frontViews } : {}),
+          ...(rearViews.length > 0 ? { rearViews } : {}),
+        });
+      } finally {
+        for (const s of staged) {
+          if (fs.existsSync(s.tmpFile)) fs.rmSync(s.tmpFile, { force: true });
+        }
+      }
     } finally {
       fs.rmSync(runOutDir, { recursive: true, force: true });
     }

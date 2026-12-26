@@ -128,6 +128,16 @@ const fontFaceCss = `@font-face {
           </div>
 
           <div class="setting-group">
+            <span class="setting-label">Camera Scene</span>
+            <div class="pill-row">
+              <button class="pill-btn" type="button" data-scene="abbey-road" aria-pressed="true">Abbey Road</button>
+              <button class="pill-btn" type="button" data-scene="car-park" aria-pressed="false">Car Park</button>
+              <button class="pill-btn" type="button" data-scene="motorway" aria-pressed="false">Motorway</button>
+              <button class="pill-btn" type="button" data-scene="country-lane" aria-pressed="false">Country Lane</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
             <label class="setting-label" for="quality-range">Graphics Quality</label>
             <p class="setting-hint">Lower settings save battery on older tablets; High/Ultra look sharpest on TVs.</p>
             <div class="range-row">
@@ -180,6 +190,19 @@ const fontFaceCss = `@font-face {
               <button class="pill-btn" type="button" data-plate-preset="uk-visitors" aria-pressed="false">More ROI &amp; Visitors</button>
             </div>
           </div>
+
+          <div class="setting-group">
+            <span class="setting-label">Traffic Audio</span>
+            <p class="setting-hint">Lightweight synthesised road &amp; engine sound matching nearby vehicles. Off by default.</p>
+            <div class="pill-row">
+              <button class="pill-btn" type="button" data-audio="off" aria-pressed="true">Off</button>
+              <button class="pill-btn" type="button" data-audio="on" aria-pressed="false">On</button>
+            </div>
+            <div class="range-row">
+              <input id="audio-volume-range" type="range" min="0" max="100" step="5" value="50" aria-label="Traffic audio volume" />
+              <span id="audio-volume-label" class="range-value">50%</span>
+            </div>
+          </div>
         </div>
       </dialog>
 
@@ -219,6 +242,53 @@ const fontFaceCss = `@font-face {
               About Rob Pomeroy
             </a>
           </div>
+
+          <details class="about-credits">
+            <summary>3D Vehicle Model Credits (CC-BY 4.0)</summary>
+            <p class="setting-hint">
+              Multi-yaw vehicle sprites were rendered in Blender from CC Attribution models curated via
+              <a href="https://github.com/pedrosoandre/carros" target="_blank" rel="noopener noreferrer">pedrosoandre/carros</a>:
+            </p>
+            <ul class="credits-list">
+              <li>
+                <a href="https://sketchfab.com/3d-models/070e6a27527a433baae83f55a40df536" target="_blank" rel="noopener noreferrer">Audi A3 3.2 DSG Quattro</a>
+                by <a href="https://sketchfab.com/Car2022" target="_blank" rel="noopener noreferrer">Mona x Supercars</a> (CC-BY)
+              </li>
+              <li>
+                <a href="https://sketchfab.com/3d-models/28f0bc2f0083417a8e521150529034d6" target="_blank" rel="noopener noreferrer">BMW 320i E90</a>
+                by <a href="https://sketchfab.com/rifdanzz" target="_blank" rel="noopener noreferrer">rifdanzz</a> (CC-BY)
+              </li>
+              <li>
+                <a href="https://sketchfab.com/3d-models/f3a9d5d1fc9142d297f8d3c4d9b91431" target="_blank" rel="noopener noreferrer">Ford Fiesta Mk5</a>
+                by <a href="https://sketchfab.com/nebunu.de.ruleta" target="_blank" rel="noopener noreferrer">Ruletă</a> (CC-BY)
+              </li>
+              <li>
+                <a href="https://sketchfab.com/3d-models/ed2e9355b8a64e6a8700973df1a5b8f0" target="_blank" rel="noopener noreferrer">Ford Focus Sedan</a>
+                by <a href="https://sketchfab.com/speedmodel" target="_blank" rel="noopener noreferrer">Luquita</a> (CC-BY)
+              </li>
+              <li>
+                <a href="https://sketchfab.com/3d-models/7674a3bd168a451daf73fc0a33d39589" target="_blank" rel="noopener noreferrer">2015 Hyundai Tucson</a>
+                by <a href="https://sketchfab.com/razor24" target="_blank" rel="noopener noreferrer">razor24</a> (CC-BY)
+              </li>
+              <li>
+                <a href="https://sketchfab.com/3d-models/212016fe1b8b47fda3d0c30e1a22af2f" target="_blank" rel="noopener noreferrer">KIA Sportage</a>
+                by <a href="https://sketchfab.com/xnova360" target="_blank" rel="noopener noreferrer">xnova360</a> (CC-BY)
+              </li>
+              <li>
+                <a href="https://sketchfab.com/3d-models/1dad7e4438c74f3b8bac1ab72acd78ed" target="_blank" rel="noopener noreferrer">Renault Clio Williams</a>
+                by <a href="https://sketchfab.com/Car2022" target="_blank" rel="noopener noreferrer">Mona x Supercars</a> (CC-BY)
+              </li>
+              <li>
+                <a href="https://sketchfab.com/3d-models/44cb958908b94aa5aad0d856994f35a3" target="_blank" rel="noopener noreferrer">2020 Toyota GR Yaris</a>
+                by <a href="https://sketchfab.com/supercarmodels" target="_blank" rel="noopener noreferrer">DisneyCars</a> (CC-BY)
+              </li>
+              <li>
+                <a href="https://sketchfab.com/3d-models/c35ef02fd38b48adadc17f117a4a518c" target="_blank" rel="noopener noreferrer">2023 Volvo XC60 Recharge</a>
+                by <a href="https://sketchfab.com/NazhDesign" target="_blank" rel="noopener noreferrer">Nazh Design</a> (CC-BY)
+              </li>
+            </ul>
+            <p class="setting-hint">Plate typography uses Barlow Condensed Bold (SIL OFL 1.1).</p>
+          </details>
         </div>
       </dialog>
     </main>

@@ -1,1 +1,1793 @@
-[]
+[
+  {
+    "id": "levc-tx-blackcab",
+    "producer": "batch-2d",
+    "makeModel": "LEVC TX London Black Cab",
+    "category": "taxi",
+    "isElectric": true,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#f8fafc"
+    ],
+    "ukWeight": 12,
+    "widthMetres": 1.88,
+    "front": {
+      "src": "/assets/vehicles/levc-tx-blackcab-front.webp",
+      "sha256": "6df5e40e70e3",
+      "width": 640,
+      "height": 685,
+      "plateQuad": {
+        "tl": [
+          0.34,
+          0.72
+        ],
+        "tr": [
+          0.66,
+          0.72
+        ],
+        "br": [
+          0.66,
+          0.8
+        ],
+        "bl": [
+          0.34,
+          0.8
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/levc-tx-blackcab-rear.webp",
+      "brakeOverlaySrc": "/assets/vehicles/levc-tx-blackcab-rear-brakes.webp",
+      "sha256": "383c9f86afd7",
+      "width": 640,
+      "height": 693,
+      "plateQuad": {
+        "tl": [
+          0.347,
+          0.579
+        ],
+        "tr": [
+          0.653,
+          0.579
+        ],
+        "br": [
+          0.653,
+          0.639
+        ],
+        "bl": [
+          0.347,
+          0.639
+        ]
+      }
+    }
+  },
+  {
+    "id": "royal-mail-van",
+    "producer": "batch-2d",
+    "makeModel": "Royal Mail Delivery Van",
+    "category": "van",
+    "isElectric": false,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#f8fafc"
+    ],
+    "ukWeight": 8,
+    "widthMetres": 1.92,
+    "front": {
+      "src": "/assets/vehicles/royal-mail-van-front.webp",
+      "sha256": "e96885e1c932",
+      "width": 680,
+      "height": 689,
+      "plateQuad": {
+        "tl": [
+          0.362,
+          0.829
+        ],
+        "tr": [
+          0.638,
+          0.829
+        ],
+        "br": [
+          0.638,
+          0.881
+        ],
+        "bl": [
+          0.362,
+          0.881
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/royal-mail-van-rear.webp",
+      "brakeOverlaySrc": "/assets/vehicles/royal-mail-van-rear-brakes.webp",
+      "sha256": "d28be7f28638",
+      "width": 680,
+      "height": 876,
+      "plateQuad": {
+        "tl": [
+          0.25,
+          0.715
+        ],
+        "tr": [
+          0.418,
+          0.715
+        ],
+        "br": [
+          0.418,
+          0.758
+        ],
+        "bl": [
+          0.25,
+          0.758
+        ]
+      }
+    }
+  },
+  {
+    "id": "uk-ambulance",
+    "producer": "batch-2d",
+    "makeModel": "NHS Ambulance",
+    "category": "van",
+    "isElectric": false,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#f8fafc"
+    ],
+    "ukWeight": 4,
+    "widthMetres": 2.15,
+    "front": {
+      "src": "/assets/vehicles/uk-ambulance-front.webp",
+      "sha256": "92ef383f2328",
+      "width": 680,
+      "height": 789,
+      "plateQuad": {
+        "tl": [
+          0.34,
+          0.72
+        ],
+        "tr": [
+          0.66,
+          0.72
+        ],
+        "br": [
+          0.66,
+          0.8
+        ],
+        "bl": [
+          0.34,
+          0.8
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/uk-ambulance-rear.webp",
+      "brakeOverlaySrc": "/assets/vehicles/uk-ambulance-rear-brakes.webp",
+      "sha256": "1790caa2a06e",
+      "width": 680,
+      "height": 849,
+      "plateQuad": {
+        "tl": [
+          0.25,
+          0.614
+        ],
+        "tr": [
+          0.5,
+          0.614
+        ],
+        "br": [
+          0.5,
+          0.813
+        ],
+        "bl": [
+          0.25,
+          0.813
+        ]
+      }
+    }
+  },
+  {
+    "id": "uk-police-car",
+    "producer": "batch-2d",
+    "makeModel": "UK Police Patrol Car",
+    "category": "saloon",
+    "isElectric": false,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#f8fafc"
+    ],
+    "ukWeight": 4,
+    "widthMetres": 1.83,
+    "front": {
+      "src": "/assets/vehicles/uk-police-car-front.webp",
+      "sha256": "72c36f935d2a",
+      "width": 640,
+      "height": 589,
+      "plateQuad": {
+        "tl": [
+          0.25,
+          0.62
+        ],
+        "tr": [
+          0.748,
+          0.62
+        ],
+        "br": [
+          0.748,
+          0.666
+        ],
+        "bl": [
+          0.25,
+          0.666
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/uk-police-car-rear.webp",
+      "brakeOverlaySrc": "/assets/vehicles/uk-police-car-rear-brakes.webp",
+      "sha256": "cee635aaabdd",
+      "width": 640,
+      "height": 538,
+      "plateQuad": {
+        "tl": [
+          0.345,
+          0.52
+        ],
+        "tr": [
+          0.655,
+          0.52
+        ],
+        "br": [
+          0.655,
+          0.597
+        ],
+        "bl": [
+          0.345,
+          0.597
+        ]
+      }
+    }
+  },
+  {
+    "id": "uk-hgv-lorry",
+    "producer": "batch-2d",
+    "makeModel": "UK Articulated HGV Lorry",
+    "category": "hgv",
+    "isElectric": false,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#f8fafc"
+    ],
+    "ukWeight": 12,
+    "widthMetres": 2.55,
+    "front": {
+      "src": "/assets/vehicles/uk-hgv-lorry-front.webp",
+      "sha256": "5f38001c02d6",
+      "width": 640,
+      "height": 1021,
+      "plateQuad": {
+        "tl": [
+          0.34,
+          0.72
+        ],
+        "tr": [
+          0.66,
+          0.72
+        ],
+        "br": [
+          0.66,
+          0.8
+        ],
+        "bl": [
+          0.34,
+          0.8
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/uk-hgv-lorry-rear.webp",
+      "brakeOverlaySrc": "/assets/vehicles/uk-hgv-lorry-rear-brakes.webp",
+      "sha256": "5ee8d251faf4",
+      "width": 640,
+      "height": 1032,
+      "plateQuad": {
+        "tl": [
+          0.444,
+          0.832
+        ],
+        "tr": [
+          0.556,
+          0.832
+        ],
+        "br": [
+          0.556,
+          0.88
+        ],
+        "bl": [
+          0.444,
+          0.88
+        ]
+      }
+    }
+  },
+  {
+    "id": "audi-a3",
+    "producer": "blender",
+    "makeModel": "Audi A3 Sportback",
+    "category": "hatchback",
+    "isElectric": false,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#cbd5e1"
+    ],
+    "ukWeight": 32,
+    "widthMetres": 1.82,
+    "front": {
+      "src": "/assets/vehicles/audi-a3-de78315c4491-front-0.webp",
+      "width": 640,
+      "height": 663,
+      "plateQuad": {
+        "tl": [
+          0.3345,
+          0.8271
+        ],
+        "tr": [
+          0.6655,
+          0.8271
+        ],
+        "br": [
+          0.6649,
+          0.8914
+        ],
+        "bl": [
+          0.3351,
+          0.8914
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/audi-a3-de78315c4491-rear-0.webp",
+      "width": 640,
+      "height": 585,
+      "plateQuad": {
+        "tl": [
+          0.3308,
+          0.7179
+        ],
+        "tr": [
+          0.6692,
+          0.7179
+        ],
+        "br": [
+          0.6685,
+          0.7928
+        ],
+        "bl": [
+          0.3315,
+          0.7928
+        ]
+      }
+    },
+    "frontViews": [
+      {
+        "src": "/assets/vehicles/audi-a3-de78315c4491-front-10.webp",
+        "width": 640,
+        "height": 603,
+        "yawDeg": 10,
+        "widthScale": 1.105,
+        "plateQuad": {
+          "tl": [
+            0.4853,
+            0.8236
+          ],
+          "tr": [
+            0.7771,
+            0.8052
+          ],
+          "br": [
+            0.7758,
+            0.8686
+          ],
+          "bl": [
+            0.4851,
+            0.8876
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/audi-a3-de78315c4491-front-20.webp",
+        "width": 640,
+        "height": 496,
+        "yawDeg": 20,
+        "widthScale": 1.333,
+        "plateQuad": {
+          "tl": [
+            0.6476,
+            0.8178
+          ],
+          "tr": [
+            0.8705,
+            0.782
+          ],
+          "br": [
+            0.8688,
+            0.8449
+          ],
+          "bl": [
+            0.6468,
+            0.8819
+          ]
+        }
+      }
+    ],
+    "rearViews": [
+      {
+        "src": "/assets/vehicles/audi-a3-de78315c4491-rear-10.webp",
+        "width": 640,
+        "height": 524,
+        "yawDeg": 10,
+        "widthScale": 1.148,
+        "plateQuad": {
+          "tl": [
+            0.4905,
+            0.7014
+          ],
+          "tr": [
+            0.7773,
+            0.6818
+          ],
+          "br": [
+            0.7761,
+            0.7539
+          ],
+          "bl": [
+            0.4903,
+            0.7742
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/audi-a3-de78315c4491-rear-20.webp",
+        "width": 640,
+        "height": 449,
+        "yawDeg": 20,
+        "widthScale": 1.37,
+        "plateQuad": {
+          "tl": [
+            0.6395,
+            0.6817
+          ],
+          "tr": [
+            0.8611,
+            0.6449
+          ],
+          "br": [
+            0.8595,
+            0.7144
+          ],
+          "bl": [
+            0.6388,
+            0.7526
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "bmw-320i",
+    "producer": "blender",
+    "makeModel": "BMW 3 Series Saloon",
+    "category": "saloon",
+    "isElectric": false,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#cbd5e1"
+    ],
+    "ukWeight": 30,
+    "widthMetres": 1.83,
+    "front": {
+      "src": "/assets/vehicles/bmw-320i-3a34b2be63de-front-0.webp",
+      "width": 640,
+      "height": 643,
+      "plateQuad": {
+        "tl": [
+          0.3343,
+          0.8229
+        ],
+        "tr": [
+          0.6682,
+          0.8229
+        ],
+        "br": [
+          0.6676,
+          0.8898
+        ],
+        "bl": [
+          0.3349,
+          0.8898
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/bmw-320i-3a34b2be63de-rear-0.webp",
+      "width": 640,
+      "height": 604,
+      "plateQuad": {
+        "tl": [
+          0.321,
+          0.711
+        ],
+        "tr": [
+          0.6685,
+          0.711
+        ],
+        "br": [
+          0.6678,
+          0.7853
+        ],
+        "bl": [
+          0.3216,
+          0.7853
+        ]
+      }
+    },
+    "frontViews": [
+      {
+        "src": "/assets/vehicles/bmw-320i-3a34b2be63de-front-10.webp",
+        "width": 640,
+        "height": 576,
+        "yawDeg": 10,
+        "widthScale": 1.12,
+        "plateQuad": {
+          "tl": [
+            0.4844,
+            0.8213
+          ],
+          "tr": [
+            0.7746,
+            0.802
+          ],
+          "br": [
+            0.7733,
+            0.8679
+          ],
+          "bl": [
+            0.4842,
+            0.888
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/bmw-320i-3a34b2be63de-front-20.webp",
+        "width": 640,
+        "height": 480,
+        "yawDeg": 20,
+        "widthScale": 1.363,
+        "plateQuad": {
+          "tl": [
+            0.6402,
+            0.7984
+          ],
+          "tr": [
+            0.8595,
+            0.7618
+          ],
+          "br": [
+            0.858,
+            0.8258
+          ],
+          "bl": [
+            0.6395,
+            0.8638
+          ]
+        }
+      }
+    ],
+    "rearViews": [
+      {
+        "src": "/assets/vehicles/bmw-320i-3a34b2be63de-rear-10.webp",
+        "width": 640,
+        "height": 528,
+        "yawDeg": 10,
+        "widthScale": 1.161,
+        "plateQuad": {
+          "tl": [
+            0.4996,
+            0.707
+          ],
+          "tr": [
+            0.7908,
+            0.6871
+          ],
+          "br": [
+            0.7895,
+            0.7598
+          ],
+          "bl": [
+            0.4994,
+            0.7804
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/bmw-320i-3a34b2be63de-rear-20.webp",
+        "width": 640,
+        "height": 428,
+        "yawDeg": 20,
+        "widthScale": 1.429,
+        "plateQuad": {
+          "tl": [
+            0.6444,
+            0.7007
+          ],
+          "tr": [
+            0.862,
+            0.6623
+          ],
+          "br": [
+            0.8604,
+            0.7341
+          ],
+          "bl": [
+            0.6435,
+            0.7739
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "ford-fiesta",
+    "producer": "blender",
+    "makeModel": "Ford Fiesta Hatchback",
+    "category": "hatchback",
+    "isElectric": false,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#cbd5e1"
+    ],
+    "ukWeight": 36,
+    "widthMetres": 1.8,
+    "front": {
+      "src": "/assets/vehicles/ford-fiesta-627613d5cf9e-front-0.webp",
+      "width": 640,
+      "height": 651,
+      "plateQuad": {
+        "tl": [
+          0.338,
+          0.8456
+        ],
+        "tr": [
+          0.6646,
+          0.8456
+        ],
+        "br": [
+          0.6639,
+          0.9102
+        ],
+        "bl": [
+          0.3386,
+          0.9102
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/ford-fiesta-627613d5cf9e-rear-0.webp",
+      "width": 640,
+      "height": 628,
+      "plateQuad": {
+        "tl": [
+          0.3309,
+          0.6861
+        ],
+        "tr": [
+          0.6772,
+          0.6861
+        ],
+        "br": [
+          0.6765,
+          0.7575
+        ],
+        "bl": [
+          0.3315,
+          0.7575
+        ]
+      }
+    },
+    "frontViews": [
+      {
+        "src": "/assets/vehicles/ford-fiesta-627613d5cf9e-front-10.webp",
+        "width": 640,
+        "height": 621,
+        "yawDeg": 10,
+        "widthScale": 1.046,
+        "plateQuad": {
+          "tl": [
+            0.4902,
+            0.8486
+          ],
+          "tr": [
+            0.7941,
+            0.83
+          ],
+          "br": [
+            0.793,
+            0.8941
+          ],
+          "bl": [
+            0.49,
+            0.9134
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/ford-fiesta-627613d5cf9e-front-20.webp",
+        "width": 640,
+        "height": 517,
+        "yawDeg": 20,
+        "widthScale": 1.261,
+        "plateQuad": {
+          "tl": [
+            0.6567,
+            0.8352
+          ],
+          "tr": [
+            0.8897,
+            0.7993
+          ],
+          "br": [
+            0.8881,
+            0.8623
+          ],
+          "bl": [
+            0.6561,
+            0.8995
+          ]
+        }
+      }
+    ],
+    "rearViews": [
+      {
+        "src": "/assets/vehicles/ford-fiesta-627613d5cf9e-rear-10.webp",
+        "width": 640,
+        "height": 547,
+        "yawDeg": 10,
+        "widthScale": 1.17,
+        "plateQuad": {
+          "tl": [
+            0.4875,
+            0.6761
+          ],
+          "tr": [
+            0.7758,
+            0.6573
+          ],
+          "br": [
+            0.7745,
+            0.7267
+          ],
+          "bl": [
+            0.4873,
+            0.7463
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/ford-fiesta-627613d5cf9e-rear-20.webp",
+        "width": 640,
+        "height": 477,
+        "yawDeg": 20,
+        "widthScale": 1.369,
+        "plateQuad": {
+          "tl": [
+            0.6207,
+            0.6606
+          ],
+          "tr": [
+            0.8481,
+            0.625
+          ],
+          "br": [
+            0.8465,
+            0.692
+          ],
+          "bl": [
+            0.6201,
+            0.7289
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "hyundai-tucson",
+    "producer": "blender",
+    "makeModel": "Hyundai Tucson SUV",
+    "category": "suv",
+    "isElectric": false,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#cbd5e1"
+    ],
+    "ukWeight": 32,
+    "widthMetres": 1.87,
+    "front": {
+      "src": "/assets/vehicles/hyundai-tucson-b834a9fe0afe-front-0.webp",
+      "width": 640,
+      "height": 679,
+      "plateQuad": {
+        "tl": [
+          0.3364,
+          0.8752
+        ],
+        "tr": [
+          0.6636,
+          0.8752
+        ],
+        "br": [
+          0.663,
+          0.9371
+        ],
+        "bl": [
+          0.337,
+          0.9371
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/hyundai-tucson-b834a9fe0afe-rear-0.webp",
+      "width": 640,
+      "height": 628,
+      "plateQuad": {
+        "tl": [
+          0.332,
+          0.7596
+        ],
+        "tr": [
+          0.668,
+          0.7596
+        ],
+        "br": [
+          0.6674,
+          0.8286
+        ],
+        "bl": [
+          0.3326,
+          0.8286
+        ]
+      }
+    },
+    "frontViews": [
+      {
+        "src": "/assets/vehicles/hyundai-tucson-b834a9fe0afe-front-10.webp",
+        "width": 640,
+        "height": 617,
+        "yawDeg": 10,
+        "widthScale": 1.109,
+        "plateQuad": {
+          "tl": [
+            0.4838,
+            0.8695
+          ],
+          "tr": [
+            0.7714,
+            0.8512
+          ],
+          "br": [
+            0.7701,
+            0.9122
+          ],
+          "bl": [
+            0.4836,
+            0.9311
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/hyundai-tucson-b834a9fe0afe-front-20.webp",
+        "width": 640,
+        "height": 510,
+        "yawDeg": 20,
+        "widthScale": 1.346,
+        "plateQuad": {
+          "tl": [
+            0.648,
+            0.8533
+          ],
+          "tr": [
+            0.866,
+            0.8183
+          ],
+          "br": [
+            0.8643,
+            0.878
+          ],
+          "bl": [
+            0.6471,
+            0.9143
+          ]
+        }
+      }
+    ],
+    "rearViews": [
+      {
+        "src": "/assets/vehicles/hyundai-tucson-b834a9fe0afe-rear-10.webp",
+        "width": 640,
+        "height": 562,
+        "yawDeg": 10,
+        "widthScale": 1.157,
+        "plateQuad": {
+          "tl": [
+            0.4912,
+            0.745
+          ],
+          "tr": [
+            0.774,
+            0.7264
+          ],
+          "br": [
+            0.7726,
+            0.7927
+          ],
+          "bl": [
+            0.491,
+            0.8119
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/hyundai-tucson-b834a9fe0afe-rear-20.webp",
+        "width": 640,
+        "height": 476,
+        "yawDeg": 20,
+        "widthScale": 1.394,
+        "plateQuad": {
+          "tl": [
+            0.6378,
+            0.7255
+          ],
+          "tr": [
+            0.8537,
+            0.6904
+          ],
+          "br": [
+            0.8521,
+            0.7543
+          ],
+          "bl": [
+            0.6369,
+            0.7905
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "kia-sportage",
+    "producer": "blender",
+    "makeModel": "Kia Sportage SUV",
+    "category": "suv",
+    "isElectric": false,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#cbd5e1"
+    ],
+    "ukWeight": 32,
+    "widthMetres": 1.87,
+    "front": {
+      "src": "/assets/vehicles/kia-sportage-f9d1e9853c98-front-0.webp",
+      "width": 640,
+      "height": 686,
+      "plateQuad": {
+        "tl": [
+          0.3349,
+          0.8449
+        ],
+        "tr": [
+          0.6651,
+          0.8449
+        ],
+        "br": [
+          0.6645,
+          0.9068
+        ],
+        "bl": [
+          0.3355,
+          0.9068
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/kia-sportage-f9d1e9853c98-rear-0.webp",
+      "width": 640,
+      "height": 601,
+      "plateQuad": {
+        "tl": [
+          0.3295,
+          0.7513
+        ],
+        "tr": [
+          0.6705,
+          0.7513
+        ],
+        "br": [
+          0.6699,
+          0.8246
+        ],
+        "bl": [
+          0.3301,
+          0.8246
+        ]
+      }
+    },
+    "frontViews": [
+      {
+        "src": "/assets/vehicles/kia-sportage-f9d1e9853c98-front-10.webp",
+        "width": 640,
+        "height": 621,
+        "yawDeg": 10,
+        "widthScale": 1.108,
+        "plateQuad": {
+          "tl": [
+            0.4809,
+            0.8459
+          ],
+          "tr": [
+            0.7713,
+            0.828
+          ],
+          "br": [
+            0.7702,
+            0.8892
+          ],
+          "bl": [
+            0.4807,
+            0.9078
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/kia-sportage-f9d1e9853c98-front-20.webp",
+        "width": 640,
+        "height": 511,
+        "yawDeg": 20,
+        "widthScale": 1.338,
+        "plateQuad": {
+          "tl": [
+            0.6395,
+            0.8361
+          ],
+          "tr": [
+            0.8611,
+            0.8012
+          ],
+          "br": [
+            0.8594,
+            0.8617
+          ],
+          "bl": [
+            0.6387,
+            0.8978
+          ]
+        }
+      }
+    ],
+    "rearViews": [
+      {
+        "src": "/assets/vehicles/kia-sportage-f9d1e9853c98-rear-10.webp",
+        "width": 640,
+        "height": 542,
+        "yawDeg": 10,
+        "widthScale": 1.15,
+        "plateQuad": {
+          "tl": [
+            0.4918,
+            0.7363
+          ],
+          "tr": [
+            0.7805,
+            0.717
+          ],
+          "br": [
+            0.7792,
+            0.787
+          ],
+          "bl": [
+            0.4916,
+            0.8071
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/kia-sportage-f9d1e9853c98-rear-20.webp",
+        "width": 640,
+        "height": 465,
+        "yawDeg": 20,
+        "widthScale": 1.374,
+        "plateQuad": {
+          "tl": [
+            0.6426,
+            0.717
+          ],
+          "tr": [
+            0.8653,
+            0.6808
+          ],
+          "br": [
+            0.8638,
+            0.7482
+          ],
+          "bl": [
+            0.6418,
+            0.7859
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "toyota-yaris",
+    "producer": "blender",
+    "makeModel": "Toyota GR Yaris",
+    "category": "hatchback",
+    "isElectric": false,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#cbd5e1"
+    ],
+    "ukWeight": 28,
+    "widthMetres": 1.8,
+    "front": {
+      "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-front-0.webp",
+      "width": 640,
+      "height": 635,
+      "plateQuad": {
+        "tl": [
+          0.3361,
+          0.7163
+        ],
+        "tr": [
+          0.6639,
+          0.7163
+        ],
+        "br": [
+          0.6633,
+          0.7832
+        ],
+        "bl": [
+          0.3367,
+          0.7832
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-rear-0.webp",
+      "width": 640,
+      "height": 573,
+      "plateQuad": {
+        "tl": [
+          0.3386,
+          0.8012
+        ],
+        "tr": [
+          0.6614,
+          0.8012
+        ],
+        "br": [
+          0.6608,
+          0.8736
+        ],
+        "bl": [
+          0.3392,
+          0.8736
+        ]
+      }
+    },
+    "frontViews": [
+      {
+        "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-front-10.webp",
+        "width": 640,
+        "height": 578,
+        "yawDeg": 10,
+        "widthScale": 1.11,
+        "plateQuad": {
+          "tl": [
+            0.4774,
+            0.7097
+          ],
+          "tr": [
+            0.7651,
+            0.6922
+          ],
+          "br": [
+            0.764,
+            0.7579
+          ],
+          "bl": [
+            0.4772,
+            0.7761
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-front-20.webp",
+        "width": 640,
+        "height": 475,
+        "yawDeg": 20,
+        "widthScale": 1.346,
+        "plateQuad": {
+          "tl": [
+            0.6295,
+            0.7011
+          ],
+          "tr": [
+            0.8486,
+            0.6672
+          ],
+          "br": [
+            0.8472,
+            0.7322
+          ],
+          "bl": [
+            0.6287,
+            0.7672
+          ]
+        }
+      }
+    ],
+    "rearViews": [
+      {
+        "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-rear-10.webp",
+        "width": 640,
+        "height": 521,
+        "yawDeg": 10,
+        "widthScale": 1.132,
+        "plateQuad": {
+          "tl": [
+            0.4699,
+            0.7855
+          ],
+          "tr": [
+            0.7477,
+            0.7655
+          ],
+          "br": [
+            0.7466,
+            0.8356
+          ],
+          "bl": [
+            0.4699,
+            0.8563
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-rear-20.webp",
+        "width": 640,
+        "height": 444,
+        "yawDeg": 20,
+        "widthScale": 1.353,
+        "plateQuad": {
+          "tl": [
+            0.6059,
+            0.7646
+          ],
+          "tr": [
+            0.8206,
+            0.7268
+          ],
+          "br": [
+            0.8191,
+            0.7944
+          ],
+          "bl": [
+            0.6051,
+            0.8335
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "ford-focus",
+    "producer": "blender",
+    "makeModel": "Ford Focus Hatchback",
+    "category": "hatchback",
+    "isElectric": false,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#cbd5e1"
+    ],
+    "ukWeight": 32,
+    "widthMetres": 1.83,
+    "front": {
+      "src": "/assets/vehicles/ford-focus-1234f39d3dd6-front-0.webp",
+      "width": 640,
+      "height": 651,
+      "plateQuad": {
+        "tl": [
+          0.3337,
+          0.8571
+        ],
+        "tr": [
+          0.6663,
+          0.8571
+        ],
+        "br": [
+          0.6657,
+          0.9227
+        ],
+        "bl": [
+          0.3343,
+          0.9227
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/ford-focus-1234f39d3dd6-rear-0.webp",
+      "width": 640,
+      "height": 643,
+      "plateQuad": {
+        "tl": [
+          0.3227,
+          0.7757
+        ],
+        "tr": [
+          0.6773,
+          0.7757
+        ],
+        "br": [
+          0.6766,
+          0.8468
+        ],
+        "bl": [
+          0.3234,
+          0.8468
+        ]
+      }
+    },
+    "frontViews": [
+      {
+        "src": "/assets/vehicles/ford-focus-1234f39d3dd6-front-10.webp",
+        "width": 640,
+        "height": 605,
+        "yawDeg": 10,
+        "widthScale": 1.079,
+        "plateQuad": {
+          "tl": [
+            0.4899,
+            0.858
+          ],
+          "tr": [
+            0.7901,
+            0.8386
+          ],
+          "br": [
+            0.7886,
+            0.9034
+          ],
+          "bl": [
+            0.4897,
+            0.9236
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/ford-focus-1234f39d3dd6-front-20.webp",
+        "width": 640,
+        "height": 484,
+        "yawDeg": 20,
+        "widthScale": 1.36,
+        "plateQuad": {
+          "tl": [
+            0.6535,
+            0.8384
+          ],
+          "tr": [
+            0.8725,
+            0.8015
+          ],
+          "br": [
+            0.8708,
+            0.8648
+          ],
+          "bl": [
+            0.6526,
+            0.903
+          ]
+        }
+      }
+    ],
+    "rearViews": [
+      {
+        "src": "/assets/vehicles/ford-focus-1234f39d3dd6-rear-10.webp",
+        "width": 640,
+        "height": 542,
+        "yawDeg": 10,
+        "widthScale": 1.216,
+        "plateQuad": {
+          "tl": [
+            0.4898,
+            0.7604
+          ],
+          "tr": [
+            0.7735,
+            0.7412
+          ],
+          "br": [
+            0.7721,
+            0.81
+          ],
+          "bl": [
+            0.4896,
+            0.83
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/ford-focus-1234f39d3dd6-rear-20.webp",
+        "width": 640,
+        "height": 456,
+        "yawDeg": 20,
+        "widthScale": 1.465,
+        "plateQuad": {
+          "tl": [
+            0.6291,
+            0.7399
+          ],
+          "tr": [
+            0.8456,
+            0.7034
+          ],
+          "br": [
+            0.8441,
+            0.7704
+          ],
+          "bl": [
+            0.6283,
+            0.8082
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "renault-clio",
+    "producer": "blender",
+    "makeModel": "Renault Clio Williams",
+    "category": "hatchback",
+    "isElectric": false,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#cbd5e1"
+    ],
+    "ukWeight": 22,
+    "widthMetres": 1.72,
+    "front": {
+      "src": "/assets/vehicles/renault-clio-3bf4032fed6f-front-0.webp",
+      "width": 640,
+      "height": 683,
+      "plateQuad": {
+        "tl": [
+          0.3375,
+          0.8309
+        ],
+        "tr": [
+          0.6625,
+          0.8309
+        ],
+        "br": [
+          0.6618,
+          0.892
+        ],
+        "bl": [
+          0.3382,
+          0.892
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/renault-clio-3bf4032fed6f-rear-0.webp",
+      "width": 640,
+      "height": 659,
+      "plateQuad": {
+        "tl": [
+          0.3322,
+          0.7247
+        ],
+        "tr": [
+          0.6678,
+          0.7247
+        ],
+        "br": [
+          0.6672,
+          0.7903
+        ],
+        "bl": [
+          0.3328,
+          0.7903
+        ]
+      }
+    },
+    "frontViews": [
+      {
+        "src": "/assets/vehicles/renault-clio-3bf4032fed6f-front-10.webp",
+        "width": 640,
+        "height": 627,
+        "yawDeg": 10,
+        "widthScale": 1.095,
+        "plateQuad": {
+          "tl": [
+            0.4722,
+            0.8302
+          ],
+          "tr": [
+            0.7615,
+            0.8122
+          ],
+          "br": [
+            0.7602,
+            0.8727
+          ],
+          "bl": [
+            0.472,
+            0.8912
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/renault-clio-3bf4032fed6f-front-20.webp",
+        "width": 640,
+        "height": 514,
+        "yawDeg": 20,
+        "widthScale": 1.341,
+        "plateQuad": {
+          "tl": [
+            0.621,
+            0.8159
+          ],
+          "tr": [
+            0.8392,
+            0.7814
+          ],
+          "br": [
+            0.8377,
+            0.8407
+          ],
+          "bl": [
+            0.6203,
+            0.8763
+          ]
+        }
+      }
+    ],
+    "rearViews": [
+      {
+        "src": "/assets/vehicles/renault-clio-3bf4032fed6f-rear-10.webp",
+        "width": 640,
+        "height": 580,
+        "yawDeg": 10,
+        "widthScale": 1.161,
+        "plateQuad": {
+          "tl": [
+            0.4756,
+            0.7116
+          ],
+          "tr": [
+            0.7573,
+            0.694
+          ],
+          "br": [
+            0.756,
+            0.7577
+          ],
+          "bl": [
+            0.4754,
+            0.776
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/renault-clio-3bf4032fed6f-rear-20.webp",
+        "width": 640,
+        "height": 494,
+        "yawDeg": 20,
+        "widthScale": 1.387,
+        "plateQuad": {
+          "tl": [
+            0.6097,
+            0.6941
+          ],
+          "tr": [
+            0.8274,
+            0.6603
+          ],
+          "br": [
+            0.826,
+            0.7222
+          ],
+          "bl": [
+            0.6091,
+            0.757
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "volvo-xc60",
+    "producer": "blender",
+    "makeModel": "Volvo XC60 SUV",
+    "category": "suv",
+    "isElectric": false,
+    "isClassic": false,
+    "allowRecolor": false,
+    "colors": [
+      "#cbd5e1"
+    ],
+    "ukWeight": 28,
+    "widthMetres": 1.9,
+    "front": {
+      "src": "/assets/vehicles/volvo-xc60-74678271158c-front-0.webp",
+      "width": 640,
+      "height": 700,
+      "plateQuad": {
+        "tl": [
+          0.3396,
+          0.8853
+        ],
+        "tr": [
+          0.6604,
+          0.8853
+        ],
+        "br": [
+          0.6598,
+          0.9441
+        ],
+        "bl": [
+          0.3402,
+          0.9441
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/volvo-xc60-74678271158c-rear-0.webp",
+      "width": 640,
+      "height": 598,
+      "plateQuad": {
+        "tl": [
+          0.3394,
+          0.7763
+        ],
+        "tr": [
+          0.6606,
+          0.7763
+        ],
+        "br": [
+          0.66,
+          0.8456
+        ],
+        "bl": [
+          0.34,
+          0.8456
+        ]
+      }
+    },
+    "frontViews": [
+      {
+        "src": "/assets/vehicles/volvo-xc60-74678271158c-front-10.webp",
+        "width": 640,
+        "height": 629,
+        "yawDeg": 10,
+        "widthScale": 1.135,
+        "plateQuad": {
+          "tl": [
+            0.4843,
+            0.8681
+          ],
+          "tr": [
+            0.7594,
+            0.8507
+          ],
+          "br": [
+            0.7582,
+            0.9078
+          ],
+          "bl": [
+            0.4841,
+            0.9258
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/volvo-xc60-74678271158c-front-20.webp",
+        "width": 640,
+        "height": 524,
+        "yawDeg": 20,
+        "widthScale": 1.377,
+        "plateQuad": {
+          "tl": [
+            0.6431,
+            0.8444
+          ],
+          "tr": [
+            0.8513,
+            0.8111
+          ],
+          "br": [
+            0.8498,
+            0.8667
+          ],
+          "bl": [
+            0.6422,
+            0.9011
+          ]
+        }
+      }
+    ],
+    "rearViews": [
+      {
+        "src": "/assets/vehicles/volvo-xc60-74678271158c-rear-10.webp",
+        "width": 640,
+        "height": 546,
+        "yawDeg": 10,
+        "widthScale": 1.127,
+        "plateQuad": {
+          "tl": [
+            0.49,
+            0.7599
+          ],
+          "tr": [
+            0.7673,
+            0.7409
+          ],
+          "br": [
+            0.7661,
+            0.8076
+          ],
+          "bl": [
+            0.4899,
+            0.8274
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/volvo-xc60-74678271158c-rear-20.webp",
+        "width": 640,
+        "height": 458,
+        "yawDeg": 20,
+        "widthScale": 1.378,
+        "plateQuad": {
+          "tl": [
+            0.6445,
+            0.7379
+          ],
+          "tr": [
+            0.8527,
+            0.7021
+          ],
+          "br": [
+            0.8512,
+            0.7659
+          ],
+          "bl": [
+            0.6436,
+            0.8032
+          ]
+        }
+      }
+    ]
+  }
+]

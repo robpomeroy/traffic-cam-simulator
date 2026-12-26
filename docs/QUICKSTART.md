@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- **Node.js** `22.19+` (tested on `v22.22.2`)
+- **Node.js** `22.23.4+` (tested on `v26.15.1`)
 - **npm** `10+`
 - **Optional (for baking new vehicle sprites only):** [Blender 5.3+](SPRITE_BAKER.md)
 

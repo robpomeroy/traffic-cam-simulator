@@ -13,6 +13,8 @@ export interface RoadCameraConfig {
   nearZ: number;
   /** Farthest Z distance in metres (near vanishing point) */
   farZ: number;
+  /** Optional vehicle width readability multiplier (e.g. 1.22 on wide multi-lane motorways) */
+  vehicleScaleBoost?: number;
 }
 
 export interface ProjectedPoint {
@@ -39,7 +41,8 @@ export function projectRoadPoint(
   const z = Math.max(1.5, depthZM);
   const x = cam.vpX + (lateralXM * cam.focalX) / z;
   const y = cam.vpY + (cam.cameraHeightM * cam.focalY) / z;
-  const widthNorm = (vehicleWidthM * cam.focalX) / z;
+  const boost = cam.vehicleScaleBoost ?? 1;
+  const widthNorm = (vehicleWidthM * boost * cam.focalX) / z;
 
   // Smooth fade-in/out near the far horizon so vehicles never pop in
   const fadeStart = cam.farZ * 0.85;

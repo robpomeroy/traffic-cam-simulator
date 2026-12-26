@@ -1,7 +1,7 @@
 import type { GeneratedPlate, PlateMixWeights } from './plate/types';
 import type { RoadCameraConfig } from './traffic/perspective';
 
-export type SceneId = 'abbey-road' | 'car-park';
+export type SceneId = 'abbey-road' | 'car-park' | 'motorway' | 'country-lane';
 export type PaceLevel = 'quiet' | 'normal' | 'busy';
 export type QualityTier = 'low' | 'medium' | 'high' | 'ultra';
 export type DrivingSide = 'left' | 'right';
@@ -26,10 +26,29 @@ export interface VehicleSpriteAngle {
   plateQuad: PlateQuad;
 }
 
+export interface YawSpriteAngle extends VehicleSpriteAngle {
+  /** Canonical camera yaw in degrees [0..45] (vehicle on right side of camera, inner flank visible). */
+  yawDeg: number;
+  /** Trimmed silhouette width multiplier relative to the 0° straight-on sprite (default 1). */
+  widthScale?: number;
+}
+
+export interface VehicleModel3d {
+  /** Safe local path to a .glb/.gltf model under /assets/models/ */
+  glbSrc: string;
+  /** Normalized plate centre [x, y, z] in metres relative to the scaled model */
+  frontPlatePos: [number, number, number];
+  rearPlatePos: [number, number, number];
+  /** Optional material names to tint with vehicle paint colorHex */
+  bodyMaterialNames?: string[];
+  /** Optional material names whose emissiveIntensity tracks brakeIntensity */
+  brakeMaterialNames?: string[];
+}
+
 export interface VehicleDefinition {
   id: string;
   makeModel: string;
-  category: 'hatchback' | 'suv' | 'saloon' | 'ev' | 'supermini' | 'van' | 'taxi' | 'bus';
+  category: 'hatchback' | 'suv' | 'saloon' | 'ev' | 'supermini' | 'van' | 'taxi' | 'bus' | 'hgv';
   isElectric: boolean;
   isClassic: boolean;
   allowRecolor: boolean;
@@ -39,6 +58,12 @@ export interface VehicleDefinition {
   widthMetres: number;
   front: VehicleSpriteAngle;
   rear: VehicleSpriteAngle;
+  /** Optional multi-yaw front sprites (e.g. 10°, 20°) for wide multi-lane scenes. */
+  frontViews?: YawSpriteAngle[];
+  /** Optional multi-yaw rear sprites (e.g. 10°, 20°) for wide multi-lane scenes. */
+  rearViews?: YawSpriteAngle[];
+  /** Optional real 3D glTF model for ThreeSceneCompositor (eliminates crabbing at all angles). */
+  model3d?: VehicleModel3d;
 }
 
 export interface TrafficLane {
@@ -58,6 +83,14 @@ export interface TrafficLane {
   };
   /** Whether sprite should be horizontally flipped for this lane */
   flipX: boolean;
+  /** Optional allowlist of vehicle categories permitted in this lane */
+  allowedCategories?: VehicleDefinition['category'][];
+  /** Optional per-category weight multipliers for this lane */
+  categoryWeights?: Partial<Record<VehicleDefinition['category'], number>>;
+  /** Optional horizontal screen offset [normalized] to compensate for asymmetric backdrops */
+  vpXOffset?: number;
+  /** When true, prefer vehicles with multi-yaw sprites (frontViews & rearViews) for wide outer lanes */
+  requireMultiYaw?: boolean;
 }
 
 export interface SceneDefinition {
@@ -111,4 +144,8 @@ export interface SimulatorSettings {
   plateScale: 1 | 1.35;
   renderMode: RenderMode;
   plateWeights: PlateMixWeights;
+  /** Optional procedural Web Audio traffic sound (off by default) */
+  audioEnabled: boolean;
+  /** Master volume for procedural traffic audio [0..1] */
+  audioVolume: number;
 }

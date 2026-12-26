@@ -160,10 +160,21 @@ describe('ControlsController', () => {
     await Promise.resolve();
     expect(switchRenderMode).toHaveBeenCalledWith('3d');
 
-    // Scene switch & reset
+    // Scene switch (cycles Abbey Road -> Car Park -> Motorway -> Country Lane) & direct selector
     document.getElementById('btn-scene')!.click();
     await Promise.resolve();
     expect(settings.sceneId).toBe('car-park');
+    (document.querySelector('[data-scene="motorway"]') as HTMLButtonElement).click();
+    await Promise.resolve();
+    expect(settings.sceneId).toBe('motorway');
+
+    // Traffic audio toggle & volume slider
+    (document.querySelector('[data-audio="on"]') as HTMLButtonElement).click();
+    expect(settings.audioEnabled).toBe(true);
+    const volRange = document.getElementById('audio-volume-range') as HTMLInputElement;
+    volRange.value = '80';
+    volRange.dispatchEvent(new Event('input'));
+    expect(settings.audioVolume).toBeCloseTo(0.8, 2);
 
     document.getElementById('btn-reset')!.click();
     await Promise.resolve();

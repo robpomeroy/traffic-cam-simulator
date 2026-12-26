@@ -68,6 +68,62 @@ describe('initTrafficCamApp()', () => {
     expect(cancelAnimationFrame).toHaveBeenCalled();
   });
 
+  it('applies persisted audioEnabled on startup and silences audio when tab is hidden', async () => {
+    const masterGain = { value: 0, setTargetAtTime: vi.fn() };
+    const createNode = () => ({
+      type: 'triangle',
+      buffer: null as unknown,
+      loop: false,
+      gain: { value: 0, setTargetAtTime: vi.fn() },
+      frequency: { value: 0, setTargetAtTime: vi.fn() },
+      Q: { value: 0, setTargetAtTime: vi.fn() },
+      pan: { value: 0, setTargetAtTime: vi.fn() },
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn(),
+    });
+    const mockCtx = {
+      currentTime: 0,
+      sampleRate: 44100,
+      state: 'suspended',
+      destination: {},
+      resume: vi.fn(() => Promise.resolve()),
+      close: vi.fn(() => Promise.resolve()),
+      createGain: vi.fn(() => ({ ...createNode(), gain: masterGain })),
+      createOscillator: vi.fn(() => createNode()),
+      createBiquadFilter: vi.fn(() => createNode()),
+      createStereoPanner: vi.fn(() => createNode()),
+      createBuffer: vi.fn((_c: number, len: number) => ({ getChannelData: () => new Float32Array(len) })),
+      createBufferSource: vi.fn(() => createNode()),
+    };
+    const AudioCtxCtor = vi.fn(function () {
+      return mockCtx;
+    });
+    vi.stubGlobal('AudioContext', AudioCtxCtor);
+    localStorage.setItem(
+      'traffic-cam-settings-v2',
+      JSON.stringify({ audioEnabled: true, audioVolume: 0.6 })
+    );
+
+    const destroy = initTrafficCamApp();
+    expect(AudioCtxCtor).toHaveBeenCalledTimes(1);
+    expect(mockCtx.resume).toHaveBeenCalledTimes(1);
+
+    masterGain.setTargetAtTime.mockClear();
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    expect(masterGain.setTargetAtTime).toHaveBeenCalledWith(0, 0, expect.any(Number));
+
+    mockCtx.resume.mockClear();
+    document.dispatchEvent(new Event('pointerdown'));
+    expect(mockCtx.resume).toHaveBeenCalledTimes(1);
+
+    destroy();
+    expect(mockCtx.close).toHaveBeenCalledTimes(1);
+  });
+
   it('aborts boot callbacks cleanly if destroyed before preload resolves', async () => {
     const destroy = initTrafficCamApp();
     destroy();

@@ -21,6 +21,10 @@ export function mountAppDom(): void {
       <div id="load-error-banner" hidden></div>
       <p id="render-mode-hint"></p>
       <dialog id="settings-dialog">
+        <button data-scene="abbey-road"></button>
+        <button data-scene="car-park"></button>
+        <button data-scene="motorway"></button>
+        <button data-scene="country-lane"></button>
         <input id="quality-range" type="range" min="0" max="3" />
         <span id="quality-label"></span>
         <button data-render-mode="2.5d"></button>
@@ -35,6 +39,10 @@ export function mountAppDom(): void {
         <button data-plate-scale="1.35"></button>
         <button data-plate-preset="uk-standard"></button>
         <button data-plate-preset="uk-classic"></button>
+        <button data-audio="off"></button>
+        <button data-audio="on"></button>
+        <input id="audio-volume-range" type="range" min="0" max="100" step="5" value="50" />
+        <span id="audio-volume-label">50%</span>
       </dialog>
       <dialog id="about-dialog"></dialog>
       <div id="plate-popup" hidden>

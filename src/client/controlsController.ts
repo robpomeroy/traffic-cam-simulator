@@ -27,6 +27,15 @@ function isVehicleOnScreen(v: ActiveVehicle, cw: number, ch: number): boolean {
   );
 }
 
+export const SCENE_ORDER: SceneId[] = ['abbey-road', 'car-park', 'motorway', 'country-lane'];
+
+const SCENE_SHORT_LABELS: Record<SceneId, string> = {
+  'abbey-road': 'Abbey Road',
+  'car-park': 'Car Park',
+  motorway: 'Motorway',
+  'country-lane': 'Country Lane',
+};
+
 export interface ControlsControllerOptions {
   compositors: CompositorManager;
   sim: TrafficSimulation;
@@ -37,6 +46,7 @@ export interface ControlsControllerOptions {
   onApplySimScene: (sceneId: SceneId) => void;
   nextSceneLoadSeq: () => number;
   getSceneLoadSeq: () => number;
+  onAudioChange?: (enabled: boolean, volume: number) => void;
 }
 
 export class ControlsController {
@@ -63,27 +73,33 @@ export class ControlsController {
   private aboutDialog = requireEl<HTMLDialogElement>('about-dialog');
   private qualityRange = requireEl<HTMLInputElement>('quality-range');
   private qualityLabel = requireEl<HTMLElement>('quality-label');
+  private audioVolumeRange = requireEl<HTMLInputElement>('audio-volume-range');
+  private audioVolumeLabel = requireEl<HTMLElement>('audio-volume-label');
 
   private popup = requireEl<HTMLElement>('plate-popup');
   private popupPlateCanvas = requireEl<HTMLCanvasElement>('popup-plate-canvas');
   private popupMeta = requireEl<HTMLElement>('plate-popup-meta');
 
+  private sceneBtns: HTMLButtonElement[];
   private renderModeBtns: HTMLButtonElement[];
   private sideBtns: HTMLButtonElement[];
   private speedBtns: HTMLButtonElement[];
   private plateScaleBtns: HTMLButtonElement[];
   private platePresetBtns: HTMLButtonElement[];
+  private audioBtns: HTMLButtonElement[];
 
   private selectedVehicleUid: number | null = null;
   private onFullscreenChange: () => void;
   private onKeyDown: (e: KeyboardEvent) => void;
 
   constructor(private opts: ControlsControllerOptions) {
+    this.sceneBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-scene]')];
     this.renderModeBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-render-mode]')];
     this.sideBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-side]')];
     this.speedBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-speed]')];
     this.plateScaleBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-plate-scale]')];
     this.platePresetBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-plate-preset]')];
+    this.audioBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-audio]')];
 
     attachDialogLightDismiss(this.settingsDialog);
     attachDialogLightDismiss(this.aboutDialog);
@@ -182,8 +198,10 @@ export class ControlsController {
 
     const scene = SCENES[settings.sceneId];
     this.camBadgeText.textContent = `${scene.name} · ${settings.drivingSide === 'left' ? 'UK Left' : 'Right'}`;
-    this.btnScene.querySelector('.btn-label')!.textContent =
-      settings.sceneId === 'abbey-road' ? 'Abbey Road' : 'Car Park';
+    this.btnScene.querySelector('.btn-label')!.textContent = SCENE_SHORT_LABELS[settings.sceneId];
+    this.sceneBtns.forEach((el) => {
+      el.setAttribute('aria-pressed', String(el.dataset.scene === settings.sceneId));
+    });
     this.btnPace.querySelector('.btn-label')!.textContent =
       `Pace: ${settings.pace.charAt(0).toUpperCase() + settings.pace.slice(1)}`;
     this.btnPause.setAttribute('aria-pressed', String(settings.paused));
@@ -222,6 +240,13 @@ export class ControlsController {
       const active = Boolean(preset && matchesPlatePreset(settings.plateWeights, preset));
       el.setAttribute('aria-pressed', String(active));
     });
+    this.audioBtns.forEach((el) => {
+      const isOn = el.dataset.audio === 'on';
+      el.setAttribute('aria-pressed', String(isOn === settings.audioEnabled));
+    });
+    const volPct = Math.round(settings.audioVolume * 100);
+    if (this.audioVolumeRange) this.audioVolumeRange.value = String(volPct);
+    if (this.audioVolumeLabel) this.audioVolumeLabel.textContent = `${volPct}%`;
   }
 
   public checkPopupBounds(cw: number, ch: number): void {
@@ -278,20 +303,41 @@ export class ControlsController {
     }
   }
 
-  private bindEvents(): void {
-    this.btnScene.addEventListener('click', async () => {
-      const seq = this.opts.nextSceneLoadSeq();
-      const settings = this.opts.getSettings();
-      settings.sceneId = settings.sceneId === 'abbey-road' ? 'car-park' : 'abbey-road';
-      this.closePopup();
-      saveSettings(settings);
-      this.syncUiFromSettings();
-      const scene = SCENES[settings.sceneId];
+  private async selectScene(sceneId: SceneId): Promise<void> {
+    const seq = this.opts.nextSceneLoadSeq();
+    const settings = this.opts.getSettings();
+    settings.sceneId = sceneId;
+    this.closePopup();
+    saveSettings(settings);
+    this.syncUiFromSettings();
+    const scene = SCENES[settings.sceneId];
+    try {
       await this.opts.compositors
         .getActiveCompositor()
         .preloadSceneAndFleet(scene, this.opts.getActiveFleet());
       if (seq !== this.opts.getSceneLoadSeq()) return;
       this.opts.onApplySimScene(scene.id);
+    } catch {
+      if (seq === this.opts.getSceneLoadSeq()) {
+        this.loadErrorBanner.hidden = false;
+      }
+    }
+  }
+
+  private bindEvents(): void {
+    this.btnScene.addEventListener('click', () => {
+      const settings = this.opts.getSettings();
+      const idx = SCENE_ORDER.indexOf(settings.sceneId);
+      const nextScene = SCENE_ORDER[(idx + 1) % SCENE_ORDER.length];
+      void this.selectScene(nextScene);
+    });
+
+    this.sceneBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const requested = btn.dataset.scene as SceneId | undefined;
+        if (!requested || !Object.prototype.hasOwnProperty.call(SCENES, requested)) return;
+        void this.selectScene(requested);
+      });
     });
 
     this.btnPace.addEventListener('click', () => {
@@ -308,9 +354,8 @@ export class ControlsController {
     this.btnRandom.addEventListener('click', async () => {
       const seq = this.opts.nextSceneLoadSeq();
       const settings = this.opts.getSettings();
-      const scenes: SceneId[] = ['abbey-road', 'car-park'];
       const paces: PaceLevel[] = ['quiet', 'normal', 'busy'];
-      const nextScene = scenes[Math.floor(Math.random() * scenes.length)];
+      const nextScene = SCENE_ORDER[Math.floor(Math.random() * SCENE_ORDER.length)];
       const nextPace = paces[Math.floor(Math.random() * paces.length)];
       const sceneChanged = nextScene !== this.opts.getAppliedSceneId();
 
@@ -345,14 +390,21 @@ export class ControlsController {
       this.closePopup();
       this.opts.sim.updateSettings(nextSettings);
       saveSettings(nextSettings);
+      this.opts.onAudioChange?.(nextSettings.audioEnabled, nextSettings.audioVolume);
       this.syncUiFromSettings();
 
       const scene = SCENES[nextSettings.sceneId];
-      await this.opts.compositors
-        .getActiveCompositor()
-        .preloadSceneAndFleet(scene, this.opts.getActiveFleet());
-      if (seq !== this.opts.getSceneLoadSeq()) return;
-      this.opts.onApplySimScene(scene.id);
+      try {
+        await this.opts.compositors
+          .getActiveCompositor()
+          .preloadSceneAndFleet(scene, this.opts.getActiveFleet());
+        if (seq !== this.opts.getSceneLoadSeq()) return;
+        this.opts.onApplySimScene(scene.id);
+      } catch {
+        if (seq === this.opts.getSceneLoadSeq()) {
+          this.loadErrorBanner.hidden = false;
+        }
+      }
     });
 
     this.btnWatch.addEventListener('click', () => this.enterWatchMode());
@@ -444,6 +496,25 @@ export class ControlsController {
         saveSettings(settings);
         this.syncUiFromSettings();
       });
+    });
+
+    this.audioBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const settings = this.opts.getSettings();
+        settings.audioEnabled = btn.dataset.audio === 'on';
+        saveSettings(settings);
+        this.opts.onAudioChange?.(settings.audioEnabled, settings.audioVolume);
+        this.syncUiFromSettings();
+      });
+    });
+
+    this.audioVolumeRange?.addEventListener('input', () => {
+      const settings = this.opts.getSettings();
+      const raw = Number(this.audioVolumeRange!.value);
+      settings.audioVolume = Math.max(0, Math.min(1, Number.isFinite(raw) ? raw / 100 : 0.5));
+      saveSettings(settings);
+      this.opts.onAudioChange?.(settings.audioEnabled, settings.audioVolume);
+      this.syncUiFromSettings();
     });
 
     this.attachCanvas3dPointer(this.opts.compositors.getCanvas3d());

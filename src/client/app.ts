@@ -1,3 +1,4 @@
+import { TrafficAudioEngine } from '../engine/audio/trafficAudio';
 import { QUALITY_CONFIG } from '../engine/render/compositor';
 import { SCENES } from '../engine/traffic/scenes';
 import { TrafficSimulation } from '../engine/traffic/simulation';
@@ -19,6 +20,9 @@ export function initTrafficCamApp(): () => void {
   let appliedSceneId: SceneId = settings.sceneId;
 
   const sim = new TrafficSimulation(SCENES[settings.sceneId], activeFleet, settings);
+  const audio = new TrafficAudioEngine();
+  audio.setVolume(settings.audioVolume);
+  audio.setEnabled(settings.audioEnabled);
 
   let controls: ControlsController;
   const compositors = new CompositorManager({
@@ -54,6 +58,10 @@ export function initTrafficCamApp(): () => void {
     },
     nextSceneLoadSeq: () => ++sceneLoadSeq,
     getSceneLoadSeq: () => sceneLoadSeq,
+    onAudioChange: (enabled, volume) => {
+      audio.setVolume(volume);
+      audio.setEnabled(enabled);
+    },
   });
 
   controls.syncUiFromSettings();
@@ -103,12 +111,19 @@ export function initTrafficCamApp(): () => void {
   let destroyed = false;
 
   const onVisibilityChange = () => {
-    if (!document.hidden) {
+    if (document.hidden) {
+      audio.update(sim.vehicles, settings.paused, true);
+    } else {
       lastTime = performance.now();
       accumulatedDt = 0;
     }
   };
+  const onFirstUserGesture = () => {
+    audio.resumeIfSuspended();
+  };
   document.addEventListener('visibilitychange', onVisibilityChange);
+  document.addEventListener('pointerdown', onFirstUserGesture, { passive: true });
+  document.addEventListener('keydown', onFirstUserGesture, { passive: true });
 
   function frame(now: number): void {
     if (destroyed) return;
@@ -128,7 +143,7 @@ export function initTrafficCamApp(): () => void {
       sim.step(Math.min(0.05, accumulatedDt));
       accumulatedDt = 0;
 
-      const scene = SCENES[settings.sceneId];
+      const scene = SCENES[appliedSceneId];
       const flipped = settings.drivingSide !== scene.defaultDrivingSide;
       const activeCanvas = compositors.getActiveCanvas();
       const { width: cw, height: ch } = compositors.getViewportSize(activeCanvas);
@@ -144,6 +159,7 @@ export function initTrafficCamApp(): () => void {
       );
       controls.setBackdropErrorVisible(activeComp.hasBackdropError(scene));
       controls.checkPopupBounds(cw, ch);
+      audio.update(sim.vehicles, settings.paused, document.hidden, cw, ch);
     }
 
     rafId = requestAnimationFrame(frame);
@@ -155,7 +171,10 @@ export function initTrafficCamApp(): () => void {
     destroyed = true;
     cancelAnimationFrame(rafId);
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    document.removeEventListener('pointerdown', onFirstUserGesture);
+    document.removeEventListener('keydown', onFirstUserGesture);
     controls.destroy();
+    audio.dispose();
     compositors.dispose();
   };
 }

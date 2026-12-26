@@ -15,18 +15,59 @@ const PACE_SPAWN_INTERVAL: Record<PaceLevel, [number, number]> = {
   busy: [1.3, 2.6],
 };
 
-function pickWeightedVehicle(fleet: VehicleDefinition[]): VehicleDefinition {
-  const total = fleet.reduce((sum, v) => sum + v.ukWeight, 0);
-  let r = Math.random() * total;
-  for (const v of fleet) {
-    r -= v.ukWeight;
-    if (r <= 0) return v;
+function pickWeightedVehicle(
+  fleet: VehicleDefinition[],
+  lane?: TrafficLane
+): VehicleDefinition {
+  const candidates =
+    lane?.allowedCategories && lane.allowedCategories.length > 0
+      ? fleet.filter((v) => lane.allowedCategories!.includes(v.category))
+      : fleet;
+  const pool = candidates.length > 0 ? candidates : fleet;
+  const weightOf = (v: VehicleDefinition): number => {
+    const mult = lane?.categoryWeights?.[v.category] ?? 1;
+    return Math.max(0, v.ukWeight * mult);
+  };
+  const total = pool.reduce((sum, v) => sum + weightOf(v), 0);
+  let chosen = pool[0];
+  if (total > 0) {
+    let r = Math.random() * total;
+    for (const v of pool) {
+      r -= weightOf(v);
+      if (r <= 0) {
+        chosen = v;
+        break;
+      }
+    }
   }
-  return fleet[0];
+  // Prefer multi-yaw sprites within the chosen category so heavy vehicles (HGV/van/bus) stay eligible
+  if (lane?.requireMultiYaw) {
+    const sameCatYaw = pool.filter(
+      (v) =>
+        v.category === chosen.category &&
+        v.frontViews &&
+        v.frontViews.length > 0 &&
+        v.rearViews &&
+        v.rearViews.length > 0
+    );
+    if (sameCatYaw.length > 0) {
+      const catTotal = sameCatYaw.reduce((sum, v) => sum + weightOf(v), 0);
+      if (catTotal <= 0) return sameCatYaw[0];
+      let r = Math.random() * catTotal;
+      for (const v of sameCatYaw) {
+        r -= weightOf(v);
+        if (r <= 0) return v;
+      }
+      return sameCatYaw[0];
+    }
+  }
+  return chosen;
 }
 
 function vehicleLengthMetres(def: VehicleDefinition): number {
   switch (def.category) {
+    case 'hgv':
+      return 12.2;
     case 'bus':
       return 10.2;
     case 'van':
@@ -37,8 +78,10 @@ function vehicleLengthMetres(def: VehicleDefinition): number {
 }
 
 function getNearExitDepth(nearZ: number, def: VehicleDefinition): number {
-  // Keep tall vehicles (buses) active longer so their upper deck clears the viewport before removal
-  return def.category === 'bus' ? Math.max(1.2, nearZ - 1.8) : nearZ;
+  // Keep tall vehicles (buses/HGVs) active longer so their upper roof clears the viewport before removal
+  return def.category === 'bus' || def.category === 'hgv'
+    ? Math.max(1.2, nearZ - 1.8)
+    : nearZ;
 }
 
 export class TrafficSimulation {
@@ -80,7 +123,11 @@ export class TrafficSimulation {
       v.lateralXM = eff.lateralXM;
       v.flipX = eff.flipX;
       const proj = projectRoadPoint(cam, v.lateralXM, v.depthZM, v.def.widthMetres);
-      v.x = proj.x;
+      const vpOffset =
+        this.settings.drivingSide !== this.scene.defaultDrivingSide
+          ? -(lane.vpXOffset ?? 0)
+          : (lane.vpXOffset ?? 0);
+      v.x = proj.x + vpOffset;
       v.y = proj.y;
       v.widthNorm = proj.widthNorm;
       v.opacity = proj.opacity;
@@ -110,7 +157,7 @@ export class TrafficSimulation {
 
     const cam = this.getActiveCamera();
     const { nearZ, farZ } = cam;
-    const def = pickWeightedVehicle(this.fleet);
+    const def = pickWeightedVehicle(this.fleet, lane);
     const spawnZ =
       overrideDepthZM ??
       (lane.direction === 'approaching' ? farZ : getNearExitDepth(nearZ, def));
@@ -151,7 +198,11 @@ export class TrafficSimulation {
       lateralXM: eff.lateralXM,
       speedMps: cruise,
       maxSpeedMps: cruise,
-      x: proj.x,
+      x:
+        proj.x +
+        (this.settings.drivingSide !== this.scene.defaultDrivingSide
+          ? -(lane.vpXOffset ?? 0)
+          : (lane.vpXOffset ?? 0)),
       y: proj.y,
       widthNorm: proj.widthNorm,
       opacity: proj.opacity,
@@ -262,7 +313,11 @@ export class TrafficSimulation {
       }
 
       const proj = projectRoadPoint(stepCam, v.lateralXM, v.depthZM, v.def.widthMetres);
-      v.x = proj.x;
+      const vpOffset =
+        this.settings.drivingSide !== this.scene.defaultDrivingSide
+          ? -(lane.vpXOffset ?? 0)
+          : (lane.vpXOffset ?? 0);
+      v.x = proj.x + vpOffset;
       v.y = proj.y;
       v.widthNorm = proj.widthNorm;
       v.opacity = proj.opacity;
