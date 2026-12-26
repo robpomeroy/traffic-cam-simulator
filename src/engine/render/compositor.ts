@@ -218,8 +218,7 @@ export class SceneCompositor {
       const screenXNorm = drivingSideFlipped ? v.x + (1 - 2 * scene.camera.vpX) : v.x;
       const cx = drawX + screenXNorm * drawW;
       const by = drawY + v.y * drawH;
-      // Intentionally center sprites at cx (ignoring baked anchorX) so contact shadows
-      // and motorway lane calibrations tuned against centered sprites stay aligned.
+      // Center sprites on the lane x coordinate to stay aligned with contact shadows and road markings.
       const vx = cx - vw * 0.5;
       const vy = by - vh;
 

@@ -69,7 +69,7 @@ describe('isValidVehicleDefinition', () => {
       isValidVehicleDefinition({
         ...validSample,
         frontViews: [
-          { ...validSample.front, yawDeg: 10, widthScale: 1.35, anchorX: 0.45 },
+          { ...validSample.front, yawDeg: 10, widthScale: 1.35 },
         ],
       })
     ).toBe(true);
@@ -86,14 +86,6 @@ describe('isValidVehicleDefinition', () => {
         ...validSample,
         rearViews: [
           { ...validSample.rear, yawDeg: 10, widthScale: 0 },
-        ],
-      })
-    ).toBe(false);
-    expect(
-      isValidVehicleDefinition({
-        ...validSample,
-        rearViews: [
-          { ...validSample.rear, yawDeg: 10, anchorX: 1.5 },
         ],
       })
     ).toBe(false);

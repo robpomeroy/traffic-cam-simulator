@@ -258,15 +258,6 @@ function isValidYawAngle(angle: unknown): boolean {
   ) {
     return false;
   }
-  if (
-    a.anchorX !== undefined &&
-    (typeof a.anchorX !== 'number' ||
-      !Number.isFinite(a.anchorX) ||
-      a.anchorX < 0 ||
-      a.anchorX > 1)
-  ) {
-    return false;
-  }
   return true;
 }
 

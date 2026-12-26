@@ -156,7 +156,7 @@ describe('SceneCompositor (2.5D)', () => {
     comp.dispose();
   });
 
-  it('preloads and renders multi-yaw variants with widthScale and anchorX mirroring', async () => {
+  it('preloads and renders multi-yaw variants with widthScale and horizontal mirroring', async () => {
     installMockImage({ naturalWidth: 1920, naturalHeight: 1080 });
     const ctx = createMockContext2d();
     installCanvasGetContextMock(ctx);
@@ -170,7 +170,6 @@ describe('SceneCompositor (2.5D)', () => {
           src: '/assets/vehicles/yaw-front-20.webp',
           yawDeg: 20,
           widthScale: 1.7,
-          anchorX: 0.4,
         },
       ],
     };

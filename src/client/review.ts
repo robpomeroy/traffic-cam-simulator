@@ -146,7 +146,7 @@ export async function initReviewPage(): Promise<void> {
         extras?: VehicleDefinition['frontViews']
       ) => {
         if (targetYaw === 0 || !extras || extras.length === 0) {
-          return { ...base, yawDeg: 0, widthScale: 1, anchorX: 0.5 };
+          return { ...base, yawDeg: 0, widthScale: 1 };
         }
         return extras.reduce((best, cur) =>
           Math.abs(cur.yawDeg - targetYaw) < Math.abs(best.yawDeg - targetYaw) ? cur : best
@@ -165,8 +165,8 @@ export async function initReviewPage(): Promise<void> {
       ]);
 
       if (seq !== renderSeq) return;
-      drawLanePreview(frontCanvas, backdrop, fImg, fMask, null, fAngle.plateQuad, frontPlateCanvas, colorHex, def.allowRecolor, 'front', false, fAngle.yawDeg > 0 && mirrorLeft, fAngle.anchorX ?? 0.5);
-      drawLanePreview(rearCanvas, backdrop, rImg, rMask, rBrakes, rAngle.plateQuad, rearPlateCanvas, colorHex, def.allowRecolor, 'rear', showBrakes, rAngle.yawDeg > 0 && mirrorLeft, rAngle.anchorX ?? 0.5);
+      drawLanePreview(frontCanvas, backdrop, fImg, fMask, null, fAngle.plateQuad, frontPlateCanvas, colorHex, def.allowRecolor, 'front', false, fAngle.yawDeg > 0 && mirrorLeft);
+      drawLanePreview(rearCanvas, backdrop, rImg, rMask, rBrakes, rAngle.plateQuad, rearPlateCanvas, colorHex, def.allowRecolor, 'rear', showBrakes, rAngle.yawDeg > 0 && mirrorLeft);
     }
   }
 
@@ -190,8 +190,7 @@ function drawLanePreview(
   allowRecolor: boolean,
   side: 'front' | 'rear',
   showBrakes: boolean,
-  flipX = false,
-  rawAnchorX = 0.5
+  flipX = false
 ): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -225,8 +224,7 @@ function drawLanePreview(
   const scale = Math.min(maxW / spriteImg.naturalWidth, maxH / spriteImg.naturalHeight);
   const vw = spriteImg.naturalWidth * scale;
   const vh = spriteImg.naturalHeight * scale;
-  const anchorX = flipX ? 1 - rawAnchorX : rawAnchorX;
-  const vx = cw / 2 - vw * anchorX;
+  const vx = cw / 2 - vw * 0.5;
   const by = ch * 0.88;
   const vy = by - vh;
 

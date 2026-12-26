@@ -31,8 +31,6 @@ export interface YawSpriteAngle extends VehicleSpriteAngle {
   yawDeg: number;
   /** Trimmed silhouette width multiplier relative to the 0° straight-on sprite (default 1). */
   widthScale?: number;
-  /** Horizontal ground-contact anchor [0..1] inside the trimmed sprite (default 0.5). */
-  anchorX?: number;
 }
 
 export interface VehicleModel3d {

@@ -159,11 +159,6 @@ async function main() {
         }
 
         const revision = hashFiles(staged.map((s) => s.tmpFile));
-        const remapAnchorX = (anchorU, crop) => {
-          if (typeof anchorU !== 'number' || !Number.isFinite(anchorU)) return 0.5;
-          const val = (anchorU * crop.origW - crop.minX) / crop.cropW;
-          return Number(Math.max(0, Math.min(1, val)).toFixed(4));
-        };
 
         const builtByName = new Map();
         for (const s of staged) {
@@ -184,7 +179,6 @@ async function main() {
           height: item.trim.height,
           yawDeg: item.viewMeta.canonicalYawDeg ?? 0,
           widthScale: Number((item.trim.crop.cropW / baseTrim.crop.cropW).toFixed(3)),
-          anchorX: remapAnchorX(item.viewMeta.anchorU, item.trim.crop),
           plateQuad: remapQuadToCrop(item.viewMeta.plateQuad, item.trim.crop),
         });
 

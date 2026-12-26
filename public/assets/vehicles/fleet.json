@@ -380,7 +380,6 @@
         "height": 603,
         "yawDeg": 10,
         "widthScale": 1.105,
-        "anchorX": 0.4339,
         "plateQuad": {
           "tl": [
             0.4853,
@@ -406,7 +405,6 @@
         "height": 496,
         "yawDeg": 20,
         "widthScale": 1.333,
-        "anchorX": 0.4404,
         "plateQuad": {
           "tl": [
             0.6476,
@@ -434,7 +432,6 @@
         "height": 524,
         "yawDeg": 10,
         "widthScale": 1.148,
-        "anchorX": 0.4399,
         "plateQuad": {
           "tl": [
             0.4905,
@@ -460,7 +457,6 @@
         "height": 449,
         "yawDeg": 20,
         "widthScale": 1.37,
-        "anchorX": 0.4335,
         "plateQuad": {
           "tl": [
             0.6395,
@@ -548,7 +544,6 @@
         "height": 576,
         "yawDeg": 10,
         "widthScale": 1.12,
-        "anchorX": 0.4247,
         "plateQuad": {
           "tl": [
             0.4844,
@@ -574,7 +569,6 @@
         "height": 480,
         "yawDeg": 20,
         "widthScale": 1.363,
-        "anchorX": 0.4221,
         "plateQuad": {
           "tl": [
             0.6402,
@@ -602,7 +596,6 @@
         "height": 528,
         "yawDeg": 10,
         "widthScale": 1.161,
-        "anchorX": 0.4396,
         "plateQuad": {
           "tl": [
             0.4996,
@@ -628,7 +621,6 @@
         "height": 428,
         "yawDeg": 20,
         "widthScale": 1.429,
-        "anchorX": 0.4278,
         "plateQuad": {
           "tl": [
             0.6444,
@@ -716,7 +708,6 @@
         "height": 621,
         "yawDeg": 10,
         "widthScale": 1.046,
-        "anchorX": 0.445,
         "plateQuad": {
           "tl": [
             0.4902,
@@ -742,7 +733,6 @@
         "height": 517,
         "yawDeg": 20,
         "widthScale": 1.261,
-        "anchorX": 0.4544,
         "plateQuad": {
           "tl": [
             0.6567,
@@ -770,7 +760,6 @@
         "height": 547,
         "yawDeg": 10,
         "widthScale": 1.17,
-        "anchorX": 0.4447,
         "plateQuad": {
           "tl": [
             0.4875,
@@ -796,7 +785,6 @@
         "height": 477,
         "yawDeg": 20,
         "widthScale": 1.369,
-        "anchorX": 0.4232,
         "plateQuad": {
           "tl": [
             0.6207,
@@ -884,7 +872,6 @@
         "height": 617,
         "yawDeg": 10,
         "widthScale": 1.109,
-        "anchorX": 0.4282,
         "plateQuad": {
           "tl": [
             0.4838,
@@ -910,7 +897,6 @@
         "height": 510,
         "yawDeg": 20,
         "widthScale": 1.346,
-        "anchorX": 0.4371,
         "plateQuad": {
           "tl": [
             0.648,
@@ -938,7 +924,6 @@
         "height": 562,
         "yawDeg": 10,
         "widthScale": 1.157,
-        "anchorX": 0.4365,
         "plateQuad": {
           "tl": [
             0.4912,
@@ -964,7 +949,6 @@
         "height": 476,
         "yawDeg": 20,
         "widthScale": 1.394,
-        "anchorX": 0.4288,
         "plateQuad": {
           "tl": [
             0.6378,
@@ -1052,7 +1036,6 @@
         "height": 621,
         "yawDeg": 10,
         "widthScale": 1.108,
-        "anchorX": 0.4306,
         "plateQuad": {
           "tl": [
             0.4809,
@@ -1078,7 +1061,6 @@
         "height": 511,
         "yawDeg": 20,
         "widthScale": 1.338,
-        "anchorX": 0.4349,
         "plateQuad": {
           "tl": [
             0.6395,
@@ -1106,7 +1088,6 @@
         "height": 542,
         "yawDeg": 10,
         "widthScale": 1.15,
-        "anchorX": 0.4416,
         "plateQuad": {
           "tl": [
             0.4918,
@@ -1132,7 +1113,6 @@
         "height": 465,
         "yawDeg": 20,
         "widthScale": 1.374,
-        "anchorX": 0.4368,
         "plateQuad": {
           "tl": [
             0.6426,
@@ -1168,7 +1148,7 @@
     "ukWeight": 28,
     "widthMetres": 1.8,
     "front": {
-      "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-rear-0.webp",
+      "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-front-0.webp",
       "width": 640,
       "height": 635,
       "plateQuad": {
@@ -1191,7 +1171,7 @@
       }
     },
     "rear": {
-      "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-front-0.webp",
+      "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-rear-0.webp",
       "width": 640,
       "height": 573,
       "plateQuad": {
@@ -1215,12 +1195,11 @@
     },
     "frontViews": [
       {
-        "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-rear-10.webp",
+        "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-front-10.webp",
         "width": 640,
         "height": 578,
         "yawDeg": 10,
         "widthScale": 1.11,
-        "anchorX": 0.4388,
         "plateQuad": {
           "tl": [
             0.4774,
@@ -1241,12 +1220,11 @@
         }
       },
       {
-        "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-rear-20.webp",
+        "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-front-20.webp",
         "width": 640,
         "height": 475,
         "yawDeg": 20,
         "widthScale": 1.346,
-        "anchorX": 0.4457,
         "plateQuad": {
           "tl": [
             0.6295,
@@ -1269,12 +1247,11 @@
     ],
     "rearViews": [
       {
-        "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-front-10.webp",
+        "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-rear-10.webp",
         "width": 640,
         "height": 521,
         "yawDeg": 10,
         "widthScale": 1.132,
-        "anchorX": 0.4327,
         "plateQuad": {
           "tl": [
             0.4699,
@@ -1295,12 +1272,11 @@
         }
       },
       {
-        "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-front-20.webp",
+        "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-rear-20.webp",
         "width": 640,
         "height": 444,
         "yawDeg": 20,
         "widthScale": 1.353,
-        "anchorX": 0.4259,
         "plateQuad": {
           "tl": [
             0.6059,
@@ -1388,7 +1364,6 @@
         "height": 605,
         "yawDeg": 10,
         "widthScale": 1.079,
-        "anchorX": 0.4279,
         "plateQuad": {
           "tl": [
             0.4899,
@@ -1414,7 +1389,6 @@
         "height": 484,
         "yawDeg": 20,
         "widthScale": 1.36,
-        "anchorX": 0.4353,
         "plateQuad": {
           "tl": [
             0.6535,
@@ -1442,7 +1416,6 @@
         "height": 542,
         "yawDeg": 10,
         "widthScale": 1.216,
-        "anchorX": 0.4311,
         "plateQuad": {
           "tl": [
             0.4898,
@@ -1468,7 +1441,6 @@
         "height": 456,
         "yawDeg": 20,
         "widthScale": 1.465,
-        "anchorX": 0.4133,
         "plateQuad": {
           "tl": [
             0.6291,
@@ -1556,7 +1528,6 @@
         "height": 627,
         "yawDeg": 10,
         "widthScale": 1.095,
-        "anchorX": 0.4333,
         "plateQuad": {
           "tl": [
             0.4722,
@@ -1582,7 +1553,6 @@
         "height": 514,
         "yawDeg": 20,
         "widthScale": 1.341,
-        "anchorX": 0.4379,
         "plateQuad": {
           "tl": [
             0.621,
@@ -1610,7 +1580,6 @@
         "height": 580,
         "yawDeg": 10,
         "widthScale": 1.161,
-        "anchorX": 0.4376,
         "plateQuad": {
           "tl": [
             0.4756,
@@ -1636,7 +1605,6 @@
         "height": 494,
         "yawDeg": 20,
         "widthScale": 1.387,
-        "anchorX": 0.4269,
         "plateQuad": {
           "tl": [
             0.6097,
@@ -1724,7 +1692,6 @@
         "height": 629,
         "yawDeg": 10,
         "widthScale": 1.135,
-        "anchorX": 0.4233,
         "plateQuad": {
           "tl": [
             0.4843,
@@ -1750,7 +1717,6 @@
         "height": 524,
         "yawDeg": 20,
         "widthScale": 1.377,
-        "anchorX": 0.4288,
         "plateQuad": {
           "tl": [
             0.6431,
@@ -1778,7 +1744,6 @@
         "height": 546,
         "yawDeg": 10,
         "widthScale": 1.127,
-        "anchorX": 0.4286,
         "plateQuad": {
           "tl": [
             0.49,
@@ -1804,7 +1769,6 @@
         "height": 458,
         "yawDeg": 20,
         "widthScale": 1.378,
-        "anchorX": 0.4301,
         "plateQuad": {
           "tl": [
             0.6445,

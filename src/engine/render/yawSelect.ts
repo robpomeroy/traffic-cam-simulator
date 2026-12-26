@@ -40,7 +40,6 @@ export function selectSpriteView(
     ...baseAngle,
     yawDeg: 0,
     widthScale: 1,
-    anchorX: 0.5,
   };
 
   const extras = direction === 'approaching' ? def.frontViews : def.rearViews;

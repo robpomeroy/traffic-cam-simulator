@@ -10,12 +10,12 @@ const multiYawVehicle: VehicleDefinition = {
   ...base,
   id: 'yaw-test-car',
   frontViews: [
-    { ...base.front, src: '/assets/vehicles/yaw-front-10.webp', yawDeg: 10, widthScale: 1.35, anchorX: 0.44 },
-    { ...base.front, src: '/assets/vehicles/yaw-front-20.webp', yawDeg: 20, widthScale: 1.72, anchorX: 0.39 },
+    { ...base.front, src: '/assets/vehicles/yaw-front-10.webp', yawDeg: 10, widthScale: 1.35 },
+    { ...base.front, src: '/assets/vehicles/yaw-front-20.webp', yawDeg: 20, widthScale: 1.72 },
   ],
   rearViews: [
-    { ...base.rear, src: '/assets/vehicles/yaw-rear-10.webp', yawDeg: 10, widthScale: 1.35, anchorX: 0.44 },
-    { ...base.rear, src: '/assets/vehicles/yaw-rear-20.webp', yawDeg: 20, widthScale: 1.72, anchorX: 0.39 },
+    { ...base.rear, src: '/assets/vehicles/yaw-rear-10.webp', yawDeg: 10, widthScale: 1.35 },
+    { ...base.rear, src: '/assets/vehicles/yaw-rear-20.webp', yawDeg: 20, widthScale: 1.72 },
   ],
 };
 
@@ -47,7 +47,7 @@ describe('selectSpriteView', () => {
     const leftOuter = selectSpriteView(multiYawVehicle, 'departing', -11.2, 30, false);
     expect(leftOuter.angle.yawDeg).toBe(20);
     expect(leftOuter.flipX).toBe(true);
-    expect(leftOuter.angle.anchorX).toBe(0.39);
+    expect(leftOuter.angle.widthScale).toBe(1.72);
   });
 
   it('computeLaneReferenceDepth locks each motorway lane to a constant yaw throughout its path', () => {
