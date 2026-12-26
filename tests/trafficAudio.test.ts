@@ -129,10 +129,11 @@ describe('TrafficAudioEngine', () => {
     expect(mockCtx.close).toHaveBeenCalledTimes(1);
   });
 
-  it('binds voices stably per vehicleUid, suspends when hidden, and guards NaN/offscreen vehicles', () => {
+  it('binds voices stably per vehicleUid, suspends after fade when hidden, and never spams resume on autoplay block', () => {
+    vi.useFakeTimers();
     const mockCtx = {
       ...makeAudioContextMock(),
-      state: 'running',
+      state: 'suspended',
       suspend: vi.fn(() => Promise.resolve()),
     };
     vi.stubGlobal(
@@ -143,6 +144,7 @@ describe('TrafficAudioEngine', () => {
     );
     const engine = new TrafficAudioEngine();
     engine.setEnabled(true);
+    mockCtx.resume.mockClear();
 
     const v1 = makeVeh(1, 20, 'hatchback', false);
     const v2 = makeVeh(2, 15, 'ev', true);
@@ -154,15 +156,27 @@ describe('TrafficAudioEngine', () => {
     // NaN lateralXM must not throw
     v1.lateralXM = Number.NaN;
 
+    // While autoplay-blocked (state === 'suspended' without engine suspend), update() must NOT spam resume()
     engine.update([v1, v2, offscreen], false, false, 1280, 720);
-    // Swap distances: v1 now closer than v2 — voice bindings must remain stable without changing osc.type
+    engine.update([v1, v2], false, false, 1280, 720);
+    expect(mockCtx.resume).not.toHaveBeenCalled();
+
+    // Once running, paused/hidden schedules suspend after fade-out delay (no immediate click)
+    mockCtx.state = 'running';
     v1.depthZM = 10;
     v2.depthZM = 25;
     engine.update([v1, v2], false, false, 1280, 720);
-
-    // Paused/hidden suspends running AudioContext
     engine.update([v1], false, true, 1280, 720);
+    expect(mockCtx.suspend).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(300);
     expect(mockCtx.suspend).toHaveBeenCalledTimes(1);
+
+    // Resuming from engine-initiated suspend calls resume() once
+    mockCtx.state = 'suspended';
+    engine.update([v1], false, false, 1280, 720);
+    expect(mockCtx.resume).toHaveBeenCalledTimes(1);
+
     engine.dispose();
+    vi.useRealTimers();
   });
 });

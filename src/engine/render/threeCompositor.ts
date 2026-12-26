@@ -164,6 +164,7 @@ export class ThreeSceneCompositor {
     sceneDef: SceneDefinition,
     fleet: VehicleDefinition[]
   ): Promise<void> {
+    this.gltfLoader.clearFailed();
     const modelPreload = this.gltfLoader.preload(fleet);
     const versionedSrc = versionedAssetUrl(sceneDef.backdropSrc);
     if (this.pendingBackdropSrc === versionedSrc && this.pendingBackdropPromise) {

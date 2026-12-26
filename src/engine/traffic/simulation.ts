@@ -112,6 +112,11 @@ export class TrafficSimulation {
       : this.scene.camera;
   }
 
+  private getEffectiveVpXOffset(lane: TrafficLane): number {
+    const offset = lane.vpXOffset ?? 0;
+    return this.settings.drivingSide !== this.scene.defaultDrivingSide ? -offset : offset;
+  }
+
   public updateSettings(settings: SimulatorSettings): void {
     this.settings = settings;
     const cam = this.getActiveCamera();
@@ -123,11 +128,7 @@ export class TrafficSimulation {
       v.lateralXM = eff.lateralXM;
       v.flipX = eff.flipX;
       const proj = projectRoadPoint(cam, v.lateralXM, v.depthZM, v.def.widthMetres);
-      const vpOffset =
-        this.settings.drivingSide !== this.scene.defaultDrivingSide
-          ? -(lane.vpXOffset ?? 0)
-          : (lane.vpXOffset ?? 0);
-      v.x = proj.x + vpOffset;
+      v.x = proj.x + this.getEffectiveVpXOffset(lane);
       v.y = proj.y;
       v.widthNorm = proj.widthNorm;
       v.opacity = proj.opacity;
@@ -198,11 +199,7 @@ export class TrafficSimulation {
       lateralXM: eff.lateralXM,
       speedMps: cruise,
       maxSpeedMps: cruise,
-      x:
-        proj.x +
-        (this.settings.drivingSide !== this.scene.defaultDrivingSide
-          ? -(lane.vpXOffset ?? 0)
-          : (lane.vpXOffset ?? 0)),
+      x: proj.x + this.getEffectiveVpXOffset(lane),
       y: proj.y,
       widthNorm: proj.widthNorm,
       opacity: proj.opacity,
@@ -313,11 +310,7 @@ export class TrafficSimulation {
       }
 
       const proj = projectRoadPoint(stepCam, v.lateralXM, v.depthZM, v.def.widthMetres);
-      const vpOffset =
-        this.settings.drivingSide !== this.scene.defaultDrivingSide
-          ? -(lane.vpXOffset ?? 0)
-          : (lane.vpXOffset ?? 0);
-      v.x = proj.x + vpOffset;
+      v.x = proj.x + this.getEffectiveVpXOffset(lane);
       v.y = proj.y;
       v.widthNorm = proj.widthNorm;
       v.opacity = proj.opacity;

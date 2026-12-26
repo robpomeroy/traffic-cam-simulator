@@ -43,6 +43,7 @@ export class GltfVehicleLoader {
   private cache = new Map<string, Group>();
   private loading = new Map<string, Promise<Group | null>>();
   private failed = new Set<string>();
+  private disposed = false;
   private sharedPlateGeo = new PlaneGeometry(0.56, 0.12);
   private sharedShadowGeo = new PlaneGeometry(1, 1);
 
@@ -80,15 +81,22 @@ export class GltfVehicleLoader {
         versionedAssetUrl(glbSrc),
         (gltf: GLTF) => {
           settled = true;
-          this.cache.set(glbSrc, gltf.scene);
           this.loading.delete(glbSrc);
+          if (this.disposed) {
+            this.disposeTemplate(gltf.scene);
+            resolve(null);
+            return;
+          }
+          this.cache.set(glbSrc, gltf.scene);
           resolve(gltf.scene);
         },
         undefined,
         () => {
           settled = true;
-          this.failed.add(glbSrc);
           this.loading.delete(glbSrc);
+          if (!this.disposed) {
+            this.failed.add(glbSrc);
+          }
           resolve(null);
         }
       );
@@ -207,32 +215,42 @@ export class GltfVehicleLoader {
     };
   }
 
+  private disposeTemplate(
+    template: Group,
+    disposedGeos = new Set<unknown>(),
+    disposedMats = new Set<unknown>(),
+    disposedTexs = new Set<unknown>()
+  ): void {
+    template.traverse((obj) => {
+      if (!(obj instanceof Mesh)) return;
+      if (obj.geometry && !disposedGeos.has(obj.geometry)) {
+        disposedGeos.add(obj.geometry);
+        obj.geometry.dispose();
+      }
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (!m || disposedMats.has(m)) continue;
+        disposedMats.add(m);
+        const rec = m as unknown as Record<string, { dispose?: () => void } | null | undefined>;
+        for (const key of TEXTURE_MAP_KEYS) {
+          const tex = rec[key];
+          if (tex && typeof tex.dispose === 'function' && !disposedTexs.has(tex)) {
+            disposedTexs.add(tex);
+            tex.dispose();
+          }
+        }
+        m.dispose();
+      }
+    });
+  }
+
   public dispose(): void {
+    this.disposed = true;
     const disposedGeos = new Set<unknown>();
     const disposedMats = new Set<unknown>();
     const disposedTexs = new Set<unknown>();
     for (const template of this.cache.values()) {
-      template.traverse((obj) => {
-        if (!(obj instanceof Mesh)) return;
-        if (obj.geometry && !disposedGeos.has(obj.geometry)) {
-          disposedGeos.add(obj.geometry);
-          obj.geometry.dispose();
-        }
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        for (const m of mats) {
-          if (!m || disposedMats.has(m)) continue;
-          disposedMats.add(m);
-          const rec = m as unknown as Record<string, { dispose?: () => void } | null | undefined>;
-          for (const key of TEXTURE_MAP_KEYS) {
-            const tex = rec[key];
-            if (tex && typeof tex.dispose === 'function' && !disposedTexs.has(tex)) {
-              disposedTexs.add(tex);
-              tex.dispose();
-            }
-          }
-          m.dispose();
-        }
-      });
+      this.disposeTemplate(template, disposedGeos, disposedMats, disposedTexs);
     }
     this.sharedPlateGeo.dispose();
     this.sharedShadowGeo.dispose();

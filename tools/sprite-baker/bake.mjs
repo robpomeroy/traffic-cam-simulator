@@ -28,8 +28,7 @@ function findBlenderExecutable() {
     const versions = fs
       .readdirSync(winRoot)
       .filter((d) => /^Blender\s+\d+/i.test(d))
-      .sort()
-      .reverse();
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
     for (const dir of versions) {
       const candidate = path.join(winRoot, dir, 'blender.exe');
       if (fs.existsSync(candidate)) return candidate;

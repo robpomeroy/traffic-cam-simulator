@@ -157,7 +157,7 @@ export function initTrafficCamApp(): () => void {
         settings.plateScale,
         cw > 0 && ch > 0 ? { width: cw, height: ch } : undefined
       );
-      controls.setBackdropErrorVisible(activeComp.hasBackdropError(scene));
+      controls.setBackdropErrorVisible(activeComp.hasBackdropError(SCENES[settings.sceneId]));
       controls.checkPopupBounds(cw, ch);
       audio.update(sim.vehicles, settings.paused, document.hidden, cw, ch);
     }

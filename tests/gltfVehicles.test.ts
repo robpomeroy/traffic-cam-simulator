@@ -99,4 +99,35 @@ describe('GltfVehicleLoader', () => {
     expect(loader.hasModel(def)).toBe(true);
     loader.dispose();
   });
+
+  it('disposes late-arriving glTF scenes if loader was disposed mid-flight', async () => {
+    const loader = new GltfVehicleLoader();
+    const internal = loader as unknown as {
+      loader: { load: (url: string, onLoad: (g: { scene: Group }) => void) => void };
+    };
+    let resolveLoad: ((g: { scene: Group }) => void) | null = null;
+    internal.loader.load = (_url, onLoad) => {
+      resolveLoad = onLoad;
+    };
+    const def: VehicleDefinition = {
+      ...UK_VEHICLE_CATALOG[0],
+      model3d: { glbSrc: '/assets/models/late.glb', frontPlatePos: [0, 0.4, 2], rearPlatePos: [0, 0.5, -2] },
+    };
+    const preloadPromise = loader.preload([def]);
+    loader.dispose();
+
+    const lateScene = new Group();
+    const geo = new BoxGeometry(1, 1, 1);
+    const mat = new MeshStandardMaterial();
+    lateScene.add(new Mesh(geo, mat));
+    const geoDispose = vi.spyOn(geo, 'dispose');
+    const matDispose = vi.spyOn(mat, 'dispose');
+
+    resolveLoad!({ scene: lateScene });
+    await preloadPromise;
+
+    expect(loader.hasModel(def)).toBe(false);
+    expect(geoDispose).toHaveBeenCalledTimes(1);
+    expect(matDispose).toHaveBeenCalledTimes(1);
+  });
 });

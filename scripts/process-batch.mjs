@@ -118,10 +118,11 @@ async function main() {
         !existing?.rear?.sha256 && fs.statSync(rearOut).mtimeMs > fleetJsonMtime && Boolean(rearRaw);
 
       // Process optional multi-yaw sprites before deciding whether to skip this vehicle
-      const processYawList = async (dir, baseMeta, baseCropWidth, prevViews = []) => {
+      const processYawList = async (dir, baseRaw, baseOut, baseMeta, baseCropWidth, prevViews = []) => {
         const prevByDeg = new Map(prevViews.map((v) => [v.yawDeg, v]));
         const list = [];
         let changed = false;
+        let resolvedBaseCropWidth = baseCropWidth;
         for (const yawDeg of [10, 20]) {
           const rawYaw = findLatestArtifact(ARTIFACT_DIR, `${safeId}_${dir}_${yawDeg}`);
           const prev = prevByDeg.get(yawDeg);
@@ -159,11 +160,20 @@ async function main() {
               continue;
             }
             if (interrupted) changed = true;
+            // If yaw has a pre-resize cropWidth but the existing base entry lacked cropWidth, recover it from baseRaw
+            if (yawCropWidth && !resolvedBaseCropWidth && baseRaw) {
+              const baseInfo = await chromaKeyAndTrim(baseRaw, baseOut, targetW);
+              resolvedBaseCropWidth = baseInfo.cropWidth;
+              if (dir === 'front') frontCropWidth = resolvedBaseCropWidth;
+              else rearCropWidth = resolvedBaseCropWidth;
+            }
+            if (yawCropWidth && !resolvedBaseCropWidth) {
+              console.warn(`[batch] Warning: ${outName} missing base cropWidth; defaulting widthScale to 1`);
+            }
             const yQuad = await detectPlateQuad(yawOut, dir === 'rear', { mode: 'bbox' });
-            // Only divide matching coordinate spaces: cropWidth/cropWidth if both exist, else resized width/width
             const widthScale =
-              yawCropWidth && baseCropWidth
-                ? Number((yawCropWidth / Math.max(1, baseCropWidth)).toFixed(3))
+              yawCropWidth && resolvedBaseCropWidth
+                ? Number((yawCropWidth / Math.max(1, resolvedBaseCropWidth)).toFixed(3))
                 : Number((yMeta.width / Math.max(1, baseMeta.width)).toFixed(3));
             list.push({
               src: `/assets/vehicles/${outName}.webp`,
@@ -183,8 +193,8 @@ async function main() {
 
       const fMeta = await sharp(frontOut).metadata();
       const rMeta = await sharp(rearOut).metadata();
-      const frontYawRes = await processYawList('front', fMeta, frontCropWidth, existing?.frontViews ?? []);
-      const rearYawRes = await processYawList('rear', rMeta, rearCropWidth, existing?.rearViews ?? []);
+      const frontYawRes = await processYawList('front', frontRaw, frontOut, fMeta, frontCropWidth, existing?.frontViews ?? []);
+      const rearYawRes = await processYawList('rear', rearRaw, rearOut, rMeta, rearCropWidth, existing?.rearViews ?? []);
 
       if (
         existing &&

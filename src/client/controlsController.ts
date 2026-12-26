@@ -367,15 +367,21 @@ export class ControlsController {
       this.syncUiFromSettings();
 
       const scene = SCENES[settings.sceneId];
-      const preloadPromise = this.opts.compositors
-        .getActiveCompositor()
-        .preloadSceneAndFleet(scene, this.opts.getActiveFleet());
-      if (sceneChanged) {
+      try {
+        const preloadPromise = this.opts.compositors
+          .getActiveCompositor()
+          .preloadSceneAndFleet(scene, this.opts.getActiveFleet());
         await preloadPromise;
         if (seq !== this.opts.getSceneLoadSeq()) return;
-        this.opts.onApplySimScene(scene.id);
-      } else if (scene.lanes[0]) {
-        this.opts.sim.spawnInLane(scene.lanes[0], 32);
+        if (sceneChanged) {
+          this.opts.onApplySimScene(scene.id);
+        } else if (scene.lanes[0]) {
+          this.opts.sim.spawnInLane(scene.lanes[0], 32);
+        }
+      } catch {
+        if (seq === this.opts.getSceneLoadSeq()) {
+          this.loadErrorBanner.hidden = false;
+        }
       }
     });
 
@@ -414,12 +420,21 @@ export class ControlsController {
       this.closePopup();
     });
     this.btnRetryLoad.addEventListener('click', async () => {
+      const seq = this.opts.nextSceneLoadSeq();
       this.loadErrorBanner.hidden = true;
-      const comp = await this.opts.compositors.resolveActiveCompositor();
-      await comp.preloadSceneAndFleet(
-        SCENES[this.opts.getSettings().sceneId],
-        this.opts.getActiveFleet()
-      );
+      const targetSceneId = this.opts.getSettings().sceneId;
+      try {
+        const comp = await this.opts.compositors.resolveActiveCompositor();
+        await comp.preloadSceneAndFleet(SCENES[targetSceneId], this.opts.getActiveFleet());
+        if (seq !== this.opts.getSceneLoadSeq()) return;
+        if (targetSceneId !== this.opts.getAppliedSceneId()) {
+          this.opts.onApplySimScene(targetSceneId);
+        }
+      } catch {
+        if (seq === this.opts.getSceneLoadSeq()) {
+          this.loadErrorBanner.hidden = false;
+        }
+      }
     });
 
     document.addEventListener('fullscreenchange', this.onFullscreenChange);

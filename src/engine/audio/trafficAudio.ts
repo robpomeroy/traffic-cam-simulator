@@ -2,6 +2,7 @@ import type { ActiveVehicle } from '../types';
 
 interface VehicleVoice {
   vehicleUid: number | null;
+  releasedAt: number;
   osc: OscillatorNode;
   oscGain: GainNode;
   filter: BiquadFilterNode;
@@ -11,6 +12,8 @@ interface VehicleVoice {
 }
 
 const MAX_VOICES = 3;
+const VOICE_COOLDOWN_SEC = 0.32;
+const SUSPEND_DELAY_MS = 260;
 
 function createNoiseBuffer(ctx: AudioContext): AudioBuffer {
   const sampleRate = ctx.sampleRate || 44100;
@@ -40,14 +43,37 @@ export class TrafficAudioEngine {
   private voices: VehicleVoice[] = [];
   private enabled = false;
   private volume = 0.5;
+  private suspendedByEngine = false;
+  private suspendTimer: ReturnType<typeof setTimeout> | null = null;
 
   public isEnabled(): boolean {
     return this.enabled;
   }
 
+  private cancelPendingSuspend(): void {
+    if (this.suspendTimer !== null) {
+      clearTimeout(this.suspendTimer);
+      this.suspendTimer = null;
+    }
+  }
+
+  private scheduleSuspend(): void {
+    if (!this.ctx || typeof this.ctx.suspend !== 'function') return;
+    if (this.ctx.state !== 'running' || this.suspendTimer !== null) return;
+    this.suspendTimer = setTimeout(() => {
+      this.suspendTimer = null;
+      if (this.ctx && this.ctx.state === 'running') {
+        this.suspendedByEngine = true;
+        void this.ctx.suspend().catch(() => {});
+      }
+    }, SUSPEND_DELAY_MS);
+  }
+
   public resumeIfSuspended(): void {
     if (!this.enabled || !this.ctx) return;
+    this.cancelPendingSuspend();
     if (this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
+      this.suspendedByEngine = false;
       void this.ctx.resume().catch(() => {});
     }
   }
@@ -64,11 +90,14 @@ export class TrafficAudioEngine {
     this.enabled = enabled;
     if (!enabled) {
       this.silenceAll();
+      this.scheduleSuspend();
       return;
     }
+    this.cancelPendingSuspend();
     this.ensureContext();
     if (this.ctx) {
       if (this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
+        this.suspendedByEngine = false;
         void this.ctx.resume().catch(() => {});
       }
       if (this.masterGain) {
@@ -135,7 +164,7 @@ export class TrafficAudioEngine {
         outGain.connect(masterGain);
 
         osc.start();
-        voices.push({ vehicleUid: null, osc, oscGain, filter, noiseGain, panner, outGain });
+        voices.push({ vehicleUid: null, releasedAt: -Infinity, osc, oscGain, filter, noiseGain, panner, outGain });
       }
 
       noiseSource.start();
@@ -157,6 +186,7 @@ export class TrafficAudioEngine {
     }
     for (const v of this.voices) {
       v.vehicleUid = null;
+      v.releasedAt = now;
       v.outGain.gain.setTargetAtTime(0, now, 0.08);
     }
   }
@@ -173,13 +203,13 @@ export class TrafficAudioEngine {
 
     if (paused || hidden) {
       this.silenceAll();
-      if (this.ctx.state === 'running' && typeof this.ctx.suspend === 'function') {
-        void this.ctx.suspend().catch(() => {});
-      }
+      this.scheduleSuspend();
       return;
     }
 
-    if (this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
+    this.cancelPendingSuspend();
+    if (this.suspendedByEngine && this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
+      this.suspendedByEngine = false;
       void this.ctx.resume().catch(() => {});
     }
 
@@ -215,7 +245,8 @@ export class TrafficAudioEngine {
     for (const voice of this.voices) {
       if (voice.vehicleUid !== null && !activeUids.has(voice.vehicleUid)) {
         voice.vehicleUid = null;
-        voice.outGain.gain.setTargetAtTime(0, now, 0.12);
+        voice.releasedAt = now;
+        voice.outGain.gain.setTargetAtTime(0, now, 0.08);
       }
     }
 
@@ -228,7 +259,10 @@ export class TrafficAudioEngine {
       let voice = assignedByUid.get(veh.uid);
       const isNewBinding = !voice;
       if (!voice) {
-        voice = this.voices.find((v) => v.vehicleUid === null);
+        // Wait for fade-out cooldown before reusing a released voice to avoid waveform-switch clicks
+        voice = this.voices.find(
+          (v) => v.vehicleUid === null && now - v.releasedAt >= VOICE_COOLDOWN_SEC
+        );
         if (!voice) continue;
         voice.vehicleUid = veh.uid;
         assignedByUid.set(veh.uid, voice);
@@ -271,6 +305,7 @@ export class TrafficAudioEngine {
   }
 
   public dispose(): void {
+    this.cancelPendingSuspend();
     if (!this.ctx) return;
     try {
       this.noiseSource?.stop();

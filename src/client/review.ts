@@ -80,12 +80,11 @@ export async function initReviewPage(): Promise<void> {
     const targetYaw = Number(yawSelect?.value ?? 0);
     const mirrorLeft = Boolean(mirrorCheck?.checked);
     const showBrakes = brakesCheck.checked;
-    grid.innerHTML = '';
-
-    for (const { def, source } of items) {
-      if (seq !== renderSeq) return;
-      const card = document.createElement('article');
-      card.className = 'review-card';
+    const fragment = document.createDocumentFragment();
+    const cards = await Promise.all(
+      items.map(async ({ def, source }) => {
+        const card = document.createElement('article');
+        card.className = 'review-card';
 
       const header = document.createElement('div');
       header.className = 'card-header';
@@ -148,7 +147,6 @@ export async function initReviewPage(): Promise<void> {
 
       previews.append(frontCanvas, rearCanvas);
       card.append(header, previews);
-      grid.appendChild(card);
 
       const pickAngle = (
         base: VehicleDefinition['front'],
@@ -174,10 +172,18 @@ export async function initReviewPage(): Promise<void> {
         rAngle.brakeOverlaySrc ? loadImage(rAngle.brakeOverlaySrc) : Promise.resolve(null),
       ]);
 
-      if (seq !== renderSeq) return;
+      if (seq !== renderSeq) return null;
       drawLanePreview(frontCanvas, backdrop, fImg, fMask, null, fAngle.plateQuad, frontPlateCanvas, colorHex, def.allowRecolor, 'front', false, fAngle.yawDeg > 0 && mirrorLeft, fAngle.widthScale ?? 1);
       drawLanePreview(rearCanvas, backdrop, rImg, rMask, rBrakes, rAngle.plateQuad, rearPlateCanvas, colorHex, def.allowRecolor, 'rear', showBrakes, rAngle.yawDeg > 0 && mirrorLeft, rAngle.widthScale ?? 1);
+      return card;
+      })
+    );
+
+    if (seq !== renderSeq) return;
+    for (const card of cards) {
+      if (card) fragment.appendChild(card);
     }
+    grid.replaceChildren(fragment);
   }
 
   colorSelect.addEventListener('change', () => { renderAllCards(); });
