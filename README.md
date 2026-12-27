@@ -12,14 +12,17 @@ Designed for **James** (who loves watching cars and reading UK number plates on 
   - **GB Prefix (`1983–2001`), Suffix (`1963–1983`), & Dateless/Cherished:** Including historic black-and-silver plates.
   - **Republic of Ireland (ROI):** White front & rear plates with EU `IRL` band, Irish county names, and date-validated `YY1`/`YY2` codes.
   - **Visiting Foreign Plates:** Low-frequency French, German, Dutch, Polish, Spanish, and Belgian plates.
-- **Two Launch Scenes:**
+- **Four Realistic Scenes:**
   - **Abbey Road Crossing:** Elevated London high-street view with two-way traffic slowing and stopping at a zebra crossing.
   - **Supermarket Car Park:** Elevated CCTV view over a retail car park aisle.
+  - **UK Motorway:** 6-lane dual carriageway with lane-specific speeds and HGV/van/bus weighting.
+  - **Country Lane:** Quiet rural UK hedgerow road for calm, intermittent spotting.
 - **Dual Vehicle Renderers & Readability Controls:**
   - Switch in Settings between **Photorealistic (2.5D)** sprites and real-time **3D Models** (Three.js).
   - **Plate Readability Boost:** Toggle between `Enhanced (1.35×)` and `Realistic (1×)` bumper plate sizing.
   - **Quality Slider:** Scales resolution and frame rate from `Low` (battery-friendly tablets) up to `Ultra` (4K TVs).
   - **Driving Side Toggle:** Switch between driving on the left (UK) and driving on the right.
+  - **Optional Traffic Audio:** Off by default; lightweight procedural Web Audio API sound driven by the nearest 3 visible vehicles (silent when paused or empty).
 - **iPad & TV Friendly UI:**
   - Large `52×52 px` Quick Bar controls (**Scene**, **Pace**, **Randomise**, **Reset**, **Watch Mode**, **Settings**).
   - **Tap-to-Inspect:** Tap any vehicle to show a large, crisp plate popup that stays open while the vehicle remains in view.

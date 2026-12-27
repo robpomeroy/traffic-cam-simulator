@@ -189,6 +189,7 @@ const VALID_CATEGORIES = new Set<VehicleDefinition['category']>([
   'ev',
   'bus',
   'taxi',
+  'hgv',
 ]);
 
 function isSafeLocalAssetPath(value: unknown): value is string {
@@ -242,6 +243,62 @@ function isValidAngle(angle: unknown): boolean {
   return isValidPlateQuad(a.plateQuad);
 }
 
+function isValidYawAngle(angle: unknown): boolean {
+  if (!isValidAngle(angle)) return false;
+  const a = angle as Record<string, unknown>;
+  if (typeof a.yawDeg !== 'number' || !Number.isFinite(a.yawDeg) || a.yawDeg < 0 || a.yawDeg > 45) {
+    return false;
+  }
+  if (
+    a.widthScale !== undefined &&
+    (typeof a.widthScale !== 'number' ||
+      !Number.isFinite(a.widthScale) ||
+      a.widthScale <= 0 ||
+      a.widthScale > 4)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function isSafeLocalModelPath(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.startsWith('/assets/models/') &&
+    (value.endsWith('.glb') || value.endsWith('.gltf')) &&
+    !value.includes('..') &&
+    !value.includes('//')
+  );
+}
+
+function isVec3Tuple(value: unknown): value is [number, number, number] {
+  return (
+    Array.isArray(value) &&
+    value.length === 3 &&
+    value.every((n) => typeof n === 'number' && Number.isFinite(n))
+  );
+}
+
+function isValidModel3d(model: unknown): boolean {
+  if (!model || typeof model !== 'object') return false;
+  const m = model as Record<string, unknown>;
+  if (!isSafeLocalModelPath(m.glbSrc)) return false;
+  if (!isVec3Tuple(m.frontPlatePos) || !isVec3Tuple(m.rearPlatePos)) return false;
+  if (
+    m.bodyMaterialNames !== undefined &&
+    (!Array.isArray(m.bodyMaterialNames) || !m.bodyMaterialNames.every((s) => typeof s === 'string'))
+  ) {
+    return false;
+  }
+  if (
+    m.brakeMaterialNames !== undefined &&
+    (!Array.isArray(m.brakeMaterialNames) || !m.brakeMaterialNames.every((s) => typeof s === 'string'))
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export function isValidVehicleDefinition(v: unknown): v is VehicleDefinition {
   if (!v || typeof v !== 'object') return false;
   const obj = v as Record<string, unknown>;
@@ -255,6 +312,15 @@ export function isValidVehicleDefinition(v: unknown): v is VehicleDefinition {
   }
   if (typeof obj.ukWeight !== 'number' || !Number.isFinite(obj.ukWeight) || obj.ukWeight < 0) return false;
   if (typeof obj.widthMetres !== 'number' || !Number.isFinite(obj.widthMetres) || obj.widthMetres <= 0) return false;
+  if (obj.frontViews !== undefined && (!Array.isArray(obj.frontViews) || !obj.frontViews.every(isValidYawAngle))) {
+    return false;
+  }
+  if (obj.rearViews !== undefined && (!Array.isArray(obj.rearViews) || !obj.rearViews.every(isValidYawAngle))) {
+    return false;
+  }
+  if (obj.model3d !== undefined && !isValidModel3d(obj.model3d)) {
+    return false;
+  }
   return isValidAngle(obj.front) && isValidAngle(obj.rear);
 }
 

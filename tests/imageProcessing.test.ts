@@ -58,6 +58,11 @@ describe('scripts/lib/imageProcessing.mjs', () => {
     fs.writeFileSync(path.join(dir, 'van_01.png'), 'd');
 
     expect(findLatestArtifact(dir, 'car')).toBe(path.join(dir, 'car_02.jpg'));
+
+    fs.writeFileSync(path.join(dir, 'car_20.png'), 'yaw');
+    expect(findLatestArtifact(dir, 'car', /_(10|20)\.(jpg|png)$/i)).toBe(
+      path.join(dir, 'car_02.jpg')
+    );
   });
 
   it('chromaKeyAndTrim removes border magenta, trims, and preserves interior red', async () => {
@@ -77,6 +82,7 @@ describe('scripts/lib/imageProcessing.mjs', () => {
 
     const meta = await chromaKeyAndTrim(src, out, 20);
     expect(meta.width).toBe(20);
+    expect(meta.cropWidth).toBe(20);
     expect(fs.existsSync(out)).toBe(true);
   });
 

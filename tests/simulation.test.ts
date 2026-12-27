@@ -15,6 +15,8 @@ const BASE_SETTINGS: SimulatorSettings = {
   plateScale: 1,
   renderMode: '3d',
   plateWeights: { ...DEFAULT_UK_PLATE_WEIGHTS },
+  audioEnabled: false,
+  audioVolume: 0.5,
 };
 
 describe('TrafficSimulation — Deadlock & Flow Regression', () => {
@@ -75,5 +77,68 @@ describe('TrafficSimulation — Deadlock & Flow Regression', () => {
     expect(v!.lateralXM).toBeCloseTo(-initialLateral, 5);
     expect(v!.x).not.toBeCloseTo(initialX, 3);
     expect(v!.flipX).toBe(true);
+  });
+
+  it('keeps 6-lane Motorway flowing and enforces lane allowedCategories', () => {
+    const fleet = [
+      ...UK_VEHICLE_CATALOG,
+      { ...UK_VEHICLE_CATALOG[0], id: 'test-hgv', category: 'hgv' as const, widthMetres: 2.55, ukWeight: 100 },
+    ];
+    const sim = new TrafficSimulation(SCENES.motorway, fleet, {
+      ...BASE_SETTINGS,
+      sceneId: 'motorway',
+      renderMode: '2.5d',
+    });
+
+    const fastLane = SCENES.motorway.lanes[0];
+    for (let i = 0; i < 10; i++) {
+      sim.vehicles = [];
+      const spawned = sim.spawnInLane(fastLane, 40);
+      expect(spawned).not.toBeNull();
+      expect(fastLane.allowedCategories).toContain(spawned!.def.category);
+    }
+
+    sim.vehicles = [];
+    const seen = new Set<number>();
+    for (let i = 0; i < 30 * 30; i++) {
+      sim.step(1 / 30);
+      for (const v of sim.vehicles) seen.add(v.uid);
+    }
+    expect(seen.size).toBeGreaterThan(20);
+  });
+
+  it('keeps heavy-vehicle categories eligible on requireMultiYaw lanes', () => {
+    const yawCar = {
+      ...UK_VEHICLE_CATALOG[0],
+      id: 'yaw-car',
+      category: 'hatchback' as const,
+      ukWeight: 10,
+      frontViews: [{ ...UK_VEHICLE_CATALOG[0].front, yawDeg: 20, widthScale: 1.3 }],
+      rearViews: [{ ...UK_VEHICLE_CATALOG[0].rear, yawDeg: 20, widthScale: 1.3 }],
+    };
+    const hgvOnly = {
+      ...UK_VEHICLE_CATALOG[0],
+      id: 'test-hgv',
+      category: 'hgv' as const,
+      widthMetres: 2.55,
+      ukWeight: 1000,
+    };
+    const sim = new TrafficSimulation(SCENES.motorway, [yawCar, hgvOnly], {
+      ...BASE_SETTINGS,
+      sceneId: 'motorway',
+      renderMode: '2.5d',
+    });
+
+    const outerLane = SCENES.motorway.lanes.find((l) => l.requireMultiYaw)!;
+    let sawHgv = false;
+    for (let i = 0; i < 20; i++) {
+      sim.vehicles = [];
+      const spawned = sim.spawnInLane(outerLane, 40);
+      if (spawned?.def.category === 'hgv') {
+        sawHgv = true;
+        break;
+      }
+    }
+    expect(sawHgv).toBe(true);
   });
 });

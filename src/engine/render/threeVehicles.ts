@@ -25,8 +25,9 @@ import type { VehicleDefinition } from '../types';
 
 export interface BuiltVehicleMesh {
   group: Group;
-  paintMat: MeshStandardMaterial;
-  brakeMat: MeshStandardMaterial;
+  paintMat: MeshStandardMaterial | null;
+  brakeMat: MeshStandardMaterial | null;
+  brakeMats?: MeshStandardMaterial[];
   shadowMat: MeshBasicMaterial;
   fadeMaterials: Material[];
   frontPlateMesh: Mesh;
@@ -193,6 +194,36 @@ interface ProfileSpec {
 
 function getProfileSpec(category: VehicleDefinition['category']): ProfileSpec {
   switch (category) {
+    case 'hgv':
+      return {
+        length: 12.2,
+        height: 4.1,
+        wheelRadius: 0.5,
+        bodyProfile: [
+          [-6.1, 0.42],
+          [3.6, 0.42],
+          [3.6, 0.78],
+          [5.95, 0.78],
+          [6.1, 1.3],
+          [5.95, 3.05],
+          [5.4, 3.35],
+          [3.8, 3.35],
+          [3.6, 4.05],
+          [-5.95, 4.1],
+          [-6.1, 3.85],
+        ],
+        glassProfile: [
+          [4.65, 1.75],
+          [5.85, 1.75],
+          [5.65, 2.7],
+          [4.65, 2.7],
+        ],
+        plateY: 0.58,
+        frontPlateZ: 6.14,
+        rearPlateZ: -6.14,
+        headlightY: 0.96,
+        taillightY: 0.88,
+      };
     case 'bus':
       return {
         length: 10.2,

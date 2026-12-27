@@ -20,6 +20,8 @@ export const DEFAULT_SETTINGS: SimulatorSettings = {
   plateScale: 1.35,
   renderMode: '2.5d',
   plateWeights: { ...DEFAULT_UK_PLATE_WEIGHTS },
+  audioEnabled: false,
+  audioVolume: 0.5,
 };
 
 export const QUALITY_TIERS: QualityTier[] = ['low', 'medium', 'high', 'ultra'];
@@ -126,6 +128,17 @@ export function loadSettings(
         ? parsed.renderMode
         : DEFAULT_SETTINGS.renderMode,
       plateWeights,
+      audioEnabled:
+        typeof parsed.audioEnabled === 'boolean'
+          ? parsed.audioEnabled
+          : DEFAULT_SETTINGS.audioEnabled,
+      audioVolume:
+        typeof parsed.audioVolume === 'number' &&
+        Number.isFinite(parsed.audioVolume) &&
+        parsed.audioVolume >= 0 &&
+        parsed.audioVolume <= 1
+          ? parsed.audioVolume
+          : DEFAULT_SETTINGS.audioVolume,
     };
   } catch {
     return { ...DEFAULT_SETTINGS, plateWeights: { ...DEFAULT_UK_PLATE_WEIGHTS } };

@@ -41,6 +41,7 @@ flowchart LR
 │   │   └── review.astro           # Dev-only route (excluded from production dist/)
 │   ├── engine/
 │   │   ├── assets.ts              # ASSET_VERSION, withBase(), & versionedAssetUrl()
+│   │   ├── audio/                 # Procedural Web Audio API synthesizer (TrafficAudioEngine)
 │   │   ├── plate/                 # Date-validated generator, PlateCanvasPool & Canvas2D renderer
 │   │   ├── render/                # SceneCompositor, ThreeSceneCompositor, ThreeAssetPool, tinting & homography
 │   │   ├── traffic/               # DOM-free 3D-to-2D RoadCamera & TrafficSimulation physics
@@ -61,7 +62,7 @@ Vehicles are simulated in physical 3D world coordinates (`lateralXM` from the ro
 ### 2. Dual Renderers & Independent Cameras (`src/engine/render/`)
 Users can switch between **Photorealistic (2.5D)** and **3D Models** in Settings:
 - **Photorealistic (2.5D) (`SceneCompositor` + `homography.ts`):** Composites pre-rendered sprites with tight ground contact shadows, mask-based metallic paint recolouring, pixel-exact `*-rear-brakes.webp` taillight glows, and triangle-subdivided perspective plate warping (`drawPerspectiveQuad()`).
-- **3D Models (`ThreeSceneCompositor` + `threeVehicles.ts`):** Renders sculpted bevelled Three.js vehicles with rotating wheels, emissive brake lights, and anisotropic `CanvasTexture` plates. Uses an optional `camera3d` override in `scenes.ts` so 3D sizing stays independent from 2.5D calibration.
+- **3D Models (`ThreeSceneCompositor` + `threeVehicles.ts`):** Renders sculpted bevelled Three.js vehicles with rotating wheels, emissive brake lights, and anisotropic `CanvasTexture` plates. Uses an optional `camera3d` override in `scenes.ts` so 3D sizing stays independent from 2.5D calibration. Includes an optional `GltfVehicleLoader` hook (`gltfVehicles.ts`) for future optimised `model3d` `.glb` assets; the CC-BY 4.0 fleet models currently ship as baked multi-yaw 2.5D sprites rather than raw `.glb` files.
 
 ### 3. Date-Validated Plate Engine (`src/engine/plate/`)
 `generatePlate()` accepts a `now: Date` parameter and enforces strict real-world release windows:

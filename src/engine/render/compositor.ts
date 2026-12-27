@@ -10,6 +10,7 @@ import type {
 import { drawPerspectiveQuad } from './homography';
 import { QUALITY_CONFIG } from './quality';
 import { tintSpriteWithMask } from './tinting';
+import { computeLaneReferenceDepth, selectSpriteView } from './yawSelect';
 
 export { QUALITY_CONFIG };
 
@@ -41,12 +42,16 @@ export class SceneCompositor {
   ): Promise<void> {
     const urls = new Set<string>([scene.backdropSrc]);
     if (scene.occlusionSrc) urls.add(scene.occlusionSrc);
+    const enqueueAngle = (a: { src: string; paintMaskSrc?: string; brakeOverlaySrc?: string }) => {
+      urls.add(a.src);
+      if (a.paintMaskSrc) urls.add(a.paintMaskSrc);
+      if (a.brakeOverlaySrc) urls.add(a.brakeOverlaySrc);
+    };
     for (const v of fleet) {
-      urls.add(v.front.src);
-      urls.add(v.rear.src);
-      if (v.front.paintMaskSrc) urls.add(v.front.paintMaskSrc);
-      if (v.rear.paintMaskSrc) urls.add(v.rear.paintMaskSrc);
-      if (v.rear.brakeOverlaySrc) urls.add(v.rear.brakeOverlaySrc);
+      enqueueAngle(v.front);
+      enqueueAngle(v.rear);
+      if (v.frontViews) v.frontViews.forEach(enqueueAngle);
+      if (v.rearViews) v.rearViews.forEach(enqueueAngle);
     }
     await Promise.allSettled([...urls].map((u) => this.loadImage(u)));
   }
@@ -179,6 +184,7 @@ export class SceneCompositor {
 
     // Sort back-to-front by 3D depth (largest depthZM first)
     const sorted = [...vehicles].sort((a, b) => b.depthZM - a.depthZM);
+    const laneRefDepthM = computeLaneReferenceDepth(scene.camera);
 
     for (const v of sorted) {
       if (v.opacity <= 0.01) {
@@ -186,8 +192,19 @@ export class SceneCompositor {
         continue;
       }
 
-      const angle = v.direction === 'approaching' ? v.def.front : v.def.rear;
-      const rawImg = this.imageCache.get(angle.src);
+      const view = selectSpriteView(v.def, v.direction, v.lateralXM, laneRefDepthM, v.flipX);
+      let angle = view.angle;
+      let flipX = view.flipX;
+      let cacheKeySuffix = view.cacheKeySuffix;
+      let rawImg = this.imageCache.get(angle.src);
+      // If an optional yaw sprite failed to load, fall back to the straight-on base view
+      if ((!rawImg || !rawImg.complete) && angle.yawDeg > 0) {
+        const base = v.direction === 'approaching' ? v.def.front : v.def.rear;
+        angle = { ...base, yawDeg: 0, widthScale: 1 };
+        flipX = v.flipX;
+        cacheKeySuffix = `${v.direction}:0`;
+        rawImg = this.imageCache.get(angle.src);
+      }
       if (!rawImg || !rawImg.complete) {
         v.screenRect = { x: 0, y: 0, w: 0, h: 0 };
         continue;
@@ -197,12 +214,12 @@ export class SceneCompositor {
       const sprite = this.getTintedSprite(
         rawImg,
         maskImg,
-        `${v.def.id}:${v.direction}`,
+        `${v.def.id}:${cacheKeySuffix}`,
         v.colorHex,
         v.def.allowRecolor
       );
 
-      const vw = v.widthNorm * drawW;
+      const vw = v.widthNorm * drawW * (angle.widthScale ?? 1);
       const vh = vw * (angle.height / angle.width);
 
       // Shift v.x by (1 - 2*vpX) when the backdrop is mirrored so the vanishing point aligns
@@ -210,7 +227,8 @@ export class SceneCompositor {
       const screenXNorm = drivingSideFlipped ? v.x + (1 - 2 * scene.camera.vpX) : v.x;
       const cx = drawX + screenXNorm * drawW;
       const by = drawY + v.y * drawH;
-      const vx = cx - vw / 2;
+      // Center sprites on the lane x coordinate to stay aligned with contact shadows and road markings.
+      const vx = cx - vw * 0.5;
       const vy = by - vh;
 
       v.screenRect = {
@@ -223,29 +241,33 @@ export class SceneCompositor {
       ctx.save();
       ctx.globalAlpha = v.opacity;
 
-      // Tight ground contact shadow + tyre contact patches (avoids hovering look)
-      const shadowGrad = ctx.createRadialGradient(
-        cx,
-        by - vh * 0.015,
-        vw * 0.1,
-        cx,
-        by - vh * 0.015,
-        vw * 0.43
-      );
-      shadowGrad.addColorStop(0, 'rgba(10, 15, 28, 0.72)');
-      shadowGrad.addColorStop(0.65, 'rgba(10, 15, 28, 0.35)');
+      // Ground contact shadow (tilts along the tyre line for angled multi-yaw sprites so cars never float)
+      const yawNorm = Math.min(1, angle.yawDeg / 20);
+      const shadowCy = by - vh * (0.015 + yawNorm * 0.055);
+      const shadowTiltRad =
+        angle.yawDeg > 0 ? ((flipX ? -1 : 1) * angle.yawDeg * 0.42 * Math.PI) / 180 : 0;
+
+      ctx.save();
+      ctx.translate(cx, shadowCy);
+      if (shadowTiltRad !== 0) ctx.rotate(shadowTiltRad);
+      const shadowGrad = ctx.createRadialGradient(0, 0, vw * 0.1, 0, 0, vw * 0.42);
+      shadowGrad.addColorStop(0, 'rgba(10, 15, 28, 0.68)');
+      shadowGrad.addColorStop(0.65, 'rgba(10, 15, 28, 0.3)');
       shadowGrad.addColorStop(1, 'rgba(10, 15, 28, 0)');
       ctx.fillStyle = shadowGrad;
       ctx.beginPath();
-      ctx.ellipse(cx, by - vh * 0.012, vw * 0.43, vh * 0.042, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, vw * 0.42, vh * (angle.yawDeg > 0 ? 0.036 : 0.042), 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
-      // Subtle dark contact patches directly under left & right tyres
-      ctx.fillStyle = 'rgba(10, 15, 28, 0.55)';
-      for (const side of [-1, 1]) {
-        ctx.beginPath();
-        ctx.ellipse(cx + side * vw * 0.33, by - vh * 0.01, vw * 0.09, vh * 0.018, 0, 0, Math.PI * 2);
-        ctx.fill();
+      // Subtle dark contact patches directly under left & right tyres for straight-on sprites
+      if (angle.yawDeg === 0) {
+        ctx.fillStyle = 'rgba(10, 15, 28, 0.55)';
+        for (const side of [-1, 1]) {
+          ctx.beginPath();
+          ctx.ellipse(cx + side * vw * 0.33, by - vh * 0.01, vw * 0.09, vh * 0.018, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       // Selection highlight ring
@@ -260,7 +282,7 @@ export class SceneCompositor {
 
       // Draw vehicle sprite
       ctx.save();
-      if (v.flipX) {
+      if (flipX) {
         ctx.translate(vx + vw, vy);
         ctx.scale(-1, 1);
         ctx.drawImage(sprite, 0, 0, vw, vh);
@@ -275,7 +297,7 @@ export class SceneCompositor {
         if (brakeImg && brakeImg.complete) {
           ctx.save();
           ctx.globalAlpha = v.opacity * v.brakeIntensity;
-          if (v.flipX) {
+          if (flipX) {
             ctx.translate(vx + vw, vy);
             ctx.scale(-1, 1);
             ctx.drawImage(brakeImg, 0, 0, vw, vh);
@@ -291,11 +313,11 @@ export class SceneCompositor {
       const qDef = angle.plateQuad;
 
       const mapPt = ([nx, ny]: [number, number]): [number, number] => [
-        vx + (v.flipX ? 1 - nx : nx) * vw,
+        vx + (flipX ? 1 - nx : nx) * vw,
         vy + ny * vh,
       ];
 
-      const screenQuad: PlateQuad = v.flipX
+      const screenQuad: PlateQuad = flipX
         ? {
             tl: mapPt(qDef.tr),
             tr: mapPt(qDef.tl),

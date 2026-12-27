@@ -15,6 +15,7 @@ describe('ThreeAssetPool & buildVehicleMesh', () => {
       'ev',
       'bus',
       'taxi',
+      'hgv',
     ];
 
     const base = UK_VEHICLE_CATALOG[0];

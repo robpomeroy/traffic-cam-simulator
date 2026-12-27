@@ -6,19 +6,30 @@ import { tintSpriteWithMask } from '../engine/render/tinting';
 import type { PlateQuad, VehicleDefinition } from '../engine/types';
 import { isValidVehicleDefinition, loadExtendedFleet, UK_VEHICLE_CATALOG } from '../engine/vehicles/catalog';
 
+const imageCache = new Map<string, Promise<HTMLImageElement | null>>();
+
 function loadImage(src: string): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
+  const existing = imageCache.get(src);
+  if (existing) return existing;
+  const p = new Promise<HTMLImageElement | null>((resolve) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
+    img.onerror = () => {
+      imageCache.delete(src);
+      resolve(null);
+    };
     img.src = versionedAssetUrl(src);
   });
+  imageCache.set(src, p);
+  return p;
 }
 
 export async function initReviewPage(): Promise<void> {
   const grid = document.getElementById('review-grid')!;
   const countLabel = document.getElementById('review-count')!;
   const colorSelect = document.getElementById('review-color') as HTMLSelectElement;
+  const yawSelect = document.getElementById('review-yaw') as HTMLSelectElement | null;
+  const mirrorCheck = document.getElementById('review-mirror') as HTMLInputElement | null;
   const brakesCheck = document.getElementById('review-brakes') as HTMLInputElement;
 
   const backdrop = await loadImage('/assets/scenes/abbey-road.webp');
@@ -66,13 +77,14 @@ export async function initReviewPage(): Promise<void> {
   async function renderAllCards(): Promise<void> {
     const seq = ++renderSeq;
     const colorHex = colorSelect.value;
+    const targetYaw = Number(yawSelect?.value ?? 0);
+    const mirrorLeft = Boolean(mirrorCheck?.checked);
     const showBrakes = brakesCheck.checked;
-    grid.innerHTML = '';
-
-    for (const { def, source } of items) {
-      if (seq !== renderSeq) return;
-      const card = document.createElement('article');
-      card.className = 'review-card';
+    const fragment = document.createDocumentFragment();
+    const cards = await Promise.all(
+      items.map(async ({ def, source }) => {
+        const card = document.createElement('article');
+        card.className = 'review-card';
 
       const header = document.createElement('div');
       header.className = 'card-header';
@@ -135,24 +147,48 @@ export async function initReviewPage(): Promise<void> {
 
       previews.append(frontCanvas, rearCanvas);
       card.append(header, previews);
-      grid.appendChild(card);
+
+      const pickAngle = (
+        base: VehicleDefinition['front'],
+        extras?: VehicleDefinition['frontViews']
+      ) => {
+        const baseCandidate = { ...base, yawDeg: 0, widthScale: 1 };
+        if (targetYaw === 0 || !extras || extras.length === 0) {
+          return baseCandidate;
+        }
+        return [baseCandidate, ...extras].reduce((best, cur) =>
+          Math.abs(cur.yawDeg - targetYaw) < Math.abs(best.yawDeg - targetYaw) ? cur : best
+        );
+      };
+      const fAngle = pickAngle(def.front, def.frontViews);
+      const rAngle = pickAngle(def.rear, def.rearViews);
 
       // Load images & draw
       const [fImg, fMask, rImg, rMask, rBrakes] = await Promise.all([
-        loadImage(def.front.src),
-        def.front.paintMaskSrc ? loadImage(def.front.paintMaskSrc) : Promise.resolve(null),
-        loadImage(def.rear.src),
-        def.rear.paintMaskSrc ? loadImage(def.rear.paintMaskSrc) : Promise.resolve(null),
-        def.rear.brakeOverlaySrc ? loadImage(def.rear.brakeOverlaySrc) : Promise.resolve(null),
+        loadImage(fAngle.src),
+        fAngle.paintMaskSrc ? loadImage(fAngle.paintMaskSrc) : Promise.resolve(null),
+        loadImage(rAngle.src),
+        rAngle.paintMaskSrc ? loadImage(rAngle.paintMaskSrc) : Promise.resolve(null),
+        rAngle.brakeOverlaySrc ? loadImage(rAngle.brakeOverlaySrc) : Promise.resolve(null),
       ]);
 
-      if (seq !== renderSeq) return;
-      drawLanePreview(frontCanvas, backdrop, fImg, fMask, null, def.front.plateQuad, frontPlateCanvas, colorHex, def.allowRecolor, 'front', false);
-      drawLanePreview(rearCanvas, backdrop, rImg, rMask, rBrakes, def.rear.plateQuad, rearPlateCanvas, colorHex, def.allowRecolor, 'rear', showBrakes);
+      if (seq !== renderSeq) return null;
+      drawLanePreview(frontCanvas, backdrop, fImg, fMask, null, fAngle.plateQuad, frontPlateCanvas, colorHex, def.allowRecolor, 'front', false, fAngle.yawDeg > 0 && mirrorLeft, fAngle.widthScale ?? 1);
+      drawLanePreview(rearCanvas, backdrop, rImg, rMask, rBrakes, rAngle.plateQuad, rearPlateCanvas, colorHex, def.allowRecolor, 'rear', showBrakes, rAngle.yawDeg > 0 && mirrorLeft, rAngle.widthScale ?? 1);
+      return card;
+      })
+    );
+
+    if (seq !== renderSeq) return;
+    for (const card of cards) {
+      if (card) fragment.appendChild(card);
     }
+    grid.replaceChildren(fragment);
   }
 
   colorSelect.addEventListener('change', () => { renderAllCards(); });
+  yawSelect?.addEventListener('change', () => { renderAllCards(); });
+  mirrorCheck?.addEventListener('change', () => { renderAllCards(); });
   brakesCheck.addEventListener('change', () => { renderAllCards(); });
 
   await renderAllCards();
@@ -169,7 +205,9 @@ function drawLanePreview(
   colorHex: string,
   allowRecolor: boolean,
   side: 'front' | 'rear',
-  showBrakes: boolean
+  showBrakes: boolean,
+  flipX = false,
+  widthScale = 1
 ): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -198,12 +236,18 @@ function drawLanePreview(
   }
 
   const tinted = tintSpriteWithMask(spriteImg, maskImg, colorHex, allowRecolor);
-  const maxW = cw * 0.56;
-  const maxH = ch * 0.72;
-  const scale = Math.min(maxW / spriteImg.naturalWidth, maxH / spriteImg.naturalHeight);
-  const vw = spriteImg.naturalWidth * scale;
-  const vh = spriteImg.naturalHeight * scale;
-  const vx = (cw - vw) / 2;
+  const maxW = cw * 0.88;
+  const maxH = ch * 0.8;
+  const refW = cw * 0.56;
+  const refH = ch * 0.72;
+  const baseScale = Math.min(refW / spriteImg.naturalWidth, refH / spriteImg.naturalHeight);
+  const desiredW = spriteImg.naturalWidth * baseScale * widthScale;
+  const desiredH = desiredW * (spriteImg.naturalHeight / spriteImg.naturalWidth);
+  // Fit cleanly inside the preview canvas while preserving the un-clamped widthScale ratio whenever room allows
+  const fit = Math.min(1, maxW / desiredW, maxH / desiredH);
+  const vw = desiredW * fit;
+  const vh = desiredH * fit;
+  const vx = cw / 2 - vw * 0.5;
   const by = ch * 0.88;
   const vy = by - vh;
 
@@ -219,19 +263,45 @@ function drawLanePreview(
   ctx.fill();
   ctx.restore();
 
-  ctx.drawImage(tinted, vx, vy, vw, vh);
+  ctx.save();
+  if (flipX) {
+    ctx.translate(vx + vw, vy);
+    ctx.scale(-1, 1);
+    ctx.drawImage(tinted, 0, 0, vw, vh);
+  } else {
+    ctx.drawImage(tinted, vx, vy, vw, vh);
+  }
+  ctx.restore();
 
   if (showBrakes && brakeImg) {
-    ctx.drawImage(brakeImg, vx, vy, vw, vh);
+    ctx.save();
+    if (flipX) {
+      ctx.translate(vx + vw, vy);
+      ctx.scale(-1, 1);
+      ctx.drawImage(brakeImg, 0, 0, vw, vh);
+    } else {
+      ctx.drawImage(brakeImg, vx, vy, vw, vh);
+    }
+    ctx.restore();
   }
 
-  const mapPt = ([nx, ny]: [number, number]): [number, number] => [vx + nx * vw, vy + ny * vh];
-  const quad: PlateQuad = {
-    tl: mapPt(plateQuadDef.tl),
-    tr: mapPt(plateQuadDef.tr),
-    br: mapPt(plateQuadDef.br),
-    bl: mapPt(plateQuadDef.bl),
-  };
+  const mapPt = ([nx, ny]: [number, number]): [number, number] => [
+    vx + (flipX ? 1 - nx : nx) * vw,
+    vy + ny * vh,
+  ];
+  const quad: PlateQuad = flipX
+    ? {
+        tl: mapPt(plateQuadDef.tr),
+        tr: mapPt(plateQuadDef.tl),
+        br: mapPt(plateQuadDef.bl),
+        bl: mapPt(plateQuadDef.br),
+      }
+    : {
+        tl: mapPt(plateQuadDef.tl),
+        tr: mapPt(plateQuadDef.tr),
+        br: mapPt(plateQuadDef.br),
+        bl: mapPt(plateQuadDef.bl),
+      };
   drawPerspectiveQuad(ctx, plateCanvas, quad, 4, 2);
 
   // Label badge

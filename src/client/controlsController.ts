@@ -27,6 +27,15 @@ function isVehicleOnScreen(v: ActiveVehicle, cw: number, ch: number): boolean {
   );
 }
 
+export const SCENE_ORDER: SceneId[] = ['abbey-road', 'car-park', 'motorway', 'country-lane'];
+
+const SCENE_SHORT_LABELS: Record<SceneId, string> = {
+  'abbey-road': 'Abbey Road',
+  'car-park': 'Car Park',
+  motorway: 'Motorway',
+  'country-lane': 'Country Lane',
+};
+
 export interface ControlsControllerOptions {
   compositors: CompositorManager;
   sim: TrafficSimulation;
@@ -37,6 +46,7 @@ export interface ControlsControllerOptions {
   onApplySimScene: (sceneId: SceneId) => void;
   nextSceneLoadSeq: () => number;
   getSceneLoadSeq: () => number;
+  onAudioChange?: (enabled: boolean, volume: number) => void;
 }
 
 export class ControlsController {
@@ -63,27 +73,34 @@ export class ControlsController {
   private aboutDialog = requireEl<HTMLDialogElement>('about-dialog');
   private qualityRange = requireEl<HTMLInputElement>('quality-range');
   private qualityLabel = requireEl<HTMLElement>('quality-label');
+  private audioVolumeRange = requireEl<HTMLInputElement>('audio-volume-range');
+  private audioVolumeLabel = requireEl<HTMLElement>('audio-volume-label');
 
   private popup = requireEl<HTMLElement>('plate-popup');
   private popupPlateCanvas = requireEl<HTMLCanvasElement>('popup-plate-canvas');
   private popupMeta = requireEl<HTMLElement>('plate-popup-meta');
 
+  private sceneBtns: HTMLButtonElement[];
   private renderModeBtns: HTMLButtonElement[];
   private sideBtns: HTMLButtonElement[];
   private speedBtns: HTMLButtonElement[];
   private plateScaleBtns: HTMLButtonElement[];
   private platePresetBtns: HTMLButtonElement[];
+  private audioBtns: HTMLButtonElement[];
 
   private selectedVehicleUid: number | null = null;
+  private sceneLoadFailed = false;
   private onFullscreenChange: () => void;
   private onKeyDown: (e: KeyboardEvent) => void;
 
   constructor(private opts: ControlsControllerOptions) {
+    this.sceneBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-scene]')];
     this.renderModeBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-render-mode]')];
     this.sideBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-side]')];
     this.speedBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-speed]')];
     this.plateScaleBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-plate-scale]')];
     this.platePresetBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-plate-preset]')];
+    this.audioBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-audio]')];
 
     attachDialogLightDismiss(this.settingsDialog);
     attachDialogLightDismiss(this.aboutDialog);
@@ -145,7 +162,7 @@ export class ControlsController {
   }
 
   public setBackdropErrorVisible(visible: boolean): void {
-    this.loadErrorBanner.hidden = !visible;
+    this.loadErrorBanner.hidden = !(visible || this.sceneLoadFailed);
   }
 
   public closePopup(): void {
@@ -182,8 +199,10 @@ export class ControlsController {
 
     const scene = SCENES[settings.sceneId];
     this.camBadgeText.textContent = `${scene.name} · ${settings.drivingSide === 'left' ? 'UK Left' : 'Right'}`;
-    this.btnScene.querySelector('.btn-label')!.textContent =
-      settings.sceneId === 'abbey-road' ? 'Abbey Road' : 'Car Park';
+    this.btnScene.querySelector('.btn-label')!.textContent = SCENE_SHORT_LABELS[settings.sceneId];
+    this.sceneBtns.forEach((el) => {
+      el.setAttribute('aria-pressed', String(el.dataset.scene === settings.sceneId));
+    });
     this.btnPace.querySelector('.btn-label')!.textContent =
       `Pace: ${settings.pace.charAt(0).toUpperCase() + settings.pace.slice(1)}`;
     this.btnPause.setAttribute('aria-pressed', String(settings.paused));
@@ -222,6 +241,13 @@ export class ControlsController {
       const active = Boolean(preset && matchesPlatePreset(settings.plateWeights, preset));
       el.setAttribute('aria-pressed', String(active));
     });
+    this.audioBtns.forEach((el) => {
+      const isOn = el.dataset.audio === 'on';
+      el.setAttribute('aria-pressed', String(isOn === settings.audioEnabled));
+    });
+    const volPct = Math.round(settings.audioVolume * 100);
+    if (this.audioVolumeRange) this.audioVolumeRange.value = String(volPct);
+    if (this.audioVolumeLabel) this.audioVolumeLabel.textContent = `${volPct}%`;
   }
 
   public checkPopupBounds(cw: number, ch: number): void {
@@ -278,20 +304,60 @@ export class ControlsController {
     }
   }
 
-  private bindEvents(): void {
-    this.btnScene.addEventListener('click', async () => {
-      const seq = this.opts.nextSceneLoadSeq();
-      const settings = this.opts.getSettings();
-      settings.sceneId = settings.sceneId === 'abbey-road' ? 'car-park' : 'abbey-road';
-      this.closePopup();
-      saveSettings(settings);
-      this.syncUiFromSettings();
-      const scene = SCENES[settings.sceneId];
-      await this.opts.compositors
-        .getActiveCompositor()
-        .preloadSceneAndFleet(scene, this.opts.getActiveFleet());
+  private async runScenePreload(
+    sceneId: SceneId,
+    seq: number,
+    options: { resolve?: boolean; retryModels?: boolean; onReady?: () => void } = {}
+  ): Promise<void> {
+    this.sceneLoadFailed = false;
+    const scene = SCENES[sceneId];
+    try {
+      const comp = options.resolve
+        ? await this.opts.compositors.resolveActiveCompositor()
+        : this.opts.compositors.getActiveCompositor();
       if (seq !== this.opts.getSceneLoadSeq()) return;
-      this.opts.onApplySimScene(scene.id);
+      if (options.retryModels && 'retryFailedModels' in comp && typeof comp.retryFailedModels === 'function') {
+        comp.retryFailedModels();
+      }
+      await comp.preloadSceneAndFleet(scene, this.opts.getActiveFleet());
+      if (seq !== this.opts.getSceneLoadSeq()) return;
+      if (options.onReady) {
+        options.onReady();
+      } else {
+        this.opts.onApplySimScene(scene.id);
+      }
+    } catch {
+      if (seq === this.opts.getSceneLoadSeq()) {
+        this.sceneLoadFailed = true;
+        this.loadErrorBanner.hidden = false;
+      }
+    }
+  }
+
+  private async selectScene(sceneId: SceneId): Promise<void> {
+    const seq = this.opts.nextSceneLoadSeq();
+    const settings = this.opts.getSettings();
+    settings.sceneId = sceneId;
+    this.closePopup();
+    saveSettings(settings);
+    this.syncUiFromSettings();
+    await this.runScenePreload(settings.sceneId, seq);
+  }
+
+  private bindEvents(): void {
+    this.btnScene.addEventListener('click', () => {
+      const settings = this.opts.getSettings();
+      const idx = SCENE_ORDER.indexOf(settings.sceneId);
+      const nextScene = SCENE_ORDER[(idx + 1) % SCENE_ORDER.length];
+      void this.selectScene(nextScene);
+    });
+
+    this.sceneBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const requested = btn.dataset.scene as SceneId | undefined;
+        if (!requested || !Object.prototype.hasOwnProperty.call(SCENES, requested)) return;
+        void this.selectScene(requested);
+      });
     });
 
     this.btnPace.addEventListener('click', () => {
@@ -308,9 +374,8 @@ export class ControlsController {
     this.btnRandom.addEventListener('click', async () => {
       const seq = this.opts.nextSceneLoadSeq();
       const settings = this.opts.getSettings();
-      const scenes: SceneId[] = ['abbey-road', 'car-park'];
       const paces: PaceLevel[] = ['quiet', 'normal', 'busy'];
-      const nextScene = scenes[Math.floor(Math.random() * scenes.length)];
+      const nextScene = SCENE_ORDER[Math.floor(Math.random() * SCENE_ORDER.length)];
       const nextPace = paces[Math.floor(Math.random() * paces.length)];
       const sceneChanged = nextScene !== this.opts.getAppliedSceneId();
 
@@ -322,16 +387,15 @@ export class ControlsController {
       this.syncUiFromSettings();
 
       const scene = SCENES[settings.sceneId];
-      const preloadPromise = this.opts.compositors
-        .getActiveCompositor()
-        .preloadSceneAndFleet(scene, this.opts.getActiveFleet());
-      if (sceneChanged) {
-        await preloadPromise;
-        if (seq !== this.opts.getSceneLoadSeq()) return;
-        this.opts.onApplySimScene(scene.id);
-      } else if (scene.lanes[0]) {
-        this.opts.sim.spawnInLane(scene.lanes[0], 32);
-      }
+      await this.runScenePreload(scene.id, seq, {
+        onReady: () => {
+          if (sceneChanged) {
+            this.opts.onApplySimScene(scene.id);
+          } else if (scene.lanes[0]) {
+            this.opts.sim.spawnInLane(scene.lanes[0], 32);
+          }
+        },
+      });
     });
 
     this.btnReset.addEventListener('click', async () => {
@@ -345,14 +409,10 @@ export class ControlsController {
       this.closePopup();
       this.opts.sim.updateSettings(nextSettings);
       saveSettings(nextSettings);
+      this.opts.onAudioChange?.(nextSettings.audioEnabled, nextSettings.audioVolume);
       this.syncUiFromSettings();
 
-      const scene = SCENES[nextSettings.sceneId];
-      await this.opts.compositors
-        .getActiveCompositor()
-        .preloadSceneAndFleet(scene, this.opts.getActiveFleet());
-      if (seq !== this.opts.getSceneLoadSeq()) return;
-      this.opts.onApplySimScene(scene.id);
+      await this.runScenePreload(nextSettings.sceneId, seq);
     });
 
     this.btnWatch.addEventListener('click', () => this.enterWatchMode());
@@ -362,12 +422,18 @@ export class ControlsController {
       this.closePopup();
     });
     this.btnRetryLoad.addEventListener('click', async () => {
+      const seq = this.opts.nextSceneLoadSeq();
       this.loadErrorBanner.hidden = true;
-      const comp = await this.opts.compositors.resolveActiveCompositor();
-      await comp.preloadSceneAndFleet(
-        SCENES[this.opts.getSettings().sceneId],
-        this.opts.getActiveFleet()
-      );
+      const targetSceneId = this.opts.getSettings().sceneId;
+      await this.runScenePreload(targetSceneId, seq, {
+        resolve: true,
+        retryModels: true,
+        onReady: () => {
+          if (targetSceneId !== this.opts.getAppliedSceneId()) {
+            this.opts.onApplySimScene(targetSceneId);
+          }
+        },
+      });
     });
 
     document.addEventListener('fullscreenchange', this.onFullscreenChange);
@@ -444,6 +510,25 @@ export class ControlsController {
         saveSettings(settings);
         this.syncUiFromSettings();
       });
+    });
+
+    this.audioBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const settings = this.opts.getSettings();
+        settings.audioEnabled = btn.dataset.audio === 'on';
+        saveSettings(settings);
+        this.opts.onAudioChange?.(settings.audioEnabled, settings.audioVolume);
+        this.syncUiFromSettings();
+      });
+    });
+
+    this.audioVolumeRange?.addEventListener('input', () => {
+      const settings = this.opts.getSettings();
+      const raw = Number(this.audioVolumeRange!.value);
+      settings.audioVolume = Math.max(0, Math.min(1, Number.isFinite(raw) ? raw / 100 : 0.5));
+      saveSettings(settings);
+      this.opts.onAudioChange?.(settings.audioEnabled, settings.audioVolume);
+      this.syncUiFromSettings();
     });
 
     this.attachCanvas3dPointer(this.opts.compositors.getCanvas3d());

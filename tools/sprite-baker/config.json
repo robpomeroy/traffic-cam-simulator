@@ -4,8 +4,12 @@
   "cameraElevationDeg": 15,
   "focalLengthMm": 85,
   "views": {
-    "front": { "yawDeg": 6 },
-    "rear": { "yawDeg": 186 }
+    "front-0":  { "direction": "front", "yawDeg": 0 },
+    "front-10": { "direction": "front", "yawDeg": -10 },
+    "front-20": { "direction": "front", "yawDeg": -20 },
+    "rear-0":   { "direction": "rear",  "yawDeg": 180 },
+    "rear-10":  { "direction": "rear",  "yawDeg": 170 },
+    "rear-20":  { "direction": "rear",  "yawDeg": 160 }
   },
   "cyclesSamples": 48,
   "denoise": true
