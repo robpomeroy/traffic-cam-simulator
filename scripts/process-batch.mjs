@@ -160,9 +160,9 @@ async function main() {
               continue;
             }
             if (interrupted) changed = true;
-            // If yaw has a pre-resize cropWidth but the existing base entry lacked cropWidth, recover it from baseRaw
+            // If yaw has a pre-resize cropWidth but the existing base entry lacked cropWidth, measure baseRaw in memory without overwriting baseOut
             if (yawCropWidth && !resolvedBaseCropWidth && baseRaw) {
-              const baseInfo = await chromaKeyAndTrim(baseRaw, baseOut, targetW);
+              const baseInfo = await chromaKeyAndTrim(baseRaw, null, targetW);
               resolvedBaseCropWidth = baseInfo.cropWidth;
               if (dir === 'front') frontCropWidth = resolvedBaseCropWidth;
               else rearCropWidth = resolvedBaseCropWidth;

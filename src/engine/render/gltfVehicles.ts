@@ -70,6 +70,7 @@ export class GltfVehicleLoader {
   }
 
   private loadOne(glbSrc: string): Promise<Group | null> {
+    if (this.disposed) return Promise.resolve(null);
     const existing = this.cache.get(glbSrc);
     if (existing) return Promise.resolve(existing);
     const inFlight = this.loading.get(glbSrc);

@@ -160,11 +160,14 @@ export class ThreeSceneCompositor {
     this.shadowTex = makeShadowTexture();
   }
 
+  public retryFailedModels(): void {
+    this.gltfLoader.clearFailed();
+  }
+
   public async preloadSceneAndFleet(
     sceneDef: SceneDefinition,
     fleet: VehicleDefinition[]
   ): Promise<void> {
-    this.gltfLoader.clearFailed();
     const modelPreload = this.gltfLoader.preload(fleet);
     const versionedSrc = versionedAssetUrl(sceneDef.backdropSrc);
     if (this.pendingBackdropSrc === versionedSrc && this.pendingBackdropPromise) {

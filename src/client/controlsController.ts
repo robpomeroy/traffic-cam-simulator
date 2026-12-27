@@ -89,6 +89,7 @@ export class ControlsController {
   private audioBtns: HTMLButtonElement[];
 
   private selectedVehicleUid: number | null = null;
+  private sceneLoadFailed = false;
   private onFullscreenChange: () => void;
   private onKeyDown: (e: KeyboardEvent) => void;
 
@@ -161,7 +162,7 @@ export class ControlsController {
   }
 
   public setBackdropErrorVisible(visible: boolean): void {
-    this.loadErrorBanner.hidden = !visible;
+    this.loadErrorBanner.hidden = !(visible || this.sceneLoadFailed);
   }
 
   public closePopup(): void {
@@ -305,6 +306,7 @@ export class ControlsController {
 
   private async selectScene(sceneId: SceneId): Promise<void> {
     const seq = this.opts.nextSceneLoadSeq();
+    this.sceneLoadFailed = false;
     const settings = this.opts.getSettings();
     settings.sceneId = sceneId;
     this.closePopup();
@@ -319,6 +321,7 @@ export class ControlsController {
       this.opts.onApplySimScene(scene.id);
     } catch {
       if (seq === this.opts.getSceneLoadSeq()) {
+        this.sceneLoadFailed = true;
         this.loadErrorBanner.hidden = false;
       }
     }
@@ -367,6 +370,7 @@ export class ControlsController {
       this.syncUiFromSettings();
 
       const scene = SCENES[settings.sceneId];
+      this.sceneLoadFailed = false;
       try {
         const preloadPromise = this.opts.compositors
           .getActiveCompositor()
@@ -380,6 +384,7 @@ export class ControlsController {
         }
       } catch {
         if (seq === this.opts.getSceneLoadSeq()) {
+          this.sceneLoadFailed = true;
           this.loadErrorBanner.hidden = false;
         }
       }
@@ -400,6 +405,7 @@ export class ControlsController {
       this.syncUiFromSettings();
 
       const scene = SCENES[nextSettings.sceneId];
+      this.sceneLoadFailed = false;
       try {
         await this.opts.compositors
           .getActiveCompositor()
@@ -408,6 +414,7 @@ export class ControlsController {
         this.opts.onApplySimScene(scene.id);
       } catch {
         if (seq === this.opts.getSceneLoadSeq()) {
+          this.sceneLoadFailed = true;
           this.loadErrorBanner.hidden = false;
         }
       }
@@ -421,10 +428,14 @@ export class ControlsController {
     });
     this.btnRetryLoad.addEventListener('click', async () => {
       const seq = this.opts.nextSceneLoadSeq();
+      this.sceneLoadFailed = false;
       this.loadErrorBanner.hidden = true;
       const targetSceneId = this.opts.getSettings().sceneId;
       try {
         const comp = await this.opts.compositors.resolveActiveCompositor();
+        if ('retryFailedModels' in comp && typeof comp.retryFailedModels === 'function') {
+          comp.retryFailedModels();
+        }
         await comp.preloadSceneAndFleet(SCENES[targetSceneId], this.opts.getActiveFleet());
         if (seq !== this.opts.getSceneLoadSeq()) return;
         if (targetSceneId !== this.opts.getAppliedSceneId()) {
@@ -432,6 +443,7 @@ export class ControlsController {
         }
       } catch {
         if (seq === this.opts.getSceneLoadSeq()) {
+          this.sceneLoadFailed = true;
           this.loadErrorBanner.hidden = false;
         }
       }

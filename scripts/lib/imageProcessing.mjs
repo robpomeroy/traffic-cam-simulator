@@ -26,6 +26,10 @@ export function findLatestArtifact(artifactDir, prefix, excludeSuffixRe = null) 
 /**
  * Remove magenta chroma-key background via border flood-fill, clean enclosed holes,
  * despill glass reflections, soften 1px boundary fringe, trim, resize, and save as WebP.
+ * Pass `outPath = null` to measure `cropWidth` without writing to disk.
+ * @param {string} srcPath
+ * @param {string | null} outPath
+ * @param {number} targetWidth
  */
 export async function chromaKeyAndTrim(srcPath, outPath, targetWidth) {
   const { data, info } = await sharp(srcPath)
@@ -116,6 +120,10 @@ export async function chromaKeyAndTrim(srcPath, outPath, targetWidth) {
   const trimmed = await sharp(out, { raw: { width, height, channels } })
     .trim()
     .toBuffer({ resolveWithObject: true });
+
+  if (!outPath) {
+    return { width: trimmed.info.width, height: trimmed.info.height, cropWidth: trimmed.info.width };
+  }
 
   const infoOut = await sharp(trimmed.data, {
     raw: { width: trimmed.info.width, height: trimmed.info.height, channels: trimmed.info.channels },
