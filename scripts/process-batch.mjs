@@ -117,6 +117,16 @@ async function main() {
       const rearInterrupted =
         !existing?.rear?.sha256 && fs.statSync(rearOut).mtimeMs > fleetJsonMtime && Boolean(rearRaw);
 
+      // Re-measure base cropWidth in memory when an interrupted/changed base sprite was not rebuilt in this run
+      if ((frontChanged || frontInterrupted) && !frontRebuilt && frontRaw) {
+        const fInfo = await chromaKeyAndTrim(frontRaw, null, targetW);
+        frontCropWidth = fInfo.cropWidth;
+      }
+      if ((rearChanged || rearInterrupted) && !rearRebuilt && rearRaw) {
+        const rInfo = await chromaKeyAndTrim(rearRaw, null, targetW);
+        rearCropWidth = rInfo.cropWidth;
+      }
+
       // Process optional multi-yaw sprites before deciding whether to skip this vehicle
       const processYawList = async (dir, baseRaw, baseOut, baseMeta, baseCropWidth, prevBaseCropWidth, prevViews = []) => {
         const prevByDeg = new Map(prevViews.map((v) => [v.yawDeg, v]));
@@ -150,7 +160,7 @@ async function main() {
             ...(item.allowRecolor ? [yawMaskOut] : []),
             ...(dir === 'rear' ? [yawBrakesOut] : []),
           ];
-          const rebuilt = shouldRebuild(rawYaw, yawOut, derived);
+          const rebuilt = !prev || shouldRebuild(rawYaw, yawOut, derived);
           let yawCropWidth = prev?.cropWidth ?? null;
           if (rebuilt) {
             const yInfo = await chromaKeyAndTrim(rawYaw, yawOut, targetW);
