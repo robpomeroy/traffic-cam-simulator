@@ -304,27 +304,43 @@ export class ControlsController {
     }
   }
 
-  private async selectScene(sceneId: SceneId): Promise<void> {
-    const seq = this.opts.nextSceneLoadSeq();
+  private async runScenePreload(
+    sceneId: SceneId,
+    seq: number,
+    options: { resolve?: boolean; retryModels?: boolean; onReady?: () => void } = {}
+  ): Promise<void> {
     this.sceneLoadFailed = false;
-    const settings = this.opts.getSettings();
-    settings.sceneId = sceneId;
-    this.closePopup();
-    saveSettings(settings);
-    this.syncUiFromSettings();
-    const scene = SCENES[settings.sceneId];
+    const scene = SCENES[sceneId];
     try {
-      await this.opts.compositors
-        .getActiveCompositor()
-        .preloadSceneAndFleet(scene, this.opts.getActiveFleet());
+      const comp = options.resolve
+        ? await this.opts.compositors.resolveActiveCompositor()
+        : this.opts.compositors.getActiveCompositor();
+      if (options.retryModels && 'retryFailedModels' in comp && typeof comp.retryFailedModels === 'function') {
+        comp.retryFailedModels();
+      }
+      await comp.preloadSceneAndFleet(scene, this.opts.getActiveFleet());
       if (seq !== this.opts.getSceneLoadSeq()) return;
-      this.opts.onApplySimScene(scene.id);
+      if (options.onReady) {
+        options.onReady();
+      } else {
+        this.opts.onApplySimScene(scene.id);
+      }
     } catch {
       if (seq === this.opts.getSceneLoadSeq()) {
         this.sceneLoadFailed = true;
         this.loadErrorBanner.hidden = false;
       }
     }
+  }
+
+  private async selectScene(sceneId: SceneId): Promise<void> {
+    const seq = this.opts.nextSceneLoadSeq();
+    const settings = this.opts.getSettings();
+    settings.sceneId = sceneId;
+    this.closePopup();
+    saveSettings(settings);
+    this.syncUiFromSettings();
+    await this.runScenePreload(settings.sceneId, seq);
   }
 
   private bindEvents(): void {
@@ -370,24 +386,15 @@ export class ControlsController {
       this.syncUiFromSettings();
 
       const scene = SCENES[settings.sceneId];
-      this.sceneLoadFailed = false;
-      try {
-        const preloadPromise = this.opts.compositors
-          .getActiveCompositor()
-          .preloadSceneAndFleet(scene, this.opts.getActiveFleet());
-        await preloadPromise;
-        if (seq !== this.opts.getSceneLoadSeq()) return;
-        if (sceneChanged) {
-          this.opts.onApplySimScene(scene.id);
-        } else if (scene.lanes[0]) {
-          this.opts.sim.spawnInLane(scene.lanes[0], 32);
-        }
-      } catch {
-        if (seq === this.opts.getSceneLoadSeq()) {
-          this.sceneLoadFailed = true;
-          this.loadErrorBanner.hidden = false;
-        }
-      }
+      await this.runScenePreload(scene.id, seq, {
+        onReady: () => {
+          if (sceneChanged) {
+            this.opts.onApplySimScene(scene.id);
+          } else if (scene.lanes[0]) {
+            this.opts.sim.spawnInLane(scene.lanes[0], 32);
+          }
+        },
+      });
     });
 
     this.btnReset.addEventListener('click', async () => {
@@ -404,20 +411,7 @@ export class ControlsController {
       this.opts.onAudioChange?.(nextSettings.audioEnabled, nextSettings.audioVolume);
       this.syncUiFromSettings();
 
-      const scene = SCENES[nextSettings.sceneId];
-      this.sceneLoadFailed = false;
-      try {
-        await this.opts.compositors
-          .getActiveCompositor()
-          .preloadSceneAndFleet(scene, this.opts.getActiveFleet());
-        if (seq !== this.opts.getSceneLoadSeq()) return;
-        this.opts.onApplySimScene(scene.id);
-      } catch {
-        if (seq === this.opts.getSceneLoadSeq()) {
-          this.sceneLoadFailed = true;
-          this.loadErrorBanner.hidden = false;
-        }
-      }
+      await this.runScenePreload(nextSettings.sceneId, seq);
     });
 
     this.btnWatch.addEventListener('click', () => this.enterWatchMode());
@@ -428,25 +422,17 @@ export class ControlsController {
     });
     this.btnRetryLoad.addEventListener('click', async () => {
       const seq = this.opts.nextSceneLoadSeq();
-      this.sceneLoadFailed = false;
       this.loadErrorBanner.hidden = true;
       const targetSceneId = this.opts.getSettings().sceneId;
-      try {
-        const comp = await this.opts.compositors.resolveActiveCompositor();
-        if ('retryFailedModels' in comp && typeof comp.retryFailedModels === 'function') {
-          comp.retryFailedModels();
-        }
-        await comp.preloadSceneAndFleet(SCENES[targetSceneId], this.opts.getActiveFleet());
-        if (seq !== this.opts.getSceneLoadSeq()) return;
-        if (targetSceneId !== this.opts.getAppliedSceneId()) {
-          this.opts.onApplySimScene(targetSceneId);
-        }
-      } catch {
-        if (seq === this.opts.getSceneLoadSeq()) {
-          this.sceneLoadFailed = true;
-          this.loadErrorBanner.hidden = false;
-        }
-      }
+      await this.runScenePreload(targetSceneId, seq, {
+        resolve: true,
+        retryModels: true,
+        onReady: () => {
+          if (targetSceneId !== this.opts.getAppliedSceneId()) {
+            this.opts.onApplySimScene(targetSceneId);
+          }
+        },
+      });
     });
 
     document.addEventListener('fullscreenchange', this.onFullscreenChange);
