@@ -315,6 +315,7 @@ export class ControlsController {
       const comp = options.resolve
         ? await this.opts.compositors.resolveActiveCompositor()
         : this.opts.compositors.getActiveCompositor();
+      if (seq !== this.opts.getSceneLoadSeq()) return;
       if (options.retryModels && 'retryFailedModels' in comp && typeof comp.retryFailedModels === 'function') {
         comp.retryFailedModels();
       }

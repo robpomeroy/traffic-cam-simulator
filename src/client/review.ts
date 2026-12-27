@@ -236,11 +236,17 @@ function drawLanePreview(
   }
 
   const tinted = tintSpriteWithMask(spriteImg, maskImg, colorHex, allowRecolor);
-  const maxW = cw * 0.56;
-  const maxH = ch * 0.72;
-  const baseScale = Math.min(maxW / spriteImg.naturalWidth, maxH / spriteImg.naturalHeight);
-  const vw = spriteImg.naturalWidth * baseScale * Math.min(1.5, Math.max(0.5, widthScale));
-  const vh = vw * (spriteImg.naturalHeight / spriteImg.naturalWidth);
+  const maxW = cw * 0.88;
+  const maxH = ch * 0.8;
+  const refW = cw * 0.56;
+  const refH = ch * 0.72;
+  const baseScale = Math.min(refW / spriteImg.naturalWidth, refH / spriteImg.naturalHeight);
+  const desiredW = spriteImg.naturalWidth * baseScale * widthScale;
+  const desiredH = desiredW * (spriteImg.naturalHeight / spriteImg.naturalWidth);
+  // Fit cleanly inside the preview canvas while preserving the un-clamped widthScale ratio whenever room allows
+  const fit = Math.min(1, maxW / desiredW, maxH / desiredH);
+  const vw = desiredW * fit;
+  const vh = desiredH * fit;
   const vx = cw / 2 - vw * 0.5;
   const by = ch * 0.88;
   const vy = by - vh;

@@ -158,14 +158,25 @@ describe('TrafficAudioEngine', () => {
 
     // While autoplay-blocked (state === 'suspended' without engine suspend), update() must NOT spam resume()
     engine.update([v1, v2, offscreen], false, false, 1280, 720);
+    const oscs = mockCtx.createOscillator.mock.results.map((r) => r.value as { type: string; frequency: { setTargetAtTime: ReturnType<typeof vi.fn> } });
+    // v2 (EV, closest visible) gets sine; v1 (hatchback) gets triangle; offscreen HGV gets NO sawtooth voice
+    expect(oscs.some((o) => o.type === 'sine')).toBe(true);
+    expect(oscs.some((o) => o.type === 'triangle')).toBe(true);
+    expect(oscs.some((o) => o.type === 'sawtooth')).toBe(false);
+    const evOsc = oscs.find((o) => o.type === 'sine')!;
+    const carOsc = oscs.find((o) => o.type === 'triangle')!;
+
     engine.update([v1, v2], false, false, 1280, 720);
     expect(mockCtx.resume).not.toHaveBeenCalled();
 
-    // Once running, paused/hidden schedules suspend after fade-out delay (no immediate click)
+    // Once running, swapping depth order preserves each vehicle's bound voice (no oscillator type flip)
     mockCtx.state = 'running';
     v1.depthZM = 10;
     v2.depthZM = 25;
     engine.update([v1, v2], false, false, 1280, 720);
+    expect(evOsc.type).toBe('sine');
+    expect(carOsc.type).toBe('triangle');
+
     engine.update([v1], false, true, 1280, 720);
     expect(mockCtx.suspend).not.toHaveBeenCalled();
     vi.advanceTimersByTime(300);

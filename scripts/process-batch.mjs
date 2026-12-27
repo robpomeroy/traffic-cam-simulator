@@ -118,16 +118,28 @@ async function main() {
         !existing?.rear?.sha256 && fs.statSync(rearOut).mtimeMs > fleetJsonMtime && Boolean(rearRaw);
 
       // Process optional multi-yaw sprites before deciding whether to skip this vehicle
-      const processYawList = async (dir, baseRaw, baseOut, baseMeta, baseCropWidth, prevViews = []) => {
+      const processYawList = async (dir, baseRaw, baseOut, baseMeta, baseCropWidth, prevBaseCropWidth, prevViews = []) => {
         const prevByDeg = new Map(prevViews.map((v) => [v.yawDeg, v]));
         const list = [];
         let changed = false;
         let resolvedBaseCropWidth = baseCropWidth;
+        const baseCropChanged =
+          Boolean(baseCropWidth && prevBaseCropWidth && baseCropWidth !== prevBaseCropWidth);
         for (const yawDeg of [10, 20]) {
           const rawYaw = findLatestArtifact(ARTIFACT_DIR, `${safeId}_${dir}_${yawDeg}`);
           const prev = prevByDeg.get(yawDeg);
           if (!rawYaw) {
-            if (prev) list.push(prev);
+            if (prev) {
+              if (baseCropChanged && prev.cropWidth && resolvedBaseCropWidth) {
+                changed = true;
+                list.push({
+                  ...prev,
+                  widthScale: Number((prev.cropWidth / Math.max(1, resolvedBaseCropWidth)).toFixed(3)),
+                });
+              } else {
+                list.push(prev);
+              }
+            }
             continue;
           }
           const outName = `${item.id}-${dir}-${yawDeg}`;
@@ -156,8 +168,20 @@ async function main() {
             const yMeta = await sharp(yawOut).metadata();
             const interrupted = fs.statSync(yawOut).mtimeMs > fleetJsonMtime;
             if (!rebuilt && !interrupted && prev) {
-              list.push(prev);
+              if (baseCropChanged && prev.cropWidth && resolvedBaseCropWidth) {
+                changed = true;
+                list.push({
+                  ...prev,
+                  widthScale: Number((prev.cropWidth / Math.max(1, resolvedBaseCropWidth)).toFixed(3)),
+                });
+              } else {
+                list.push(prev);
+              }
               continue;
+            }
+            if (interrupted && !rebuilt && rawYaw) {
+              const yInfo = await chromaKeyAndTrim(rawYaw, null, targetW);
+              yawCropWidth = yInfo.cropWidth;
             }
             if (interrupted) changed = true;
             // If yaw has a pre-resize cropWidth but the existing base entry lacked cropWidth, measure baseRaw in memory without overwriting baseOut
@@ -193,8 +217,8 @@ async function main() {
 
       const fMeta = await sharp(frontOut).metadata();
       const rMeta = await sharp(rearOut).metadata();
-      const frontYawRes = await processYawList('front', frontRaw, frontOut, fMeta, frontCropWidth, existing?.frontViews ?? []);
-      const rearYawRes = await processYawList('rear', rearRaw, rearOut, rMeta, rearCropWidth, existing?.rearViews ?? []);
+      const frontYawRes = await processYawList('front', frontRaw, frontOut, fMeta, frontCropWidth, existing?.front?.cropWidth ?? null, existing?.frontViews ?? []);
+      const rearYawRes = await processYawList('rear', rearRaw, rearOut, rMeta, rearCropWidth, existing?.rear?.cropWidth ?? null, existing?.rearViews ?? []);
 
       if (
         existing &&
