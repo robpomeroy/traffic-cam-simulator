@@ -48,6 +48,12 @@ describe('tintSpriteWithMask', () => {
     // Temporary tint layer must be zeroed immediately
     expect(canvases[1].width).toBe(0);
     expect(canvases[1].height).toBe(0);
+
+    // Null 2D context falls back to base image cleanly
+    vi.stubGlobal('document', {
+      createElement: vi.fn(() => ({ width: 0, height: 0, getContext: () => null })),
+    });
+    expect(tintSpriteWithMask(img, mask, '#2563eb', true)).toBe(img);
     vi.unstubAllGlobals();
   });
 });

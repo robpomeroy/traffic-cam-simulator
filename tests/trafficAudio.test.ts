@@ -194,4 +194,36 @@ describe('TrafficAudioEngine', () => {
     engine.dispose();
     vi.useRealTimers();
   });
+
+  it('handles missing createStereoPanner, non-finite volume, and suspend on disable', () => {
+    vi.useFakeTimers();
+    const baseCtx = makeAudioContextMock();
+    const mockCtx = {
+      ...baseCtx,
+      state: 'running',
+      createStereoPanner: undefined as unknown,
+      suspend: vi.fn(() => Promise.resolve()),
+    };
+    vi.stubGlobal(
+      'AudioContext',
+      vi.fn(function () {
+        return mockCtx;
+      })
+    );
+    const engine = new TrafficAudioEngine();
+    engine.dispose(); // no-op before context creation
+    engine.resumeIfSuspended(); // no-op while disabled
+    engine.setVolume(Number.NaN);
+    engine.setEnabled(true);
+    engine.resumeIfSuspended(); // no-op while running
+    engine.setVolume(0.4);
+    engine.update([makeVeh(9, 12, 'bus', false)], false, false);
+    engine.setEnabled(false);
+    engine.setEnabled(true); // cancels pending suspend timer
+    engine.setEnabled(false);
+    vi.advanceTimersByTime(300);
+    expect(mockCtx.suspend).toHaveBeenCalledTimes(1);
+    engine.dispose();
+    vi.useRealTimers();
+  });
 });

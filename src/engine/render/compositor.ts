@@ -47,11 +47,18 @@ export class SceneCompositor {
       if (a.paintMaskSrc) urls.add(a.paintMaskSrc);
       if (a.brakeOverlaySrc) urls.add(a.brakeOverlaySrc);
     };
+    const laneRefDepthM = computeLaneReferenceDepth(scene.camera);
     for (const v of fleet) {
+      // Always preload 0° base views as guaranteed fallbacks
       enqueueAngle(v.front);
       enqueueAngle(v.rear);
-      if (v.frontViews) v.frontViews.forEach(enqueueAngle);
-      if (v.rearViews) v.rearViews.forEach(enqueueAngle);
+      // Only preload yaw views that are actually reachable by at least one lane in this scene
+      for (const lane of scene.lanes) {
+        const view = selectSpriteView(v, lane.direction, lane.lateralXM, laneRefDepthM, false);
+        if (view.angle.yawDeg > 0) enqueueAngle(view.angle);
+        const flippedView = selectSpriteView(v, lane.direction, -lane.lateralXM, laneRefDepthM, false);
+        if (flippedView.angle.yawDeg > 0) enqueueAngle(flippedView.angle);
+      }
     }
     await Promise.allSettled([...urls].map((u) => this.loadImage(u)));
   }

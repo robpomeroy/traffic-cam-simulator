@@ -209,6 +209,10 @@ async function main() {
               yawCropWidth && resolvedBaseCropWidth
                 ? Number((yawCropWidth / Math.max(1, resolvedBaseCropWidth)).toFixed(3))
                 : Number((yMeta.width / Math.max(1, baseMeta.width)).toFixed(3));
+            if (!Number.isFinite(widthScale) || widthScale <= 0 || widthScale > 4) {
+              console.warn(`[batch] Skipping ${outName}: computed widthScale ${widthScale} is outside (0, 4]`);
+              continue;
+            }
             list.push({
               src: `/assets/vehicles/${outName}.webp`,
               ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${outName}-mask.png` } : {}),

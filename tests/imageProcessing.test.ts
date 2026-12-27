@@ -84,6 +84,9 @@ describe('scripts/lib/imageProcessing.mjs', () => {
     expect(meta.width).toBe(20);
     expect(meta.cropWidth).toBe(20);
     expect(fs.existsSync(out)).toBe(true);
+
+    const measured = await chromaKeyAndTrim(src, null, 10);
+    expect(measured.cropWidth).toBe(20);
   });
 
   it('extractBrakeOverlay writes taillight glow overlay for car and bus', async () => {

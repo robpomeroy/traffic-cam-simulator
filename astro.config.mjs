@@ -23,13 +23,16 @@ export default defineConfig({
   vite: {
     build: {
       target: 'es2022',
-      chunkSizeWarningLimit: 600,
-      rollupOptions: {
+      chunkSizeWarningLimit: 700,
+      rolldownOptions: {
         output: {
-          manualChunks(id) {
-            if (id.includes('node_modules/three')) {
-              return 'three-vendor';
-            }
+          codeSplitting: {
+            groups: [
+              {
+                name: 'three-vendor',
+                test: /node_modules[\\/]three/,
+              },
+            ],
           },
         },
       },

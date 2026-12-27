@@ -371,7 +371,8 @@
           0.3315,
           0.7928
         ]
-      }
+      },
+      "brakeOverlaySrc": "/assets/vehicles/audi-a3-de78315c4491-rear-0-brakes.webp"
     },
     "frontViews": [
       {
@@ -449,7 +450,8 @@
             0.4903,
             0.7742
           ]
-        }
+        },
+        "brakeOverlaySrc": "/assets/vehicles/audi-a3-de78315c4491-rear-10-brakes.webp"
       },
       {
         "src": "/assets/vehicles/audi-a3-de78315c4491-rear-20.webp",
@@ -474,7 +476,8 @@
             0.6388,
             0.7526
           ]
-        }
+        },
+        "brakeOverlaySrc": "/assets/vehicles/audi-a3-de78315c4491-rear-20-brakes.webp"
       }
     ]
   },
@@ -535,7 +538,8 @@
           0.3216,
           0.7853
         ]
-      }
+      },
+      "brakeOverlaySrc": "/assets/vehicles/bmw-320i-3a34b2be63de-rear-0-brakes.webp"
     },
     "frontViews": [
       {
@@ -613,7 +617,8 @@
             0.4994,
             0.7804
           ]
-        }
+        },
+        "brakeOverlaySrc": "/assets/vehicles/bmw-320i-3a34b2be63de-rear-10-brakes.webp"
       },
       {
         "src": "/assets/vehicles/bmw-320i-3a34b2be63de-rear-20.webp",
@@ -638,7 +643,8 @@
             0.6435,
             0.7739
           ]
-        }
+        },
+        "brakeOverlaySrc": "/assets/vehicles/bmw-320i-3a34b2be63de-rear-20-brakes.webp"
       }
     ]
   },
@@ -699,7 +705,8 @@
           0.3315,
           0.7575
         ]
-      }
+      },
+      "brakeOverlaySrc": "/assets/vehicles/ford-fiesta-627613d5cf9e-rear-0-brakes.webp"
     },
     "frontViews": [
       {
@@ -777,7 +784,8 @@
             0.4873,
             0.7463
           ]
-        }
+        },
+        "brakeOverlaySrc": "/assets/vehicles/ford-fiesta-627613d5cf9e-rear-10-brakes.webp"
       },
       {
         "src": "/assets/vehicles/ford-fiesta-627613d5cf9e-rear-20.webp",
@@ -863,7 +871,8 @@
           0.3326,
           0.8286
         ]
-      }
+      },
+      "brakeOverlaySrc": "/assets/vehicles/hyundai-tucson-b834a9fe0afe-rear-0-brakes.webp"
     },
     "frontViews": [
       {
@@ -941,7 +950,8 @@
             0.491,
             0.8119
           ]
-        }
+        },
+        "brakeOverlaySrc": "/assets/vehicles/hyundai-tucson-b834a9fe0afe-rear-10-brakes.webp"
       },
       {
         "src": "/assets/vehicles/hyundai-tucson-b834a9fe0afe-rear-20.webp",
@@ -966,7 +976,8 @@
             0.6369,
             0.7905
           ]
-        }
+        },
+        "brakeOverlaySrc": "/assets/vehicles/hyundai-tucson-b834a9fe0afe-rear-20-brakes.webp"
       }
     ]
   },
@@ -1027,7 +1038,8 @@
           0.3301,
           0.8246
         ]
-      }
+      },
+      "brakeOverlaySrc": "/assets/vehicles/kia-sportage-f9d1e9853c98-rear-0-brakes.webp"
     },
     "frontViews": [
       {
@@ -1105,7 +1117,8 @@
             0.4916,
             0.8071
           ]
-        }
+        },
+        "brakeOverlaySrc": "/assets/vehicles/kia-sportage-f9d1e9853c98-rear-10-brakes.webp"
       },
       {
         "src": "/assets/vehicles/kia-sportage-f9d1e9853c98-rear-20.webp",
@@ -1130,7 +1143,8 @@
             0.6418,
             0.7859
           ]
-        }
+        },
+        "brakeOverlaySrc": "/assets/vehicles/kia-sportage-f9d1e9853c98-rear-20-brakes.webp"
       }
     ]
   },
@@ -1191,7 +1205,8 @@
           0.3392,
           0.8736
         ]
-      }
+      },
+      "brakeOverlaySrc": "/assets/vehicles/toyota-yaris-2a068a5d1c28-rear-0-brakes.webp"
     },
     "frontViews": [
       {
@@ -1269,7 +1284,8 @@
             0.4699,
             0.8563
           ]
-        }
+        },
+        "brakeOverlaySrc": "/assets/vehicles/toyota-yaris-2a068a5d1c28-rear-10-brakes.webp"
       },
       {
         "src": "/assets/vehicles/toyota-yaris-2a068a5d1c28-rear-20.webp",
@@ -1294,7 +1310,8 @@
             0.6051,
             0.8335
           ]
-        }
+        },
+        "brakeOverlaySrc": "/assets/vehicles/toyota-yaris-2a068a5d1c28-rear-20-brakes.webp"
       }
     ]
   },
@@ -1355,7 +1372,8 @@
           0.3234,
           0.8468
         ]
-      }
+      },
+      "brakeOverlaySrc": "/assets/vehicles/ford-focus-1234f39d3dd6-rear-0-brakes.webp"
     },
     "frontViews": [
       {
@@ -1433,7 +1451,8 @@
             0.4896,
             0.83
           ]
-        }
+        },
+        "brakeOverlaySrc": "/assets/vehicles/ford-focus-1234f39d3dd6-rear-10-brakes.webp"
       },
       {
         "src": "/assets/vehicles/ford-focus-1234f39d3dd6-rear-20.webp",
@@ -1458,7 +1477,8 @@
             0.6283,
             0.8082
           ]
-        }
+        },
+        "brakeOverlaySrc": "/assets/vehicles/ford-focus-1234f39d3dd6-rear-20-brakes.webp"
       }
     ]
   },
@@ -1519,7 +1539,8 @@
           0.3328,
           0.7903
         ]
-      }
+      },
+      "brakeOverlaySrc": "/assets/vehicles/renault-clio-3bf4032fed6f-rear-0-brakes.webp"
     },
     "frontViews": [
       {
@@ -1597,7 +1618,8 @@
             0.4754,
             0.776
           ]
-        }
+        },
+        "brakeOverlaySrc": "/assets/vehicles/renault-clio-3bf4032fed6f-rear-10-brakes.webp"
       },
       {
         "src": "/assets/vehicles/renault-clio-3bf4032fed6f-rear-20.webp",
@@ -1622,7 +1644,8 @@
             0.6091,
             0.757
           ]
-        }
+        },
+        "brakeOverlaySrc": "/assets/vehicles/renault-clio-3bf4032fed6f-rear-20-brakes.webp"
       }
     ]
   },
@@ -1683,7 +1706,8 @@
           0.34,
           0.8456
         ]
-      }
+      },
+      "brakeOverlaySrc": "/assets/vehicles/volvo-xc60-74678271158c-rear-0-brakes.webp"
     },
     "frontViews": [
       {
@@ -1761,7 +1785,8 @@
             0.4899,
             0.8274
           ]
-        }
+        },
+        "brakeOverlaySrc": "/assets/vehicles/volvo-xc60-74678271158c-rear-10-brakes.webp"
       },
       {
         "src": "/assets/vehicles/volvo-xc60-74678271158c-rear-20.webp",
@@ -1786,7 +1811,8 @@
             0.6436,
             0.8032
           ]
-        }
+        },
+        "brakeOverlaySrc": "/assets/vehicles/volvo-xc60-74678271158c-rear-20-brakes.webp"
       }
     ]
   }
