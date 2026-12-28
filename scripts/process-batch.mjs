@@ -143,7 +143,7 @@ async function main() {
         rearBrakeChecked = true;
         rearHasBrakes = brakeRes.hasBrakes;
         if (!brakeRes.hasBrakes && fs.existsSync(rearBrakesOut)) {
-          staleBrakesToDelete.add(rearBrakesOut);
+          staleBrakesToDelete.set(rearBrakesOut, hashFile(rearBrakesOut));
         }
       }
 
