@@ -89,8 +89,9 @@ async function main() {
     let rearCropWidth = existing?.rear?.cropWidth ?? null;
     const rearBrakesOut = path.join(VEHICLES_OUT, `${item.id}-rear-brakes.webp`);
     const rearMaskOut = path.join(VEHICLES_OUT, `${item.id}-rear-mask.png`);
+    const rearNeedsBrakeCheck = Boolean(existing?.rear?.brakeOverlaySrc || !existing?.rear?.brakeChecked);
     const rearDerived = [
-      ...(existing?.rear?.brakeOverlaySrc ? [rearBrakesOut] : []),
+      ...(rearNeedsBrakeCheck ? [rearBrakesOut] : []),
       ...(item.allowRecolor ? [rearMaskOut] : []),
     ];
     const rearRebuilt = !existing || shouldRebuild(rearRaw, rearOut, rearDerived);
@@ -168,9 +169,10 @@ async function main() {
           const yawOut = path.join(VEHICLES_OUT, `${outName}.webp`);
           const yawMaskOut = path.join(VEHICLES_OUT, `${outName}-mask.png`);
           const yawBrakesOut = path.join(VEHICLES_OUT, `${outName}-brakes.webp`);
+          const yawNeedsBrakeCheck = dir === 'rear' && Boolean(prev?.brakeOverlaySrc || !prev?.brakeChecked);
           const derived = [
             ...(item.allowRecolor ? [yawMaskOut] : []),
-            ...(dir === 'rear' && prev?.brakeOverlaySrc ? [yawBrakesOut] : []),
+            ...(yawNeedsBrakeCheck ? [yawBrakesOut] : []),
           ];
           const rebuilt = !prev || shouldRebuild(rawYaw, yawOut, derived);
           let yawCropWidth = prev?.cropWidth ?? null;
@@ -225,6 +227,7 @@ async function main() {
             list.push({
               src: `/assets/vehicles/${outName}.webp`,
               ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${outName}-mask.png` } : {}),
+              ...(dir === 'rear' ? { brakeChecked: true } : {}),
               ...(dir === 'rear' && fs.existsSync(yawBrakesOut)
                 ? { brakeOverlaySrc: `/assets/vehicles/${outName}-brakes.webp` }
                 : {}),
@@ -293,6 +296,7 @@ async function main() {
         rear: {
           src: `/assets/vehicles/${item.id}-rear.webp`,
           ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${item.id}-rear-mask.png` } : {}),
+          brakeChecked: true,
           ...(fs.existsSync(rearBrakesOut)
             ? { brakeOverlaySrc: `/assets/vehicles/${item.id}-rear-brakes.webp` }
             : {}),
