@@ -6,3 +6,5 @@ tools/sprite-baker/out/
 public/assets/vehicles/candidates/
 public/assets/vehicles/candidates.json
 coverage/
+raw-assets/
+tools/sprite-baker/models/*.glb
