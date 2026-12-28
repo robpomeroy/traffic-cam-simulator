@@ -103,7 +103,10 @@ export class TrafficSimulation {
     const spawnSafeInLane = (lane: TrafficLane, baseZ: number) => {
       const vMax = lane.cruiseSpeedMps * 1.08;
       const marginM = Math.max(12, (vMax * vMax) / (2 * 5.8) + 4);
-      let z = lane.direction === 'approaching' ? Math.min(farZ - 10, baseZ) : Math.max(nearZ + 6, baseZ);
+      let z =
+        lane.direction === 'approaching'
+          ? Math.min(farZ - 10, Math.max(nearZ + 20, baseZ))
+          : Math.max(nearZ + 6, baseZ);
       if (lane.stopZone) {
         if (lane.direction === 'approaching') {
           z = Math.min(farZ - 10, Math.max(z, lane.stopZone.depthZM + marginM));

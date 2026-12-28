@@ -11,7 +11,8 @@
 Before baking new models, upgrade the baker so every baked vehicle automatically gets consistent brake overlays and optional metallic paint masks:
 
 - **Automatic brake-light overlay extraction (`tools/sprite-baker/bake.mjs`):**
-  - Call `extractBrakeOverlay()` from `scripts/lib/imageProcessing.mjs` on every baked `rear-0`, `rear-10`, and `rear-20` sprite.
+  - Prefer rendering an emissive taillight / material-ID pass directly inside Blender so red-painted vehicles and red rear decals never pollute brake glows (replacing the `yawDeg > 0` full-band fallback in `scripts/lib/imageProcessing.mjs`).
+  - Fall back to `extractBrakeOverlay()` from `scripts/lib/imageProcessing.mjs` only when a Blender emissive pass is unavailable, using detected rear `plateQuad` bounds to exclude the boot centre dynamically across all yaw angles.
   - Attach `brakeOverlaySrc` in `candidates.json` only when visible red taillight pixels (`>= 10`) are detected (avoiding empty WebPs).
 - **Optional paint-mask pass (`tools/sprite-baker/bake_vehicles.py` + `bake.mjs`):**
   - Add an optional Blender material-ID / Cryptomatte or body-paint silhouette pass (or `extractPaintMask()` post-process for neutral silver/white bakes) so recolourable cars can spawn in curated UK paint palettes (`#cbd5e1`, `#1e293b`, `#2563eb`, `#dc2626`, `#f8fafc`, `#475569`) without dulling headlights, glass, or badges.
@@ -59,7 +60,16 @@ Source clean, realistic, open-licensed (**CC0** or **CC-BY 4.0**) `.glb` models 
 
 ---
 
-## 5. Attribution, Verification & Visual Sign-Off
+## 5. Deferred Batch Pipeline & Quality-Gate Hardening
+*Carried over from Phase 2b reviews (`findings/20261228-1829.md`, `findings/20261228-1906.md`, `findings/20261228-1927.md`):*
+
+- **Separate build-cache state from production `fleet.json`:** Move internal pipeline markers (`producer`, `sha256`, `cropWidth`, `brakeChecked`) into a dedicated build-time state file (e.g. `scripts/.batch-state.json`) outside `public/` so `fleet.json` matches the runtime `VehicleDefinition` TypeScript contract.
+- **Unit tests for `scripts/process-batch.mjs` & `scripts/process-assets.mjs`:** Export testable pipeline helpers (with injectable paths) covering incremental rebuild, `brakeChecked` backfill, interrupted recovery, `widthScale` validation, and guarded stale-overlay deletion, and include `scripts/**/*.mjs` in Vitest coverage.
+- **Per-file coverage thresholds:** Add targeted tests for uncovered branches in `src/client/app.ts`, `src/client/compositorManager.ts`, `src/client/controlsController.ts`, `src/engine/render/threeCompositor.ts`, and `src/engine/traffic/simulation.ts`, then enable per-file coverage floors in `vitest.config.ts`.
+
+---
+
+## 6. Attribution, Verification & Visual Sign-Off
 
 - Update `docs/CREDITS.md` and the collapsible **3D Vehicle Model Credits** section in `src/pages/index.astro` (`#about-dialog`) with all newly added CC-BY 4.0 model attributions.
 - Run the full verification suite:
@@ -70,7 +80,7 @@ Source clean, realistic, open-licensed (**CC0** or **CC-BY 4.0**) `.glb` models 
 
 ---
 
-## 6. Final Cleanup — Delete This Plan File
+## 7. Final Cleanup — Delete This Plan File
 
 - Bump `package.json` version to `0.3.2`.
 - Once all Phase 2c items above are completed, verified, and visually signed off:

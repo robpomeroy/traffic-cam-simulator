@@ -90,9 +90,8 @@ async function main() {
     let rearCropWidth = existing?.rear?.cropWidth ?? null;
     const rearBrakesOut = path.join(VEHICLES_OUT, `${item.id}-rear-brakes.webp`);
     const rearMaskOut = path.join(VEHICLES_OUT, `${item.id}-rear-mask.png`);
-    const rearNeedsBrakeCheck = Boolean(existing?.rear?.brakeOverlaySrc || !existing?.rear?.brakeChecked);
     const rearDerived = [
-      ...(rearNeedsBrakeCheck ? [rearBrakesOut] : []),
+      ...(existing?.rear?.brakeOverlaySrc ? [rearBrakesOut] : []),
       ...(item.allowRecolor ? [rearMaskOut] : []),
     ];
     const rearRebuilt = !existing || shouldRebuild(rearRaw, rearOut, rearDerived);
@@ -138,14 +137,15 @@ async function main() {
         const rInfo = await chromaKeyAndTrim(rearRaw, null, targetW);
         rearCropWidth = rInfo.cropWidth;
       }
-      if ((rearChanged || rearInterrupted) && !rearRebuilt) {
+      const rearNeedsBrakeBackfill = !rearRebuilt && Boolean(existing && !existing?.rear?.brakeChecked);
+      if ((rearChanged || rearInterrupted || rearNeedsBrakeBackfill) && !rearRebuilt) {
         const brakeRes = await extractBrakeOverlay(rearOut, rearBrakesOut, item.category === 'bus', 0);
         rearBrakeChecked = true;
         rearHasBrakes = brakeRes.hasBrakes;
         if (!brakeRes.hasBrakes && fs.existsSync(rearBrakesOut)) {
           staleBrakesToDelete.set(rearBrakesOut, hashFile(rearBrakesOut));
         }
-        if (item.allowRecolor) {
+        if ((rearChanged || rearInterrupted) && item.allowRecolor) {
           await extractPaintMask(rearOut, rearMaskOut);
         }
       }
@@ -257,7 +257,10 @@ async function main() {
             if (yawCropWidth && !resolvedBaseCropWidth) {
               console.warn(`[batch] Warning: ${outName} missing base cropWidth; defaulting widthScale to 1`);
             }
-            const yQuad = await detectPlateQuad(yawOut, dir === 'rear', { mode: 'bbox' });
+            const yQuad =
+              !(rebuilt || interrupted) && prev?.plateQuad
+                ? prev.plateQuad
+                : await detectPlateQuad(yawOut, dir === 'rear', { mode: 'bbox' });
             const widthScale =
               yawCropWidth && resolvedBaseCropWidth
                 ? computeValidWidthScale(yawCropWidth, resolvedBaseCropWidth, outName, yawBrakesOut)
@@ -293,6 +296,7 @@ async function main() {
         !rearChanged &&
         !frontInterrupted &&
         !rearInterrupted &&
+        !rearNeedsBrakeBackfill &&
         !frontYawRes.changed &&
         !rearYawRes.changed
       ) {

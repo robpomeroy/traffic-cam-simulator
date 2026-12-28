@@ -150,7 +150,7 @@ describe('TrafficSimulation — Deadlock & Flow Regression', () => {
     sim.setScene(SCENES['abbey-road']);
     expect(sim.vehicles[0].depthZM).toBeGreaterThanOrEqual(30);
     sim.setScene(SCENES.motorway);
-    expect(sim.vehicles[0].depthZM).toBe(32);
+    expect(sim.vehicles[0].depthZM).toBe(SCENES.motorway.camera3d!.nearZ + 20);
 
     // Departing lane with stopZone spawns before (less than) its stopZone depth
     const depScene = {
@@ -168,5 +168,20 @@ describe('TrafficSimulation — Deadlock & Flow Regression', () => {
     };
     sim.setScene(depScene);
     expect(sim.vehicles[0].depthZM).toBeLessThanOrEqual(16);
+
+    // Motorway approaching starter lanes stay well past nearZ in both 2.5d and 3d modes
+    for (const mode of ['2.5d', '3d'] as const) {
+      const mwSim = new TrafficSimulation(SCENES.motorway, UK_VEHICLE_CATALOG, {
+        ...BASE_SETTINGS,
+        sceneId: 'motorway',
+        renderMode: mode,
+      });
+      mwSim.spawnStarterVehicles(true);
+      const nearZ = (mode === '3d' ? SCENES.motorway.camera3d! : SCENES.motorway.camera).nearZ;
+      expect(mwSim.vehicles).toHaveLength(2);
+      for (const v of mwSim.vehicles) {
+        expect(v.depthZM).toBeGreaterThanOrEqual(nearZ + 20);
+      }
+    }
   });
 });
