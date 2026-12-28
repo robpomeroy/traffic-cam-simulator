@@ -48,7 +48,10 @@ async function processVehicle(prefix, outName, targetWidth = 640) {
     if (brakeRes.hasBrakes) {
       console.log(`[brakes] Wrote ${brakePath} (${brakeRes.pixelCount} px)`);
     } else {
-      console.warn(`[brakes] Skipped ${brakePath}: only ${brakeRes.pixelCount} qualifying red pixels`);
+      if (fs.existsSync(brakePath)) {
+        fs.rmSync(brakePath, { force: true });
+      }
+      console.warn(`[brakes] Cleared/skipped ${brakePath}: only ${brakeRes.pixelCount} qualifying red pixels`);
     }
   }
 

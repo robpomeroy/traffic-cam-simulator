@@ -141,4 +141,15 @@ describe('TrafficSimulation — Deadlock & Flow Regression', () => {
     }
     expect(sawHgv).toBe(true);
   });
+
+  it('spawns starter vehicles comfortably before stop zones in setScene()', () => {
+    const sim = new TrafficSimulation(SCENES.motorway, UK_VEHICLE_CATALOG, {
+      ...BASE_SETTINGS,
+      sceneId: 'motorway',
+    });
+    sim.setScene(SCENES['abbey-road']);
+    expect(sim.vehicles[0].depthZM).toBeGreaterThanOrEqual(30);
+    sim.setScene(SCENES.motorway);
+    expect(sim.vehicles[0].depthZM).toBe(24);
+  });
 });

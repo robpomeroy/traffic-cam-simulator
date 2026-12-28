@@ -48,7 +48,7 @@ async function main() {
     ? fs.statSync(FLEET_JSON_PATH).mtimeMs
     : 0;
   const updatedEntries = new Map();
-  const staleBrakesToDelete = new Set();
+  const staleBrakesToDelete = new Map();
 
   let processedCount = 0;
   for (const item of roster) {
@@ -105,7 +105,7 @@ async function main() {
       rearBrakeChecked = true;
       rearHasBrakes = brakeRes.hasBrakes;
       if (!brakeRes.hasBrakes && fs.existsSync(rearBrakesOut)) {
-        staleBrakesToDelete.add(rearBrakesOut);
+        staleBrakesToDelete.set(rearBrakesOut, hashFile(rearBrakesOut));
       }
       if (item.allowRecolor) {
         await extractPaintMask(rearOut, rearMaskOut);
@@ -202,7 +202,7 @@ async function main() {
               yawBrakeChecked = true;
               yawHasBrakes = brakeRes.hasBrakes;
               if (!brakeRes.hasBrakes && fs.existsSync(yawBrakesOut)) {
-                staleBrakesToDelete.add(yawBrakesOut);
+                staleBrakesToDelete.set(yawBrakesOut, hashFile(yawBrakesOut));
               }
             }
             if (item.allowRecolor) {
@@ -235,7 +235,7 @@ async function main() {
               yawBrakeChecked = true;
               yawHasBrakes = brakeRes.hasBrakes;
               if (!brakeRes.hasBrakes && fs.existsSync(yawBrakesOut)) {
-                staleBrakesToDelete.add(yawBrakesOut);
+                staleBrakesToDelete.set(yawBrakesOut, hashFile(yawBrakesOut));
               }
             }
             if (interrupted) changed = true;
@@ -366,8 +366,18 @@ async function main() {
   try {
     fs.writeFileSync(tmpPath, JSON.stringify(fleet, null, 2));
     fs.renameSync(tmpPath, FLEET_JSON_PATH);
-    for (const stalePath of staleBrakesToDelete) {
-      if (fs.existsSync(stalePath)) fs.rmSync(stalePath, { force: true });
+    const referencedBrakes = new Set();
+    for (const v of fleet) {
+      if (v.rear?.brakeOverlaySrc) referencedBrakes.add(path.resolve('public' + v.rear.brakeOverlaySrc));
+      for (const y of v.rearViews ?? []) {
+        if (y.brakeOverlaySrc) referencedBrakes.add(path.resolve('public' + y.brakeOverlaySrc));
+      }
+    }
+    for (const [stalePath, expectedHash] of staleBrakesToDelete) {
+      if (referencedBrakes.has(path.resolve(stalePath))) continue;
+      if (fs.existsSync(stalePath) && hashFile(stalePath) === expectedHash) {
+        fs.rmSync(stalePath, { force: true });
+      }
     }
   } finally {
     if (fs.existsSync(tmpPath)) fs.rmSync(tmpPath, { force: true });
