@@ -89,7 +89,10 @@ async function main() {
     let rearCropWidth = existing?.rear?.cropWidth ?? null;
     const rearBrakesOut = path.join(VEHICLES_OUT, `${item.id}-rear-brakes.webp`);
     const rearMaskOut = path.join(VEHICLES_OUT, `${item.id}-rear-mask.png`);
-    const rearDerived = item.allowRecolor ? [rearBrakesOut, rearMaskOut] : [rearBrakesOut];
+    const rearDerived = [
+      ...(existing?.rear?.brakeOverlaySrc ? [rearBrakesOut] : []),
+      ...(item.allowRecolor ? [rearMaskOut] : []),
+    ];
     const rearRebuilt = !existing || shouldRebuild(rearRaw, rearOut, rearDerived);
     if (rearRebuilt) {
       const meta = await chromaKeyAndTrim(rearRaw, rearOut, targetW);
@@ -167,7 +170,7 @@ async function main() {
           const yawBrakesOut = path.join(VEHICLES_OUT, `${outName}-brakes.webp`);
           const derived = [
             ...(item.allowRecolor ? [yawMaskOut] : []),
-            ...(dir === 'rear' ? [yawBrakesOut] : []),
+            ...(dir === 'rear' && prev?.brakeOverlaySrc ? [yawBrakesOut] : []),
           ];
           const rebuilt = !prev || shouldRebuild(rawYaw, yawOut, derived);
           let yawCropWidth = prev?.cropWidth ?? null;
