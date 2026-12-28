@@ -107,7 +107,7 @@ describe('TrafficSimulation — Deadlock & Flow Regression', () => {
     expect(seen.size).toBeGreaterThan(20);
   });
 
-  it('keeps heavy-vehicle categories eligible on requireMultiYaw lanes', () => {
+  it('keeps heavy-vehicle categories eligible on preferMultiYawWithinCategory lanes', () => {
     const yawCar = {
       ...UK_VEHICLE_CATALOG[0],
       id: 'yaw-car',
@@ -129,7 +129,7 @@ describe('TrafficSimulation — Deadlock & Flow Regression', () => {
       renderMode: '2.5d',
     });
 
-    const outerLane = SCENES.motorway.lanes.find((l) => l.requireMultiYaw)!;
+    const outerLane = SCENES.motorway.lanes.find((l) => l.preferMultiYawWithinCategory)!;
     let sawHgv = false;
     for (let i = 0; i < 20; i++) {
       sim.vehicles = [];

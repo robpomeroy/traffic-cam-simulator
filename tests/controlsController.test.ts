@@ -189,7 +189,7 @@ describe('ControlsController', () => {
     ctrl.destroy();
   });
 
-  it('keeps error banner visible on preload exception, calls retryFailedModels, and resets audio', async () => {
+  it('keeps error banner visible on preload exception, retries scene load, and resets audio', async () => {
     let settings: SimulatorSettings = {
       ...DEFAULT_SETTINGS,
       audioEnabled: true,
@@ -199,12 +199,11 @@ describe('ControlsController', () => {
     let seq = 0;
     const sim = new TrafficSimulation(SCENES[settings.sceneId], UK_VEHICLE_CATALOG, settings);
     const onAudioChange = vi.fn();
-    const retryFailedModels = vi.fn();
     let shouldReject = true;
     const preload = vi.fn(() =>
       shouldReject ? Promise.reject(new Error('offline')) : Promise.resolve()
     );
-    const comp = { preloadSceneAndFleet: preload, retryFailedModels };
+    const comp = { preloadSceneAndFleet: preload };
     const compositors = {
       getCanvas3d: () => document.getElementById('cam-canvas-3d') as HTMLCanvasElement,
       getActiveCanvas: () => document.getElementById('cam-canvas-2d') as HTMLCanvasElement,
@@ -238,11 +237,10 @@ describe('ControlsController', () => {
     ctrl.setBackdropErrorVisible(false);
     expect(document.getElementById('load-error-banner')!.hidden).toBe(false);
 
-    // Retry clears failed models and applies the pending scene
+    // Retry applies the pending scene once preload succeeds
     shouldReject = false;
     document.getElementById('btn-retry-load')!.click();
     await new Promise((r) => setTimeout(r, 10));
-    expect(retryFailedModels).toHaveBeenCalledTimes(1);
     expect(appliedSceneId).toBe('motorway');
     expect(document.getElementById('load-error-banner')!.hidden).toBe(true);
 

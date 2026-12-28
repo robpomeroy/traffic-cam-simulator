@@ -41,7 +41,7 @@ function pickWeightedVehicle(
     }
   }
   // Prefer multi-yaw sprites within the chosen category so heavy vehicles (HGV/van/bus) stay eligible
-  if (lane?.requireMultiYaw) {
+  if (lane?.preferMultiYawWithinCategory) {
     const sameCatYaw = pool.filter(
       (v) =>
         v.category === chosen.category &&

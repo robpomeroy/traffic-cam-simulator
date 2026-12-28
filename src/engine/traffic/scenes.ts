@@ -148,7 +148,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
         lateralXM: 7.55,
         cruiseSpeedMps: 34,
         flipX: false,
-        requireMultiYaw: true,
+        preferMultiYawWithinCategory: true,
         categoryWeights: { hgv: 0.3, bus: 0.4 },
       },
       {
@@ -157,7 +157,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
         lateralXM: 10.75,
         cruiseSpeedMps: 30,
         flipX: false,
-        requireMultiYaw: true,
+        preferMultiYawWithinCategory: true,
         categoryWeights: { hgv: 3.0, van: 2.2, bus: 1.6 },
       },
       {
@@ -174,7 +174,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
         lateralXM: -7.15,
         cruiseSpeedMps: 34,
         flipX: false,
-        requireMultiYaw: true,
+        preferMultiYawWithinCategory: true,
         categoryWeights: { hgv: 0.3, bus: 0.4 },
       },
       {
@@ -183,7 +183,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
         lateralXM: -10.55,
         cruiseSpeedMps: 30,
         flipX: false,
-        requireMultiYaw: true,
+        preferMultiYawWithinCategory: true,
         categoryWeights: { hgv: 3.0, van: 2.2, bus: 1.6 },
       },
     ],
