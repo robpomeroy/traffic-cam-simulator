@@ -128,6 +128,15 @@ async function main() {
       }
 
       // Process optional multi-yaw sprites before deciding whether to skip this vehicle
+      const computeValidWidthScale = (num, denom, label) => {
+        const scale = Number((num / Math.max(1, denom)).toFixed(3));
+        if (!Number.isFinite(scale) || scale <= 0 || scale > 4) {
+          console.warn(`[batch] Skipping ${label}: computed widthScale ${scale} is outside (0, 4]`);
+          return null;
+        }
+        return scale;
+      };
+
       const processYawList = async (dir, baseRaw, baseOut, baseMeta, baseCropWidth, prevBaseCropWidth, prevViews = []) => {
         const prevByDeg = new Map(prevViews.map((v) => [v.yawDeg, v]));
         const list = [];
@@ -136,23 +145,23 @@ async function main() {
         const baseCropChanged =
           Boolean(baseCropWidth && prevBaseCropWidth && baseCropWidth !== prevBaseCropWidth);
         for (const yawDeg of [10, 20]) {
+          const outName = `${item.id}-${dir}-${yawDeg}`;
           const rawYaw = findLatestArtifact(ARTIFACT_DIR, `${safeId}_${dir}_${yawDeg}`);
           const prev = prevByDeg.get(yawDeg);
           if (!rawYaw) {
             if (prev) {
               if (baseCropChanged && prev.cropWidth && resolvedBaseCropWidth) {
                 changed = true;
-                list.push({
-                  ...prev,
-                  widthScale: Number((prev.cropWidth / Math.max(1, resolvedBaseCropWidth)).toFixed(3)),
-                });
+                const widthScale = computeValidWidthScale(prev.cropWidth, resolvedBaseCropWidth, outName);
+                if (widthScale !== null) {
+                  list.push({ ...prev, widthScale });
+                }
               } else {
                 list.push(prev);
               }
             }
             continue;
           }
-          const outName = `${item.id}-${dir}-${yawDeg}`;
           const yawOut = path.join(VEHICLES_OUT, `${outName}.webp`);
           const yawMaskOut = path.join(VEHICLES_OUT, `${outName}-mask.png`);
           const yawBrakesOut = path.join(VEHICLES_OUT, `${outName}-brakes.webp`);
@@ -180,10 +189,10 @@ async function main() {
             if (!rebuilt && !interrupted && prev) {
               if (baseCropChanged && prev.cropWidth && resolvedBaseCropWidth) {
                 changed = true;
-                list.push({
-                  ...prev,
-                  widthScale: Number((prev.cropWidth / Math.max(1, resolvedBaseCropWidth)).toFixed(3)),
-                });
+                const widthScale = computeValidWidthScale(prev.cropWidth, resolvedBaseCropWidth, outName);
+                if (widthScale !== null) {
+                  list.push({ ...prev, widthScale });
+                }
               } else {
                 list.push(prev);
               }
@@ -207,12 +216,9 @@ async function main() {
             const yQuad = await detectPlateQuad(yawOut, dir === 'rear', { mode: 'bbox' });
             const widthScale =
               yawCropWidth && resolvedBaseCropWidth
-                ? Number((yawCropWidth / Math.max(1, resolvedBaseCropWidth)).toFixed(3))
-                : Number((yMeta.width / Math.max(1, baseMeta.width)).toFixed(3));
-            if (!Number.isFinite(widthScale) || widthScale <= 0 || widthScale > 4) {
-              console.warn(`[batch] Skipping ${outName}: computed widthScale ${widthScale} is outside (0, 4]`);
-              continue;
-            }
+                ? computeValidWidthScale(yawCropWidth, resolvedBaseCropWidth, outName)
+                : computeValidWidthScale(yMeta.width, baseMeta.width, outName);
+            if (widthScale === null) continue;
             list.push({
               src: `/assets/vehicles/${outName}.webp`,
               ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${outName}-mask.png` } : {}),
