@@ -101,10 +101,20 @@ describe('scripts/lib/imageProcessing.mjs', () => {
       return [190, 190, 190, 255];
     });
 
-    await extractBrakeOverlay(carSrc, carOut, false);
-    await extractBrakeOverlay(carSrc, busOut, true);
+    const carRes = await extractBrakeOverlay(carSrc, carOut, false);
+    const busRes = await extractBrakeOverlay(carSrc, busOut, true);
+    expect(carRes.hasBrakes).toBe(true);
+    expect(busRes.hasBrakes).toBe(true);
     expect(fs.existsSync(carOut)).toBe(true);
     expect(fs.existsSync(busOut)).toBe(true);
+
+    // No red pixels -> skips writing empty overlay file
+    const greySrc = path.join(dir, 'grey.png');
+    const greyOut = path.join(dir, 'grey-brakes.webp');
+    await writeRawPng(greySrc, 40, 40, () => [180, 180, 180, 255]);
+    const greyRes = await extractBrakeOverlay(greySrc, greyOut, false);
+    expect(greyRes.hasBrakes).toBe(false);
+    expect(fs.existsSync(greyOut)).toBe(false);
   });
 
   it('extractPaintMask keeps large neutral metallic body components', async () => {

@@ -222,7 +222,9 @@ async function main() {
             list.push({
               src: `/assets/vehicles/${outName}.webp`,
               ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${outName}-mask.png` } : {}),
-              ...(dir === 'rear' ? { brakeOverlaySrc: `/assets/vehicles/${outName}-brakes.webp` } : {}),
+              ...(dir === 'rear' && fs.existsSync(yawBrakesOut)
+                ? { brakeOverlaySrc: `/assets/vehicles/${outName}-brakes.webp` }
+                : {}),
               yawDeg,
               widthScale,
               ...(yawCropWidth ? { cropWidth: yawCropWidth } : {}),
@@ -288,7 +290,9 @@ async function main() {
         rear: {
           src: `/assets/vehicles/${item.id}-rear.webp`,
           ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${item.id}-rear-mask.png` } : {}),
-          brakeOverlaySrc: `/assets/vehicles/${item.id}-rear-brakes.webp`,
+          ...(fs.existsSync(rearBrakesOut)
+            ? { brakeOverlaySrc: `/assets/vehicles/${item.id}-rear-brakes.webp` }
+            : {}),
           sha256: rearHash,
           ...(rearCropWidth ? { cropWidth: rearCropWidth } : {}),
           width: rMeta.width,

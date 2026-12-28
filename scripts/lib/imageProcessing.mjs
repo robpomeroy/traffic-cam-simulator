@@ -137,6 +137,8 @@ export async function chromaKeyAndTrim(srcPath, outPath, targetWidth) {
 
 /**
  * Extract a blurred red taillight glow overlay from a rear vehicle sprite.
+ * Skips writing an empty file and returns `{ hasBrakes: false, pixelCount }` when
+ * fewer than 10 qualifying red pixels are found.
  */
 export async function extractBrakeOverlay(spritePath, brakePath, isBus = false) {
   const { data, info } = await sharp(spritePath)
@@ -146,6 +148,7 @@ export async function extractBrakeOverlay(spritePath, brakePath, isBus = false) 
 
   const { width, height, channels } = info;
   const glow = Buffer.alloc(width * height * 4, 0);
+  let pixelCount = 0;
 
   for (let y = 0; y < height; y++) {
     const yn = y / height;
@@ -165,14 +168,24 @@ export async function extractBrakeOverlay(spritePath, brakePath, isBus = false) 
         glow[o + 1] = 38;
         glow[o + 2] = 38;
         glow[o + 3] = 235;
+        pixelCount++;
       }
     }
+  }
+
+  if (pixelCount < 10) {
+    if (fs.existsSync(brakePath)) {
+      fs.rmSync(brakePath, { force: true });
+    }
+    return { hasBrakes: false, pixelCount };
   }
 
   await sharp(glow, { raw: { width, height, channels: 4 } })
     .blur(4.5)
     .webp({ quality: 88, alphaQuality: 95 })
     .toFile(brakePath);
+
+  return { hasBrakes: true, pixelCount };
 }
 
 /**
