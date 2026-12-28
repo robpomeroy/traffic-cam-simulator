@@ -271,17 +271,30 @@ describe('ControlsController', () => {
     expect(ctrl.getSelectedVehicleUid()).toBeNull();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
-    // Setting drivingSide/speed/scene when invalid or unchanged
+    // Explicit setting selections and keyboard shortcuts update observable state
+    (document.querySelector('[data-side="right"]') as HTMLButtonElement).click();
+    expect(settings.drivingSide).toBe('right');
     (document.querySelector('[data-side="left"]') as HTMLButtonElement).click();
+    expect(settings.drivingSide).toBe('left');
     (document.querySelector('[data-speed="1"]') as HTMLButtonElement).click();
+    expect(settings.simSpeed).toBe(1);
     (document.querySelector('[data-plate-scale="1.35"]') as HTMLButtonElement).click();
+    expect(settings.plateScale).toBe(1.35);
     (document.querySelector('[data-audio="off"]') as HTMLButtonElement).click();
     expect(settings.audioEnabled).toBe(false);
-    // Watch mode via 'w' key & pause toggle via Space when paused
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w' }));
+
+    const shell = document.getElementById('app-shell')!;
+    document.getElementById('btn-watch')!.click();
+    expect(shell.classList.contains('watch-mode')).toBe(true);
+    document.getElementById('btn-exit-watch')!.click();
+    expect(shell.classList.contains('watch-mode')).toBe(false);
+    const wasPaused = settings.paused;
     window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+    expect(settings.paused).toBe(!wasPaused);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+    expect(settings.paused).toBe(wasPaused);
     ctrl.checkPopupBounds(1280, 720);
+    expect(document.getElementById('plate-popup')!.hidden).toBe(true);
 
     ctrl.destroy();
   });

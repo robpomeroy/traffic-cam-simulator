@@ -265,8 +265,21 @@ describe('SceneCompositor (2.5D)', () => {
     const mwComp = new SceneCompositor(document.createElement('canvas'));
     await mwComp.preloadSceneAndFleet(SCENES.motorway, [yawDef]);
     expect(mwImgs.some((i) => i.src.includes('lazy-front-20'))).toBe(true);
-    expect(mwImgs.some((i) => i.src.includes('lazy-rear-10'))).toBe(true);
-    expect(mwImgs.some((i) => i.src.includes('lazy-rear-20'))).toBe(false);
+    expect(mwImgs.some((i) => i.src.includes('lazy-rear-20'))).toBe(true);
     mwComp.dispose();
+
+    // Country lane disallows bus/hgv so it skips preloading them
+    const hgvDef: VehicleDefinition = {
+      ...UK_VEHICLE_CATALOG[0],
+      id: 'skip-hgv',
+      category: 'hgv',
+      front: { ...UK_VEHICLE_CATALOG[0].front, src: '/assets/vehicles/skip-hgv-front.webp' },
+      rear: { ...UK_VEHICLE_CATALOG[0].rear, src: '/assets/vehicles/skip-hgv-rear.webp' },
+    };
+    const clImgs = installMockImage({ naturalWidth: 1920, naturalHeight: 1080 });
+    const clComp = new SceneCompositor(document.createElement('canvas'));
+    await clComp.preloadSceneAndFleet(SCENES['country-lane'], [hgvDef]);
+    expect(clImgs.some((i) => i.src.includes('skip-hgv'))).toBe(false);
+    clComp.dispose();
   });
 });

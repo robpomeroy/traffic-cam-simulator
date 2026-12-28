@@ -97,17 +97,26 @@ export class TrafficSimulation {
     this.resetLaneTimers();
   }
 
+  public spawnStarterVehicles(): void {
+    const { nearZ, farZ } = this.getActiveCamera();
+    if (this.fleet.length === 0 || this.scene.lanes.length === 0) return;
+    const firstLane = this.scene.lanes[0];
+    const marginM = 12;
+    let firstZ = firstLane.direction === 'approaching' ? Math.min(farZ - 10, 32) : Math.max(nearZ + 8, 18);
+    if (firstLane.stopZone) {
+      firstZ =
+        firstLane.direction === 'approaching'
+          ? Math.min(farZ - 10, Math.max(firstZ, firstLane.stopZone.depthZM + marginM))
+          : Math.max(nearZ + 4, Math.min(firstZ, firstLane.stopZone.depthZM - marginM));
+    }
+    this.spawnInLane(firstLane, firstZ);
+  }
+
   public setScene(scene: SceneDefinition): void {
     this.scene = scene;
     this.vehicles = [];
     this.resetLaneTimers();
-    if (this.fleet.length > 0 && this.scene.lanes.length > 0) {
-      const firstLane = this.scene.lanes[0];
-      const spawnZ = firstLane.stopZone
-        ? Math.max(24, firstLane.stopZone.depthZM + 12)
-        : 24;
-      this.spawnInLane(firstLane, spawnZ);
-    }
+    this.spawnStarterVehicles();
   }
 
   private getActiveCamera(): RoadCameraConfig {

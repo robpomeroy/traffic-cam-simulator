@@ -49,6 +49,11 @@ export class SceneCompositor {
     };
     const laneRefDepthM = computeLaneReferenceDepth(scene.camera);
     for (const v of fleet) {
+      // Skip vehicles whose category cannot spawn in any lane of this scene
+      const canSpawn = scene.lanes.some(
+        (lane) => !lane.allowedCategories || lane.allowedCategories.includes(v.category)
+      );
+      if (!canSpawn) continue;
       // Always preload 0° base views as guaranteed fallbacks
       enqueueAngle(v.front);
       enqueueAngle(v.rear);
@@ -56,8 +61,6 @@ export class SceneCompositor {
       for (const lane of scene.lanes) {
         const view = selectSpriteView(v, lane.direction, lane.lateralXM, laneRefDepthM, false);
         if (view.angle.yawDeg > 0) enqueueAngle(view.angle);
-        const flippedView = selectSpriteView(v, lane.direction, -lane.lateralXM, laneRefDepthM, false);
-        if (flippedView.angle.yawDeg > 0) enqueueAngle(flippedView.angle);
       }
     }
     await Promise.allSettled([...urls].map((u) => this.loadImage(u)));

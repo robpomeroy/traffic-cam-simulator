@@ -180,7 +180,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
       {
         id: 'mw-dep-3',
         direction: 'departing',
-        lateralXM: -10.55,
+        lateralXM: -10.8,
         cruiseSpeedMps: 30,
         flipX: false,
         preferMultiYawWithinCategory: true,

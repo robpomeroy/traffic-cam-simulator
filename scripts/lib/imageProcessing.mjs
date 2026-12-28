@@ -139,8 +139,12 @@ export async function chromaKeyAndTrim(srcPath, outPath, targetWidth) {
  * Extract a blurred red taillight glow overlay from a rear vehicle sprite.
  * Skips writing an empty file and returns `{ hasBrakes: false, pixelCount }` when
  * fewer than 10 qualifying red pixels are found.
+ * @param {string} spritePath
+ * @param {string} brakePath
+ * @param {boolean} [isBus]
+ * @param {number} [yawDeg]
  */
-export async function extractBrakeOverlay(spritePath, brakePath, isBus = false) {
+export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, yawDeg = 0) {
   const { data, info } = await sharp(spritePath)
     .ensureAlpha()
     .raw()
@@ -158,8 +162,9 @@ export async function extractBrakeOverlay(spritePath, brakePath, isBus = false) 
       if (data[o + 3] < 180) continue;
       // On the red London bus, only sample the lower bumper taillight strip (yn > 0.80)
       if (isBus && (yn < 0.8 || yn > 0.94)) continue;
-      // On cars/vans, taillights sit in the rear cluster band (yn 0.28..0.72) on left & right edges
-      if (!isBus && (yn < 0.28 || yn > 0.72 || (xn > 0.32 && xn < 0.68))) continue;
+      // On straight-on (0°) cars/vans, exclude the centre boot band so red badges/stickers aren't picked up.
+      // On angled (10°/20°) sprites the inner taillight shifts inside 0.32..0.68, so sample the full rear band.
+      if (!isBus && (yn < 0.28 || yn > 0.72 || (yawDeg === 0 && xn > 0.32 && xn < 0.68))) continue;
       const r = data[o];
       const g = data[o + 1];
       const b = data[o + 2];

@@ -23,7 +23,7 @@ export default defineConfig({
   vite: {
     build: {
       target: 'es2022',
-      chunkSizeWarningLimit: 700,
+      chunkSizeWarningLimit: 600,
       rolldownOptions: {
         output: {
           codeSplitting: {

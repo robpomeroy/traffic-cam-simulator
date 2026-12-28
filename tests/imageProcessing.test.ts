@@ -115,6 +115,16 @@ describe('scripts/lib/imageProcessing.mjs', () => {
     const greyRes = await extractBrakeOverlay(greySrc, greyOut, false);
     expect(greyRes.hasBrakes).toBe(false);
     expect(fs.existsSync(greyOut)).toBe(false);
+
+    // Angled rear sprite (yawDeg > 0) keeps inner red taillights inside 0.32..0.68
+    const angledSrc = path.join(dir, 'angled.png');
+    const angledOut = path.join(dir, 'angled-brakes.webp');
+    await writeRawPng(angledSrc, 100, 100, (x, y) => {
+      if (x >= 44 && x < 56 && y >= 45 && y < 55) return [230, 30, 30, 255];
+      return [190, 190, 190, 255];
+    });
+    expect((await extractBrakeOverlay(angledSrc, angledOut, false, 0)).hasBrakes).toBe(false);
+    expect((await extractBrakeOverlay(angledSrc, angledOut, false, 20)).hasBrakes).toBe(true);
   });
 
   it('extractPaintMask keeps large neutral metallic body components', async () => {

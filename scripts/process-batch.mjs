@@ -139,11 +139,14 @@ async function main() {
         rearCropWidth = rInfo.cropWidth;
       }
       if ((rearChanged || rearInterrupted) && !rearRebuilt) {
-        const brakeRes = await extractBrakeOverlay(rearOut, rearBrakesOut, item.category === 'bus');
+        const brakeRes = await extractBrakeOverlay(rearOut, rearBrakesOut, item.category === 'bus', 0);
         rearBrakeChecked = true;
         rearHasBrakes = brakeRes.hasBrakes;
         if (!brakeRes.hasBrakes && fs.existsSync(rearBrakesOut)) {
           staleBrakesToDelete.set(rearBrakesOut, hashFile(rearBrakesOut));
+        }
+        if (item.allowRecolor) {
+          await extractPaintMask(rearOut, rearMaskOut);
         }
       }
 
@@ -198,7 +201,7 @@ async function main() {
             const yInfo = await chromaKeyAndTrim(rawYaw, yawOut, targetW);
             yawCropWidth = yInfo.cropWidth;
             if (dir === 'rear') {
-              const brakeRes = await extractBrakeOverlay(yawOut, yawBrakesOut, item.category === 'bus');
+              const brakeRes = await extractBrakeOverlay(yawOut, yawBrakesOut, item.category === 'bus', yawDeg);
               yawBrakeChecked = true;
               yawHasBrakes = brakeRes.hasBrakes;
               if (!brakeRes.hasBrakes && fs.existsSync(yawBrakesOut)) {
@@ -231,7 +234,7 @@ async function main() {
               yawCropWidth = yInfo.cropWidth;
             }
             if (interrupted && !rebuilt && dir === 'rear') {
-              const brakeRes = await extractBrakeOverlay(yawOut, yawBrakesOut, item.category === 'bus');
+              const brakeRes = await extractBrakeOverlay(yawOut, yawBrakesOut, item.category === 'bus', yawDeg);
               yawBrakeChecked = true;
               yawHasBrakes = brakeRes.hasBrakes;
               if (!brakeRes.hasBrakes && fs.existsSync(yawBrakesOut)) {
@@ -368,15 +371,23 @@ async function main() {
     fs.renameSync(tmpPath, FLEET_JSON_PATH);
     const referencedBrakes = new Set();
     for (const v of fleet) {
-      if (v.rear?.brakeOverlaySrc) referencedBrakes.add(path.resolve('public' + v.rear.brakeOverlaySrc));
+      if (v.rear?.brakeOverlaySrc) {
+        referencedBrakes.add(path.resolve('public', v.rear.brakeOverlaySrc.replace(/^\/+/, '')));
+      }
       for (const y of v.rearViews ?? []) {
-        if (y.brakeOverlaySrc) referencedBrakes.add(path.resolve('public' + y.brakeOverlaySrc));
+        if (y.brakeOverlaySrc) {
+          referencedBrakes.add(path.resolve('public', y.brakeOverlaySrc.replace(/^\/+/, '')));
+        }
       }
     }
     for (const [stalePath, expectedHash] of staleBrakesToDelete) {
       if (referencedBrakes.has(path.resolve(stalePath))) continue;
       if (fs.existsSync(stalePath) && hashFile(stalePath) === expectedHash) {
-        fs.rmSync(stalePath, { force: true });
+        try {
+          fs.rmSync(stalePath, { force: true });
+        } catch (err) {
+          console.warn(`[batch] Warning: could not remove stale overlay ${stalePath}: ${err.message}`);
+        }
       }
     }
   } finally {

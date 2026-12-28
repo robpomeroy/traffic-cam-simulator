@@ -150,6 +150,23 @@ describe('TrafficSimulation — Deadlock & Flow Regression', () => {
     sim.setScene(SCENES['abbey-road']);
     expect(sim.vehicles[0].depthZM).toBeGreaterThanOrEqual(30);
     sim.setScene(SCENES.motorway);
-    expect(sim.vehicles[0].depthZM).toBe(24);
+    expect(sim.vehicles[0].depthZM).toBe(32);
+
+    // Departing lane with stopZone spawns before (less than) its stopZone depth
+    const depScene = {
+      ...SCENES['abbey-road'],
+      lanes: [
+        {
+          id: 'dep-stop',
+          direction: 'departing' as const,
+          lateralXM: -1.5,
+          cruiseSpeedMps: 8,
+          flipX: false,
+          stopZone: { depthZM: 28, stopProbability: 1, minWaitSec: 1, maxWaitSec: 2 },
+        },
+      ],
+    };
+    sim.setScene(depScene);
+    expect(sim.vehicles[0].depthZM).toBeLessThanOrEqual(16);
   });
 });

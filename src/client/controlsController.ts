@@ -388,8 +388,8 @@ export class ControlsController {
         onReady: () => {
           if (sceneChanged) {
             this.opts.onApplySimScene(scene.id);
-          } else if (scene.lanes[0]) {
-            this.opts.sim.spawnInLane(scene.lanes[0], 32);
+          } else {
+            this.opts.sim.spawnStarterVehicles();
           }
         },
       });
