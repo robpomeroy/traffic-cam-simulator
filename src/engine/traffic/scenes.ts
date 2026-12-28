@@ -33,7 +33,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
         cruiseSpeedMps: 8.5,
         flipX: false,
         stopZone: {
-          depthZM: 9.4,
+          depthZM: 18.8,
           stopProbability: 0.55,
           minWaitSec: 2.0,
           maxWaitSec: 3.8,
