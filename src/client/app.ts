@@ -81,7 +81,7 @@ export function initTrafficCamApp(): () => void {
   ]).then(() => {
     if (destroyed) return;
     if (bootSceneSeq === sceneLoadSeq) {
-      sim.spawnStarterVehicles();
+      sim.spawnStarterVehicles(true);
     }
 
     loadExtendedFleet()

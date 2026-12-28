@@ -151,10 +151,13 @@ async function main() {
       }
 
       // Process optional multi-yaw sprites before deciding whether to skip this vehicle
-      const computeValidWidthScale = (num, denom, label) => {
+      const computeValidWidthScale = (num, denom, label, yawBrakesOut) => {
         const scale = Number((num / Math.max(1, denom)).toFixed(3));
         if (!Number.isFinite(scale) || scale <= 0 || scale > 4) {
           console.warn(`[batch] Skipping ${label}: computed widthScale ${scale} is outside (0, 4]`);
+          if (yawBrakesOut && fs.existsSync(yawBrakesOut)) {
+            staleBrakesToDelete.set(yawBrakesOut, hashFile(yawBrakesOut));
+          }
           return null;
         }
         return scale;
@@ -173,9 +176,10 @@ async function main() {
           const prev = prevByDeg.get(yawDeg);
           if (!rawYaw) {
             if (prev) {
+              const prevBrakePath = path.join(VEHICLES_OUT, `${outName}-brakes.webp`);
               if (baseCropChanged && prev.cropWidth && resolvedBaseCropWidth) {
                 changed = true;
-                const widthScale = computeValidWidthScale(prev.cropWidth, resolvedBaseCropWidth, outName);
+                const widthScale = computeValidWidthScale(prev.cropWidth, resolvedBaseCropWidth, outName, prevBrakePath);
                 if (widthScale !== null) {
                   list.push({ ...prev, widthScale });
                 }
@@ -188,10 +192,9 @@ async function main() {
           const yawOut = path.join(VEHICLES_OUT, `${outName}.webp`);
           const yawMaskOut = path.join(VEHICLES_OUT, `${outName}-mask.png`);
           const yawBrakesOut = path.join(VEHICLES_OUT, `${outName}-brakes.webp`);
-          const yawNeedsBrakeCheck = dir === 'rear' && Boolean(prev?.brakeOverlaySrc || !prev?.brakeChecked);
           const derived = [
             ...(item.allowRecolor ? [yawMaskOut] : []),
-            ...(yawNeedsBrakeCheck ? [yawBrakesOut] : []),
+            ...(dir === 'rear' && prev?.brakeOverlaySrc ? [yawBrakesOut] : []),
           ];
           const rebuilt = !prev || shouldRebuild(rawYaw, yawOut, derived);
           let yawCropWidth = prev?.cropWidth ?? null;
@@ -217,10 +220,11 @@ async function main() {
           if (fs.existsSync(yawOut)) {
             const yMeta = await sharp(yawOut).metadata();
             const interrupted = fs.statSync(yawOut).mtimeMs > fleetJsonMtime;
-            if (!rebuilt && !interrupted && prev) {
+            const needsBrakeBackfill = dir === 'rear' && !rebuilt && !prev?.brakeChecked;
+            if (!rebuilt && !interrupted && !needsBrakeBackfill && prev) {
               if (baseCropChanged && prev.cropWidth && resolvedBaseCropWidth) {
                 changed = true;
-                const widthScale = computeValidWidthScale(prev.cropWidth, resolvedBaseCropWidth, outName);
+                const widthScale = computeValidWidthScale(prev.cropWidth, resolvedBaseCropWidth, outName, yawBrakesOut);
                 if (widthScale !== null) {
                   list.push({ ...prev, widthScale });
                 }
@@ -233,13 +237,14 @@ async function main() {
               const yInfo = await chromaKeyAndTrim(rawYaw, null, targetW);
               yawCropWidth = yInfo.cropWidth;
             }
-            if (interrupted && !rebuilt && dir === 'rear') {
+            if ((interrupted || needsBrakeBackfill) && !rebuilt && dir === 'rear') {
               const brakeRes = await extractBrakeOverlay(yawOut, yawBrakesOut, item.category === 'bus', yawDeg);
               yawBrakeChecked = true;
               yawHasBrakes = brakeRes.hasBrakes;
               if (!brakeRes.hasBrakes && fs.existsSync(yawBrakesOut)) {
                 staleBrakesToDelete.set(yawBrakesOut, hashFile(yawBrakesOut));
               }
+              changed = true;
             }
             if (interrupted) changed = true;
             // If yaw has a pre-resize cropWidth but the existing base entry lacked cropWidth, measure baseRaw in memory without overwriting baseOut
@@ -255,8 +260,8 @@ async function main() {
             const yQuad = await detectPlateQuad(yawOut, dir === 'rear', { mode: 'bbox' });
             const widthScale =
               yawCropWidth && resolvedBaseCropWidth
-                ? computeValidWidthScale(yawCropWidth, resolvedBaseCropWidth, outName)
-                : computeValidWidthScale(yMeta.width, baseMeta.width, outName);
+                ? computeValidWidthScale(yawCropWidth, resolvedBaseCropWidth, outName, yawBrakesOut)
+                : computeValidWidthScale(yMeta.width, baseMeta.width, outName, yawBrakesOut);
             if (widthScale === null) continue;
             list.push({
               src: `/assets/vehicles/${outName}.webp`,
