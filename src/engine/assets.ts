@@ -1,5 +1,5 @@
 /** Bump whenever static assets in public/assets/ are replaced under existing filenames. */
-export const ASSET_VERSION = '20261227-1';
+export const ASSET_VERSION = '20261228-1';
 
 /**
  * Resolves a root-relative path against Astro's BASE_URL so deployments under
