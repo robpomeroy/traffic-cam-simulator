@@ -174,9 +174,6 @@ export async function extractBrakeOverlay(spritePath, brakePath, isBus = false) 
   }
 
   if (pixelCount < 10) {
-    if (fs.existsSync(brakePath)) {
-      fs.rmSync(brakePath, { force: true });
-    }
     return { hasBrakes: false, pixelCount };
   }
 

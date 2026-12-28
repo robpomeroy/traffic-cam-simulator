@@ -34,7 +34,7 @@ Source clean, realistic, open-licensed (**CC0** or **CC-BY 4.0**) `.glb` models 
 
 **Quality gate before baking:**
 - Verify license terms (CC0 or CC-BY 4.0 — no NC/ND or proprietary rips).
-- Inspect each `.glb` in Blender or `/review` to discard broken rigs, race-cage interiors, twin-car meshes, or heavily weathered/rusty models.
+- Inspect each `.glb` in Blender to discard broken rigs, race-cage interiors, twin-car meshes, or heavily weathered/rusty models.
 - Record exact author, title, source URL, and license for every CC-BY model.
 
 ---

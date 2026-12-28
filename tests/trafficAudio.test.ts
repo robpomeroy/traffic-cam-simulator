@@ -220,6 +220,8 @@ describe('TrafficAudioEngine', () => {
     engine.update([makeVeh(9, 12, 'bus', false)], false, false);
     engine.setEnabled(false);
     engine.setEnabled(true); // cancels pending suspend timer
+    vi.advanceTimersByTime(300);
+    expect(mockCtx.suspend).not.toHaveBeenCalled();
     engine.setEnabled(false);
     vi.advanceTimersByTime(300);
     expect(mockCtx.suspend).toHaveBeenCalledTimes(1);

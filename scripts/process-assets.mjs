@@ -44,8 +44,12 @@ async function processVehicle(prefix, outName, targetWidth = 640) {
 
   if (outName.endsWith('-rear')) {
     const brakePath = path.join(VEHICLES_OUT, `${outName}-brakes.webp`);
-    await extractBrakeOverlay(outPath, brakePath, outName.startsWith('bus-'));
-    console.log(`[brakes] Wrote ${brakePath}`);
+    const brakeRes = await extractBrakeOverlay(outPath, brakePath, outName.startsWith('bus-'));
+    if (brakeRes.hasBrakes) {
+      console.log(`[brakes] Wrote ${brakePath} (${brakeRes.pixelCount} px)`);
+    } else {
+      console.warn(`[brakes] Skipped ${brakePath}: only ${brakeRes.pixelCount} qualifying red pixels`);
+    }
   }
 
   if (

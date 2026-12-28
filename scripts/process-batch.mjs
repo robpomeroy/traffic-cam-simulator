@@ -48,6 +48,7 @@ async function main() {
     ? fs.statSync(FLEET_JSON_PATH).mtimeMs
     : 0;
   const updatedEntries = new Map();
+  const staleBrakesToDelete = new Set();
 
   let processedCount = 0;
   for (const item of roster) {
@@ -95,10 +96,17 @@ async function main() {
       ...(item.allowRecolor ? [rearMaskOut] : []),
     ];
     const rearRebuilt = !existing || shouldRebuild(rearRaw, rearOut, rearDerived);
+    let rearBrakeChecked = Boolean(existing?.rear?.brakeChecked);
+    let rearHasBrakes = Boolean(existing?.rear?.brakeOverlaySrc && fs.existsSync(rearBrakesOut));
     if (rearRebuilt) {
       const meta = await chromaKeyAndTrim(rearRaw, rearOut, targetW);
       rearCropWidth = meta.cropWidth;
-      await extractBrakeOverlay(rearOut, rearBrakesOut, item.category === 'bus');
+      const brakeRes = await extractBrakeOverlay(rearOut, rearBrakesOut, item.category === 'bus');
+      rearBrakeChecked = true;
+      rearHasBrakes = brakeRes.hasBrakes;
+      if (!brakeRes.hasBrakes && fs.existsSync(rearBrakesOut)) {
+        staleBrakesToDelete.add(rearBrakesOut);
+      }
       if (item.allowRecolor) {
         await extractPaintMask(rearOut, rearMaskOut);
       }
@@ -129,6 +137,14 @@ async function main() {
       if ((rearChanged || rearInterrupted) && !rearRebuilt && rearRaw) {
         const rInfo = await chromaKeyAndTrim(rearRaw, null, targetW);
         rearCropWidth = rInfo.cropWidth;
+      }
+      if ((rearChanged || rearInterrupted) && !rearRebuilt) {
+        const brakeRes = await extractBrakeOverlay(rearOut, rearBrakesOut, item.category === 'bus');
+        rearBrakeChecked = true;
+        rearHasBrakes = brakeRes.hasBrakes;
+        if (!brakeRes.hasBrakes && fs.existsSync(rearBrakesOut)) {
+          staleBrakesToDelete.add(rearBrakesOut);
+        }
       }
 
       // Process optional multi-yaw sprites before deciding whether to skip this vehicle
@@ -176,11 +192,18 @@ async function main() {
           ];
           const rebuilt = !prev || shouldRebuild(rawYaw, yawOut, derived);
           let yawCropWidth = prev?.cropWidth ?? null;
+          let yawBrakeChecked = Boolean(prev?.brakeChecked);
+          let yawHasBrakes = Boolean(prev?.brakeOverlaySrc && fs.existsSync(yawBrakesOut));
           if (rebuilt) {
             const yInfo = await chromaKeyAndTrim(rawYaw, yawOut, targetW);
             yawCropWidth = yInfo.cropWidth;
             if (dir === 'rear') {
-              await extractBrakeOverlay(yawOut, yawBrakesOut, item.category === 'bus');
+              const brakeRes = await extractBrakeOverlay(yawOut, yawBrakesOut, item.category === 'bus');
+              yawBrakeChecked = true;
+              yawHasBrakes = brakeRes.hasBrakes;
+              if (!brakeRes.hasBrakes && fs.existsSync(yawBrakesOut)) {
+                staleBrakesToDelete.add(yawBrakesOut);
+              }
             }
             if (item.allowRecolor) {
               await extractPaintMask(yawOut, yawMaskOut);
@@ -207,6 +230,14 @@ async function main() {
               const yInfo = await chromaKeyAndTrim(rawYaw, null, targetW);
               yawCropWidth = yInfo.cropWidth;
             }
+            if (interrupted && !rebuilt && dir === 'rear') {
+              const brakeRes = await extractBrakeOverlay(yawOut, yawBrakesOut, item.category === 'bus');
+              yawBrakeChecked = true;
+              yawHasBrakes = brakeRes.hasBrakes;
+              if (!brakeRes.hasBrakes && fs.existsSync(yawBrakesOut)) {
+                staleBrakesToDelete.add(yawBrakesOut);
+              }
+            }
             if (interrupted) changed = true;
             // If yaw has a pre-resize cropWidth but the existing base entry lacked cropWidth, measure baseRaw in memory without overwriting baseOut
             if (yawCropWidth && !resolvedBaseCropWidth && baseRaw) {
@@ -227,8 +258,8 @@ async function main() {
             list.push({
               src: `/assets/vehicles/${outName}.webp`,
               ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${outName}-mask.png` } : {}),
-              ...(dir === 'rear' ? { brakeChecked: true } : {}),
-              ...(dir === 'rear' && fs.existsSync(yawBrakesOut)
+              ...(dir === 'rear' && yawBrakeChecked ? { brakeChecked: true } : {}),
+              ...(dir === 'rear' && yawHasBrakes
                 ? { brakeOverlaySrc: `/assets/vehicles/${outName}-brakes.webp` }
                 : {}),
               yawDeg,
@@ -281,7 +312,12 @@ async function main() {
         isElectric: item.isElectric,
         isClassic: Boolean(item.isClassic),
         allowRecolor: item.allowRecolor,
-        colors: item.allowRecolor ? DEFAULT_COLORS : ['#f8fafc'],
+        colors:
+          Array.isArray(existing?.colors) && existing.colors.length > 0
+            ? existing.colors
+            : item.allowRecolor
+              ? DEFAULT_COLORS
+              : ['#f8fafc'],
         ukWeight: item.ukWeight,
         widthMetres: item.widthMetres,
         front: {
@@ -296,8 +332,8 @@ async function main() {
         rear: {
           src: `/assets/vehicles/${item.id}-rear.webp`,
           ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${item.id}-rear-mask.png` } : {}),
-          brakeChecked: true,
-          ...(fs.existsSync(rearBrakesOut)
+          ...(rearBrakeChecked ? { brakeChecked: true } : {}),
+          ...(rearHasBrakes
             ? { brakeOverlaySrc: `/assets/vehicles/${item.id}-rear-brakes.webp` }
             : {}),
           sha256: rearHash,
@@ -330,6 +366,9 @@ async function main() {
   try {
     fs.writeFileSync(tmpPath, JSON.stringify(fleet, null, 2));
     fs.renameSync(tmpPath, FLEET_JSON_PATH);
+    for (const stalePath of staleBrakesToDelete) {
+      if (fs.existsSync(stalePath)) fs.rmSync(stalePath, { force: true });
+    }
   } finally {
     if (fs.existsSync(tmpPath)) fs.rmSync(tmpPath, { force: true });
   }

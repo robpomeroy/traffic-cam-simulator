@@ -241,7 +241,6 @@ describe('SceneCompositor (2.5D)', () => {
   });
 
   it('preloads only reachable yaw sprites for narrow scenes vs motorway', async () => {
-    const imgs = installMockImage({ naturalWidth: 1920, naturalHeight: 1080 });
     const yawDef: VehicleDefinition = {
       ...UK_VEHICLE_CATALOG[0],
       id: 'lazy-yaw-car',
@@ -255,16 +254,19 @@ describe('SceneCompositor (2.5D)', () => {
       ],
     };
 
-    const comp = new SceneCompositor(document.createElement('canvas'));
-    await comp.preloadSceneAndFleet(SCENES['abbey-road'], [yawDef]);
-    expect(imgs.some((i) => i.src.includes('lazy-front-20'))).toBe(false);
-    expect(imgs.some((i) => i.src.includes('lazy-rear-20'))).toBe(false);
+    const abbeyImgs = installMockImage({ naturalWidth: 1920, naturalHeight: 1080 });
+    const abbeyComp = new SceneCompositor(document.createElement('canvas'));
+    await abbeyComp.preloadSceneAndFleet(SCENES['abbey-road'], [yawDef]);
+    expect(abbeyImgs.some((i) => i.src.includes('lazy-front-20'))).toBe(false);
+    expect(abbeyImgs.some((i) => i.src.includes('lazy-rear-20'))).toBe(false);
+    abbeyComp.dispose();
 
-    await comp.preloadSceneAndFleet(SCENES.motorway, [yawDef]);
-    expect(imgs.some((i) => i.src.includes('lazy-front-20'))).toBe(true);
-    expect(imgs.some((i) => i.src.includes('lazy-rear-10'))).toBe(true);
-    expect(imgs.some((i) => i.src.includes('lazy-rear-20'))).toBe(false);
-
-    comp.dispose();
+    const mwImgs = installMockImage({ naturalWidth: 1920, naturalHeight: 1080 });
+    const mwComp = new SceneCompositor(document.createElement('canvas'));
+    await mwComp.preloadSceneAndFleet(SCENES.motorway, [yawDef]);
+    expect(mwImgs.some((i) => i.src.includes('lazy-front-20'))).toBe(true);
+    expect(mwImgs.some((i) => i.src.includes('lazy-rear-10'))).toBe(true);
+    expect(mwImgs.some((i) => i.src.includes('lazy-rear-20'))).toBe(false);
+    mwComp.dispose();
   });
 });
