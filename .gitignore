@@ -8,3 +8,5 @@ public/assets/vehicles/candidates.json
 coverage/
 raw-assets/
 tools/sprite-baker/models/*.glb
+optix7cache.db
+__pycache__/
