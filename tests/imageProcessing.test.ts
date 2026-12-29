@@ -125,6 +125,15 @@ describe('scripts/lib/imageProcessing.mjs', () => {
     });
     expect((await extractBrakeOverlay(angledSrc, angledOut, false, 0)).hasBrakes).toBe(false);
     expect((await extractBrakeOverlay(angledSrc, angledOut, false, 20)).hasBrakes).toBe(true);
+
+    // When plateQuad is provided on an angled sprite, red pixels inside the plate region are excluded
+    const plateQuad = {
+      tl: [0.42, 0.44] as [number, number],
+      tr: [0.58, 0.44] as [number, number],
+      br: [0.58, 0.56] as [number, number],
+      bl: [0.42, 0.56] as [number, number],
+    };
+    expect((await extractBrakeOverlay(angledSrc, angledOut, false, 20, plateQuad)).hasBrakes).toBe(false);
   });
 
   it('extractPaintMask keeps large neutral metallic body components', async () => {

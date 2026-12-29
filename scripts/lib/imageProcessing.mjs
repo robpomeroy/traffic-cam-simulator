@@ -143,8 +143,9 @@ export async function chromaKeyAndTrim(srcPath, outPath, targetWidth) {
  * @param {string} brakePath
  * @param {boolean} [isBus]
  * @param {number} [yawDeg]
+ * @param {{ tl: [number, number]; tr: [number, number]; br: [number, number]; bl: [number, number] } | null} [plateQuad]
  */
-export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, yawDeg = 0) {
+export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, yawDeg = 0, plateQuad = null) {
   const { data, info } = await sharp(spritePath)
     .ensureAlpha()
     .raw()
@@ -154,6 +155,15 @@ export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, 
   const glow = Buffer.alloc(width * height * 4, 0);
   let pixelCount = 0;
 
+  let exclMinX = yawDeg === 0 ? 0.32 : null;
+  let exclMaxX = yawDeg === 0 ? 0.68 : null;
+  if (plateQuad && plateQuad.tl && plateQuad.tr && plateQuad.bl && plateQuad.br) {
+    const xs = [plateQuad.tl[0], plateQuad.tr[0], plateQuad.br[0], plateQuad.bl[0]];
+    const pad = 0.015;
+    exclMinX = Math.max(0, Math.min(...xs) - pad);
+    exclMaxX = Math.min(1, Math.max(...xs) + pad);
+  }
+
   for (let y = 0; y < height; y++) {
     const yn = y / height;
     for (let x = 0; x < width; x++) {
@@ -162,9 +172,9 @@ export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, 
       if (data[o + 3] < 180) continue;
       // On the red London bus, only sample the lower bumper taillight strip (yn > 0.80)
       if (isBus && (yn < 0.8 || yn > 0.94)) continue;
-      // On straight-on (0°) cars/vans, exclude the centre boot band so red badges/stickers aren't picked up.
-      // On angled (10°/20°) sprites the inner taillight shifts inside 0.32..0.68, so sample the full rear band.
-      if (!isBus && (yn < 0.28 || yn > 0.72 || (yawDeg === 0 && xn > 0.32 && xn < 0.68))) continue;
+      // Exclude the boot/plate centre region dynamically when plateQuad is known (or 0.32..0.68 at 0°)
+      const inCentreExclusion = exclMinX !== null && exclMaxX !== null && xn > exclMinX && xn < exclMaxX;
+      if (!isBus && (yn < 0.28 || yn > 0.72 || inCentreExclusion)) continue;
       const r = data[o];
       const g = data[o + 1];
       const b = data[o + 2];

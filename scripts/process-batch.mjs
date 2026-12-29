@@ -3,6 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import {
+  computeValidWidthScale as validateWidthScale,
+  loadBatchState,
+  saveBatchState,
+  shouldRebuild as shouldRebuildFile,
+} from './lib/batchState.mjs';
+import {
   chromaKeyAndTrim,
   detectPlateQuad,
   extractBrakeOverlay,
@@ -18,20 +24,13 @@ const ARTIFACT_DIR = process.env.ASSET_INPUT_DIR
   ? path.resolve(process.env.ASSET_INPUT_DIR)
   : path.resolve('raw-assets');
 const ROSTER_PATH = path.resolve('scripts/fleet-roster.json');
+const BATCH_STATE_PATH = path.resolve('scripts/.batch-state.json');
 const VEHICLES_OUT = path.resolve('public/assets/vehicles');
 const FLEET_JSON_PATH = path.join(VEHICLES_OUT, 'fleet.json');
 const FORCE_REBUILD = process.argv.includes('--force');
 
-function isStaleOrMissing(rawPath, outPath) {
-  if (!fs.existsSync(outPath)) return true;
-  return fs.statSync(rawPath).mtimeMs > fs.statSync(outPath).mtimeMs;
-}
-
-function shouldRebuild(rawPath, outPath, derivedPaths = []) {
-  if (!rawPath) return false;
-  if (FORCE_REBUILD || isStaleOrMissing(rawPath, outPath)) return true;
-  return derivedPaths.some((p) => isStaleOrMissing(rawPath, p) || fs.statSync(outPath).mtimeMs > fs.statSync(p).mtimeMs);
-}
+const shouldRebuild = (rawPath, outPath, derivedPaths = []) =>
+  shouldRebuildFile(rawPath, outPath, derivedPaths, FORCE_REBUILD);
 
 fs.mkdirSync(VEHICLES_OUT, { recursive: true });
 
@@ -42,6 +41,7 @@ async function main() {
   const existingFleet = fs.existsSync(FLEET_JSON_PATH)
     ? JSON.parse(fs.readFileSync(FLEET_JSON_PATH, 'utf8'))
     : [];
+  const batchState = loadBatchState(BATCH_STATE_PATH);
   const byId = new Map(existingFleet.map((v) => [v.id, v]));
 
   const fleetJsonMtime = fs.existsSync(FLEET_JSON_PATH)
@@ -152,13 +152,9 @@ async function main() {
 
       // Process optional multi-yaw sprites before deciding whether to skip this vehicle
       const computeValidWidthScale = (num, denom, label, yawBrakesOut) => {
-        const scale = Number((num / Math.max(1, denom)).toFixed(3));
-        if (!Number.isFinite(scale) || scale <= 0 || scale > 4) {
-          console.warn(`[batch] Skipping ${label}: computed widthScale ${scale} is outside (0, 4]`);
-          if (yawBrakesOut && fs.existsSync(yawBrakesOut)) {
-            staleBrakesToDelete.set(yawBrakesOut, hashFile(yawBrakesOut));
-          }
-          return null;
+        const scale = validateWidthScale(num, denom, label);
+        if (scale === null && yawBrakesOut && fs.existsSync(yawBrakesOut)) {
+          staleBrakesToDelete.set(yawBrakesOut, hashFile(yawBrakesOut));
         }
         return scale;
       };
@@ -359,6 +355,13 @@ async function main() {
       };
       updatedEntries.set(item.id, entry);
       byId.set(item.id, entry);
+      batchState[item.id] = {
+        frontSha256: frontHash,
+        rearSha256: rearHash,
+        ...(frontCropWidth ? { frontCropWidth } : {}),
+        ...(rearCropWidth ? { rearCropWidth } : {}),
+        rearBrakeChecked,
+      };
       processedCount++;
     }
   }
@@ -378,6 +381,7 @@ async function main() {
   try {
     fs.writeFileSync(tmpPath, JSON.stringify(fleet, null, 2));
     fs.renameSync(tmpPath, FLEET_JSON_PATH);
+    saveBatchState(BATCH_STATE_PATH, batchState);
     const referencedBrakes = new Set();
     for (const v of fleet) {
       if (v.rear?.brakeOverlaySrc) {

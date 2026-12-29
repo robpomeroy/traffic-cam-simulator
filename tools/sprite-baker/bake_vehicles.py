@@ -194,7 +194,10 @@ def main():
     scene.camera = cam_obj
 
     target = Vector((0.0, 0.0, bbox_max.z * 0.45))
-    meta = {"id": args["vehicle_id"], "widthMetres": args["width_m"], "views": {}}
+    flip_180 = args["vehicle_id"] in set(cfg.get("flip180Ids", []))
+    if flip_180:
+        print(f"[baker] Applying 180° orientation override for {args['vehicle_id']}")
+    meta = {"id": args["vehicle_id"], "widthMetres": args["width_m"], "flip180": flip_180, "views": {}}
 
     for view_name, view_cfg in cfg["views"].items():
         direction = view_cfg.get("direction", "front" if view_name.startswith("front") else "rear")
@@ -203,13 +206,14 @@ def main():
         # Front uses +yaw (camera right of centreline) and rear uses 180 - yaw so the
         # same screen-left flank is visible for canonical right-side lanes.
         canonical_yaw = abs(yaw_deg - (0.0 if direction == "front" else 180.0))
+        cam_yaw_deg = (yaw_deg + 180.0) % 360.0 if flip_180 else yaw_deg
 
         position_camera(
             cam_obj,
             target,
             cfg["cameraDistanceM"],
             cfg["cameraElevationDeg"],
-            yaw_deg,
+            cam_yaw_deg,
             cfg["focalLengthMm"],
         )
         out_png = os.path.join(args["out_dir"], f"{args['vehicle_id']}-{view_name}-raw.png")

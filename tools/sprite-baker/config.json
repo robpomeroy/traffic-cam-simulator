@@ -12,5 +12,6 @@
     "rear-20":  { "direction": "rear",  "yawDeg": 160 }
   },
   "cyclesSamples": 48,
-  "denoise": true
+  "denoise": true,
+  "flip180Ids": []
 }

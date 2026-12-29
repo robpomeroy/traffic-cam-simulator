@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
+import { extractBrakeOverlay } from '../../scripts/lib/imageProcessing.mjs';
 
 const MODELS_DIR = path.resolve('tools/sprite-baker/models');
 const RAW_OUT_DIR = path.resolve('tools/sprite-baker/out');
@@ -168,10 +169,28 @@ async function main() {
         const revision = hashFiles(staged.map((s) => s.tmpFile));
 
         const builtByName = new Map();
+        const isBus = rosterMeta?.category === 'bus';
         for (const s of staged) {
           const finalName = `${id}-${revision}-${s.viewName}.webp`;
-          fs.renameSync(s.tmpFile, path.join(CANDIDATES_DIR, finalName));
-          builtByName.set(s.viewName, { finalName, ...s });
+          const finalAbs = path.join(CANDIDATES_DIR, finalName);
+          fs.renameSync(s.tmpFile, finalAbs);
+          const plateQuad = remapQuadToCrop(s.viewMeta.plateQuad, s.trim.crop);
+          let brakeOverlaySrc = null;
+          const dir = s.viewMeta.direction ?? (s.viewName.startsWith('front') ? 'front' : 'rear');
+          if (dir === 'rear') {
+            const brakeName = finalName.replace(/\.webp$/, '-brakes.webp');
+            const brakeRes = await extractBrakeOverlay(
+              finalAbs,
+              path.join(CANDIDATES_DIR, brakeName),
+              isBus,
+              s.viewMeta.canonicalYawDeg ?? 0,
+              plateQuad
+            );
+            if (brakeRes.hasBrakes) {
+              brakeOverlaySrc = `/assets/vehicles/candidates/${brakeName}`;
+            }
+          }
+          builtByName.set(s.viewName, { finalName, plateQuad, brakeOverlaySrc, ...s });
         }
 
         const frontBase = builtByName.get('front-0') ?? builtByName.get('front');
@@ -182,11 +201,12 @@ async function main() {
 
         const toYawEntry = (item, baseTrim) => ({
           src: `/assets/vehicles/candidates/${item.finalName}`,
+          ...(item.brakeOverlaySrc ? { brakeOverlaySrc: item.brakeOverlaySrc } : {}),
           width: item.trim.width,
           height: item.trim.height,
           yawDeg: item.viewMeta.canonicalYawDeg ?? 0,
           widthScale: Number((item.trim.crop.cropW / baseTrim.crop.cropW).toFixed(3)),
-          plateQuad: remapQuadToCrop(item.viewMeta.plateQuad, item.trim.crop),
+          plateQuad: item.plateQuad,
         });
 
         const frontViews = staged
@@ -217,13 +237,14 @@ async function main() {
             src: `/assets/vehicles/candidates/${frontBase.finalName}`,
             width: frontBase.trim.width,
             height: frontBase.trim.height,
-            plateQuad: remapQuadToCrop(frontBase.viewMeta.plateQuad, frontBase.trim.crop),
+            plateQuad: frontBase.plateQuad,
           },
           rear: {
             src: `/assets/vehicles/candidates/${rearBase.finalName}`,
+            ...(rearBase.brakeOverlaySrc ? { brakeOverlaySrc: rearBase.brakeOverlaySrc } : {}),
             width: rearBase.trim.width,
             height: rearBase.trim.height,
-            plateQuad: remapQuadToCrop(rearBase.viewMeta.plateQuad, rearBase.trim.crop),
+            plateQuad: rearBase.plateQuad,
           },
           ...(frontViews.length > 0 ? { frontViews } : {}),
           ...(rearViews.length > 0 ? { rearViews } : {}),
