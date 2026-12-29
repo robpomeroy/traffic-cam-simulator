@@ -147,6 +147,29 @@ def position_camera(cam_obj, target, distance_m, elev_deg, yaw_deg, focal_mm):
     cam_obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 
 
+def fit_camera_distance(scene, cam_obj, target, min_dist, elev_deg, yaw_deg, focal_mm, bbox_min, bbox_max, margin=0.06):
+    corners = [
+        Vector((x, y, z))
+        for x in (bbox_min.x, bbox_max.x)
+        for y in (bbox_min.y, bbox_max.y)
+        for z in (bbox_min.z, bbox_max.z)
+    ]
+    dist = float(min_dist)
+    for _ in range(12):
+        position_camera(cam_obj, target, dist, elev_deg, yaw_deg, focal_mm)
+        bpy.context.view_layer.update()
+        fits = True
+        for c in corners:
+            co = world_to_camera_view(scene, cam_obj, c)
+            if co.z <= 0.1 or co.x < margin or co.x > 1.0 - margin or co.y < margin or co.y > 1.0 - margin:
+                fits = False
+                break
+        if fits:
+            return dist
+        dist *= 1.2
+    return dist
+
+
 def project_plate_quad(scene, cam_obj, bbox_min, bbox_max, direction):
     # Project a standard 0.52m x 0.111m UK plate at bumper centre
     plate_w = 0.52
@@ -197,7 +220,27 @@ def main():
     flip_180 = args["vehicle_id"] in set(cfg.get("flip180Ids", []))
     if flip_180:
         print(f"[baker] Applying 180° orientation override for {args['vehicle_id']}")
-    meta = {"id": args["vehicle_id"], "widthMetres": args["width_m"], "flip180": flip_180, "views": {}}
+    # Compute a single camera distance for all views of this vehicle so widthScale stays exact
+    cam_dist = float(cfg["cameraDistanceM"])
+    for view_name, view_cfg in cfg["views"].items():
+        yaw_deg = float(view_cfg["yawDeg"])
+        cam_yaw_deg = (yaw_deg + 180.0) % 360.0 if flip_180 else yaw_deg
+        d = fit_camera_distance(
+            scene,
+            cam_obj,
+            target,
+            cfg["cameraDistanceM"],
+            cfg["cameraElevationDeg"],
+            cam_yaw_deg,
+            cfg["focalLengthMm"],
+            bbox_min,
+            bbox_max,
+        )
+        if d > cam_dist:
+            cam_dist = d
+    print(f"[baker] Camera distance for {args['vehicle_id']}: {cam_dist:.2f}m (bbox Z max={bbox_max.z:.2f}m, Y span={bbox_max.y - bbox_min.y:.2f}m)")
+
+    meta = {"id": args["vehicle_id"], "widthMetres": args["width_m"], "flip180": flip_180, "cameraDistanceM": round(cam_dist, 2), "views": {}}
 
     for view_name, view_cfg in cfg["views"].items():
         direction = view_cfg.get("direction", "front" if view_name.startswith("front") else "rear")
@@ -211,7 +254,7 @@ def main():
         position_camera(
             cam_obj,
             target,
-            cfg["cameraDistanceM"],
+            cam_dist,
             cfg["cameraElevationDeg"],
             cam_yaw_deg,
             cfg["focalLengthMm"],

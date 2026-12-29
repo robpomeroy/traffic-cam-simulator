@@ -107,9 +107,26 @@ async function main() {
     process.exit(1);
   }
 
-  const glbFiles = fs.readdirSync(MODELS_DIR).filter((f) => f.endsWith('.glb') || f.endsWith('.gltf'));
+  const onlyArg = process.argv.find((a) => a.startsWith('--only='));
+  const onlySet = onlyArg
+    ? new Set(
+        onlyArg
+          .slice('--only='.length)
+          .split(',')
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean)
+      )
+    : null;
+
+  const glbFiles = fs.readdirSync(MODELS_DIR).filter((f) => {
+    if (!f.endsWith('.glb') && !f.endsWith('.gltf')) return false;
+    if (!onlySet) return true;
+    const base = path.basename(f, path.extname(f)).toLowerCase();
+    const slug = base.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return onlySet.has(base) || onlySet.has(slug);
+  });
   if (glbFiles.length === 0) {
-    console.log(`[baker] No .glb/.gltf models found in ${MODELS_DIR}. Drop models there and re-run npm run bake.`);
+    console.log(`[baker] No .glb/.gltf models matched in ${MODELS_DIR}. Drop models there and re-run npm run bake.`);
     return;
   }
 
