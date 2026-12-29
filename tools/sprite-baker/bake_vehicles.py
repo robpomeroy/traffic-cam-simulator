@@ -217,6 +217,23 @@ def main():
     scene.camera = cam_obj
 
     target = Vector((0.0, 0.0, bbox_max.z * 0.45))
+    clear_normals = args["vehicle_id"] in set(cfg.get("clearNormalsIds", []))
+    if clear_normals:
+        print(f"[baker] Clearing custom split normals for {args['vehicle_id']}")
+        for obj in bpy.context.scene.objects:
+            if obj.type == "MESH":
+                bpy.context.view_layer.objects.active = obj
+                try:
+                    bpy.ops.mesh.customdata_custom_splitnormals_clear()
+                except Exception:
+                    pass
+                for mat in obj.data.materials:
+                    if mat and mat.use_nodes:
+                        bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+                        if bsdf and bsdf.inputs["Normal"].is_linked:
+                            for lk in list(bsdf.inputs["Normal"].links):
+                                mat.node_tree.links.remove(lk)
+
     flip_180 = args["vehicle_id"] in set(cfg.get("flip180Ids", []))
     if flip_180:
         print(f"[baker] Applying 180° orientation override for {args['vehicle_id']}")

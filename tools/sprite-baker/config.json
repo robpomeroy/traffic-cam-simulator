@@ -13,5 +13,6 @@
   },
   "cyclesSamples": 48,
   "denoise": true,
-  "flip180Ids": []
+  "flip180Ids": [],
+  "clearNormalsIds": ["london-bus-double-decker-aec-look-alike"]
 }

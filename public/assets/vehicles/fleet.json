@@ -2193,5 +2193,169 @@
         }
       }
     ]
+  },
+  {
+    "id": "london-aec-bus",
+    "producer": "blender",
+    "makeModel": "London AEC RT Double-Decker Bus",
+    "category": "bus",
+    "isElectric": false,
+    "isClassic": true,
+    "allowRecolor": false,
+    "colors": [
+      "#7f1d1d"
+    ],
+    "ukWeight": 8,
+    "widthMetres": 2.44,
+    "front": {
+      "src": "/assets/vehicles/london-aec-bus-0b6f7ad37777-front-0.webp",
+      "width": 640,
+      "height": 1248,
+      "plateQuad": {
+        "tl": [
+          0.43,
+          0.885
+        ],
+        "tr": [
+          0.57,
+          0.885
+        ],
+        "br": [
+          0.57,
+          0.935
+        ],
+        "bl": [
+          0.43,
+          0.935
+        ]
+      }
+    },
+    "rear": {
+      "src": "/assets/vehicles/london-aec-bus-0b6f7ad37777-rear-0.webp",
+      "width": 640,
+      "height": 1312,
+      "plateQuad": {
+        "tl": [
+          0.695,
+          0.88
+        ],
+        "tr": [
+          0.84,
+          0.88
+        ],
+        "br": [
+          0.84,
+          0.928
+        ],
+        "bl": [
+          0.695,
+          0.928
+        ]
+      }
+    },
+    "frontViews": [
+      {
+        "src": "/assets/vehicles/london-aec-bus-0b6f7ad37777-front-10.webp",
+        "width": 640,
+        "height": 1027,
+        "yawDeg": 10,
+        "widthScale": 1.224,
+        "plateQuad": {
+          "tl": [
+            0.585,
+            0.87
+          ],
+          "tr": [
+            0.71,
+            0.86
+          ],
+          "br": [
+            0.71,
+            0.91
+          ],
+          "bl": [
+            0.585,
+            0.92
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/london-aec-bus-0b6f7ad37777-front-20.webp",
+        "width": 640,
+        "height": 794,
+        "yawDeg": 20,
+        "widthScale": 1.587,
+        "plateQuad": {
+          "tl": [
+            0.695,
+            0.86
+          ],
+          "tr": [
+            0.77,
+            0.848
+          ],
+          "br": [
+            0.77,
+            0.896
+          ],
+          "bl": [
+            0.695,
+            0.908
+          ]
+        }
+      }
+    ],
+    "rearViews": [
+      {
+        "src": "/assets/vehicles/london-aec-bus-0b6f7ad37777-rear-10.webp",
+        "width": 640,
+        "height": 978,
+        "yawDeg": 10,
+        "widthScale": 1.345,
+        "plateQuad": {
+          "tl": [
+            0.785,
+            0.858
+          ],
+          "tr": [
+            0.89,
+            0.848
+          ],
+          "br": [
+            0.89,
+            0.898
+          ],
+          "bl": [
+            0.785,
+            0.908
+          ]
+        }
+      },
+      {
+        "src": "/assets/vehicles/london-aec-bus-0b6f7ad37777-rear-20.webp",
+        "width": 640,
+        "height": 746,
+        "yawDeg": 20,
+        "widthScale": 1.749,
+        "plateQuad": {
+          "tl": [
+            0.85,
+            0.848
+          ],
+          "tr": [
+            0.925,
+            0.835
+          ],
+          "br": [
+            0.925,
+            0.884
+          ],
+          "bl": [
+            0.85,
+            0.897
+          ]
+        }
+      }
+    ]
   }
 ]
