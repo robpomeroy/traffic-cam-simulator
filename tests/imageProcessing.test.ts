@@ -143,6 +143,21 @@ describe('scripts/lib/imageProcessing.mjs', () => {
       return [190, 190, 190, 255];
     });
     expect((await extractBrakeOverlay(highTailSrc, highTailOut, false, 20, plateQuad)).hasBrakes).toBe(true);
+
+    // Bus plateQuad exclusion: red pixels inside a bus's plateQuad are excluded too
+    const busPlateQuad = {
+      tl: [0.75, 0.81] as [number, number],
+      tr: [0.92, 0.81] as [number, number],
+      br: [0.92, 0.91] as [number, number],
+      bl: [0.75, 0.91] as [number, number],
+    };
+    const busOnlyRedSrc = path.join(dir, 'bus-plate-red.png');
+    const busOnlyRedOut = path.join(dir, 'bus-plate-red-brakes.webp');
+    await writeRawPng(busOnlyRedSrc, 100, 100, (x, y) => {
+      if (x >= 78 && x < 90 && y >= 82 && y < 90) return [230, 30, 30, 255];
+      return [190, 190, 190, 255];
+    });
+    expect((await extractBrakeOverlay(busOnlyRedSrc, busOnlyRedOut, true, 0, busPlateQuad)).hasBrakes).toBe(false);
   });
 
   it('extractPaintMask keeps large neutral metallic body components', async () => {

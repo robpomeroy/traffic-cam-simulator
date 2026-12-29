@@ -188,11 +188,11 @@ export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, 
       if (data[o + 3] < 180) continue;
       // On the red London bus, only sample the lower bumper taillight strip (yn > 0.80)
       if (isBus && (yn < 0.8 || yn > 0.94)) continue;
-      // Exclude the plate region using a padded 2D point-in-quad check (or 0.32..0.68 band at 0°)
-      const inCentreExclusion = hasPlateQuad
-        ? isPointInPaddedQuad(xn, yn, plateQuad, 0.015)
-        : exclMinX !== null && exclMaxX !== null && xn > exclMinX && xn < exclMaxX;
-      if (!isBus && (yn < 0.28 || yn > 0.72 || inCentreExclusion)) continue;
+      // Exclude red pixels inside a supplied plateQuad for all vehicles (including buses)
+      if (hasPlateQuad && isPointInPaddedQuad(xn, yn, plateQuad, 0.015)) continue;
+      // For non-buses without a plateQuad, apply the vertical band and 0.32..0.68 fallback at 0°
+      const inFallbackBand = !hasPlateQuad && exclMinX !== null && exclMaxX !== null && xn > exclMinX && xn < exclMaxX;
+      if (!isBus && (yn < 0.28 || yn > 0.72 || inFallbackBand)) continue;
       const r = data[o];
       const g = data[o + 1];
       const b = data[o + 2];

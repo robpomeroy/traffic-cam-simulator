@@ -7,6 +7,7 @@ import {
   loadBatchState,
   saveBatchState,
   shouldRebuild as shouldRebuildFile,
+  stripAngleBuildFields,
 } from './lib/batchState.mjs';
 import {
   chromaKeyAndTrim,
@@ -69,11 +70,29 @@ async function main() {
       continue;
     }
 
+    const prevState = batchState[item.id] ?? {};
+    const prevYawState =
+      prevState.yawViews && typeof prevState.yawViews === 'object' ? prevState.yawViews : {};
+    const nextYawState = { ...prevYawState };
+    const storedFrontSha =
+      typeof prevState.frontSha256 === 'string' ? prevState.frontSha256 : existing?.front?.sha256 ?? null;
+    const storedRearSha =
+      typeof prevState.rearSha256 === 'string' ? prevState.rearSha256 : existing?.rear?.sha256 ?? null;
+    const storedFrontCropWidth =
+      typeof prevState.frontCropWidth === 'number' ? prevState.frontCropWidth : existing?.front?.cropWidth ?? null;
+    const storedRearCropWidth =
+      typeof prevState.rearCropWidth === 'number' ? prevState.rearCropWidth : existing?.rear?.cropWidth ?? null;
+    const storedRearBrakeChecked = Boolean(
+      typeof prevState.rearBrakeChecked === 'boolean'
+        ? prevState.rearBrakeChecked
+        : existing?.rear?.brakeChecked
+    );
+
     const frontOut = path.join(VEHICLES_OUT, `${item.id}-front.webp`);
     const rearOut = path.join(VEHICLES_OUT, `${item.id}-rear.webp`);
     const targetW = item.category === 'bus' ? 760 : item.category === 'van' ? 680 : 640;
 
-    let frontCropWidth = existing?.front?.cropWidth ?? null;
+    let frontCropWidth = storedFrontCropWidth;
     const frontMaskOut = path.join(VEHICLES_OUT, `${item.id}-front-mask.png`);
     const frontDerived = item.allowRecolor ? [frontMaskOut] : [];
     // On first publication (!existing), always rebuild from supplied raw inputs rather than trusting retained files
@@ -87,7 +106,7 @@ async function main() {
       console.log(`[batch] Processed ${item.id}-front (${meta.width}x${meta.height})`);
     }
 
-    let rearCropWidth = existing?.rear?.cropWidth ?? null;
+    let rearCropWidth = storedRearCropWidth;
     const rearBrakesOut = path.join(VEHICLES_OUT, `${item.id}-rear-brakes.webp`);
     const rearMaskOut = path.join(VEHICLES_OUT, `${item.id}-rear-mask.png`);
     const rearDerived = [
@@ -95,7 +114,7 @@ async function main() {
       ...(item.allowRecolor ? [rearMaskOut] : []),
     ];
     const rearRebuilt = !existing || shouldRebuild(rearRaw, rearOut, rearDerived);
-    let rearBrakeChecked = Boolean(existing?.rear?.brakeChecked);
+    let rearBrakeChecked = storedRearBrakeChecked;
     let rearHasBrakes = Boolean(existing?.rear?.brakeOverlaySrc && fs.existsSync(rearBrakesOut));
     if (rearRebuilt) {
       const meta = await chromaKeyAndTrim(rearRaw, rearOut, targetW);
@@ -115,8 +134,8 @@ async function main() {
     if (fs.existsSync(frontOut) && fs.existsSync(rearOut)) {
       const frontHash = hashFile(frontOut);
       const rearHash = hashFile(rearOut);
-      const frontHashChanged = Boolean(existing?.front?.sha256 && existing.front.sha256 !== frontHash);
-      const rearHashChanged = Boolean(existing?.rear?.sha256 && existing.rear.sha256 !== rearHash);
+      const frontHashChanged = Boolean(storedFrontSha && storedFrontSha !== frontHash);
+      const rearHashChanged = Boolean(storedRearSha && storedRearSha !== rearHash);
       const frontChanged =
         frontRebuilt || frontHashChanged || (FORCE_REBUILD && Boolean(frontRaw)) || !existing;
       const rearChanged =
@@ -124,9 +143,9 @@ async function main() {
 
       // Also recover after an interrupted run that wrote sprites newer than fleet.json with no recorded hash
       const frontInterrupted =
-        !existing?.front?.sha256 && fs.statSync(frontOut).mtimeMs > fleetJsonMtime && Boolean(frontRaw);
+        !storedFrontSha && fs.statSync(frontOut).mtimeMs > fleetJsonMtime && Boolean(frontRaw);
       const rearInterrupted =
-        !existing?.rear?.sha256 && fs.statSync(rearOut).mtimeMs > fleetJsonMtime && Boolean(rearRaw);
+        !storedRearSha && fs.statSync(rearOut).mtimeMs > fleetJsonMtime && Boolean(rearRaw);
 
       // Re-measure base cropWidth in memory when an interrupted/changed base sprite was not rebuilt in this run
       if ((frontChanged || frontInterrupted) && !frontRebuilt && frontRaw) {
@@ -137,7 +156,7 @@ async function main() {
         const rInfo = await chromaKeyAndTrim(rearRaw, null, targetW);
         rearCropWidth = rInfo.cropWidth;
       }
-      const rearNeedsBrakeBackfill = !rearRebuilt && Boolean(existing && !existing?.rear?.brakeChecked);
+      const rearNeedsBrakeBackfill = !rearRebuilt && Boolean(existing && !storedRearBrakeChecked);
       if ((rearChanged || rearInterrupted || rearNeedsBrakeBackfill) && !rearRebuilt) {
         const brakeRes = await extractBrakeOverlay(rearOut, rearBrakesOut, item.category === 'bus', 0);
         rearBrakeChecked = true;
@@ -167,20 +186,28 @@ async function main() {
         const baseCropChanged =
           Boolean(baseCropWidth && prevBaseCropWidth && baseCropWidth !== prevBaseCropWidth);
         for (const yawDeg of [10, 20]) {
-          const outName = `${item.id}-${dir}-${yawDeg}`;
+          const yawKey = `${dir}-${yawDeg}`;
+          const outName = `${item.id}-${yawKey}`;
           const rawYaw = findLatestArtifact(ARTIFACT_DIR, `${safeId}_${dir}_${yawDeg}`);
           const prev = prevByDeg.get(yawDeg);
+          const yState =
+            prevYawState[yawKey] && typeof prevYawState[yawKey] === 'object' ? prevYawState[yawKey] : {};
+          const storedYawCropWidth =
+            typeof yState.cropWidth === 'number' ? yState.cropWidth : prev?.cropWidth ?? null;
+          const storedYawBrakeChecked = Boolean(
+            typeof yState.brakeChecked === 'boolean' ? yState.brakeChecked : prev?.brakeChecked
+          );
           if (!rawYaw) {
             if (prev) {
               const prevBrakePath = path.join(VEHICLES_OUT, `${outName}-brakes.webp`);
-              if (baseCropChanged && prev.cropWidth && resolvedBaseCropWidth) {
+              if (baseCropChanged && storedYawCropWidth && resolvedBaseCropWidth) {
                 changed = true;
-                const widthScale = computeValidWidthScale(prev.cropWidth, resolvedBaseCropWidth, outName, prevBrakePath);
+                const widthScale = computeValidWidthScale(storedYawCropWidth, resolvedBaseCropWidth, outName, prevBrakePath);
                 if (widthScale !== null) {
-                  list.push({ ...prev, widthScale });
+                  list.push(stripAngleBuildFields({ ...prev, widthScale }));
                 }
               } else {
-                list.push(prev);
+                list.push(stripAngleBuildFields(prev));
               }
             }
             continue;
@@ -193,8 +220,8 @@ async function main() {
             ...(dir === 'rear' && prev?.brakeOverlaySrc ? [yawBrakesOut] : []),
           ];
           const rebuilt = !prev || shouldRebuild(rawYaw, yawOut, derived);
-          let yawCropWidth = prev?.cropWidth ?? null;
-          let yawBrakeChecked = Boolean(prev?.brakeChecked);
+          let yawCropWidth = storedYawCropWidth;
+          let yawBrakeChecked = storedYawBrakeChecked;
           let yawHasBrakes = Boolean(prev?.brakeOverlaySrc && fs.existsSync(yawBrakesOut));
           if (rebuilt) {
             const yInfo = await chromaKeyAndTrim(rawYaw, yawOut, targetW);
@@ -216,16 +243,16 @@ async function main() {
           if (fs.existsSync(yawOut)) {
             const yMeta = await sharp(yawOut).metadata();
             const interrupted = fs.statSync(yawOut).mtimeMs > fleetJsonMtime;
-            const needsBrakeBackfill = dir === 'rear' && !rebuilt && !prev?.brakeChecked;
+            const needsBrakeBackfill = dir === 'rear' && !rebuilt && !storedYawBrakeChecked;
             if (!rebuilt && !interrupted && !needsBrakeBackfill && prev) {
-              if (baseCropChanged && prev.cropWidth && resolvedBaseCropWidth) {
+              if (baseCropChanged && storedYawCropWidth && resolvedBaseCropWidth) {
                 changed = true;
-                const widthScale = computeValidWidthScale(prev.cropWidth, resolvedBaseCropWidth, outName, yawBrakesOut);
+                const widthScale = computeValidWidthScale(storedYawCropWidth, resolvedBaseCropWidth, outName, yawBrakesOut);
                 if (widthScale !== null) {
-                  list.push({ ...prev, widthScale });
+                  list.push(stripAngleBuildFields({ ...prev, widthScale }));
                 }
               } else {
-                list.push(prev);
+                list.push(stripAngleBuildFields(prev));
               }
               continue;
             }
@@ -262,16 +289,18 @@ async function main() {
                 ? computeValidWidthScale(yawCropWidth, resolvedBaseCropWidth, outName, yawBrakesOut)
                 : computeValidWidthScale(yMeta.width, baseMeta.width, outName, yawBrakesOut);
             if (widthScale === null) continue;
+            nextYawState[yawKey] = {
+              ...(yawCropWidth ? { cropWidth: yawCropWidth } : {}),
+              ...(dir === 'rear' ? { brakeChecked: yawBrakeChecked } : {}),
+            };
             list.push({
               src: `/assets/vehicles/${outName}.webp`,
               ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${outName}-mask.png` } : {}),
-              ...(dir === 'rear' && yawBrakeChecked ? { brakeChecked: true } : {}),
               ...(dir === 'rear' && yawHasBrakes
                 ? { brakeOverlaySrc: `/assets/vehicles/${outName}-brakes.webp` }
                 : {}),
               yawDeg,
               widthScale,
-              ...(yawCropWidth ? { cropWidth: yawCropWidth } : {}),
               width: yMeta.width,
               height: yMeta.height,
               plateQuad: yQuad,
@@ -283,8 +312,8 @@ async function main() {
 
       const fMeta = await sharp(frontOut).metadata();
       const rMeta = await sharp(rearOut).metadata();
-      const frontYawRes = await processYawList('front', frontRaw, frontOut, fMeta, frontCropWidth, existing?.front?.cropWidth ?? null, existing?.frontViews ?? []);
-      const rearYawRes = await processYawList('rear', rearRaw, rearOut, rMeta, rearCropWidth, existing?.rear?.cropWidth ?? null, existing?.rearViews ?? []);
+      const frontYawRes = await processYawList('front', frontRaw, frontOut, fMeta, frontCropWidth, storedFrontCropWidth, existing?.frontViews ?? []);
+      const rearYawRes = await processYawList('rear', rearRaw, rearOut, rMeta, rearCropWidth, storedRearCropWidth, existing?.rearViews ?? []);
 
       if (
         existing &&
@@ -331,8 +360,6 @@ async function main() {
         front: {
           src: `/assets/vehicles/${item.id}-front.webp`,
           ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${item.id}-front-mask.png` } : {}),
-          sha256: frontHash,
-          ...(frontCropWidth ? { cropWidth: frontCropWidth } : {}),
           width: fMeta.width,
           height: fMeta.height,
           plateQuad: fQuad,
@@ -340,12 +367,9 @@ async function main() {
         rear: {
           src: `/assets/vehicles/${item.id}-rear.webp`,
           ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${item.id}-rear-mask.png` } : {}),
-          ...(rearBrakeChecked ? { brakeChecked: true } : {}),
           ...(rearHasBrakes
             ? { brakeOverlaySrc: `/assets/vehicles/${item.id}-rear-brakes.webp` }
             : {}),
-          sha256: rearHash,
-          ...(rearCropWidth ? { cropWidth: rearCropWidth } : {}),
           width: rMeta.width,
           height: rMeta.height,
           plateQuad: rQuad,
@@ -361,6 +385,7 @@ async function main() {
         ...(frontCropWidth ? { frontCropWidth } : {}),
         ...(rearCropWidth ? { rearCropWidth } : {}),
         rearBrakeChecked,
+        ...(Object.keys(nextYawState).length > 0 ? { yawViews: nextYawState } : {}),
       };
       processedCount++;
     }
