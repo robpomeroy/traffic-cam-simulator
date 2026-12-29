@@ -134,6 +134,15 @@ describe('scripts/lib/imageProcessing.mjs', () => {
       bl: [0.42, 0.56] as [number, number],
     };
     expect((await extractBrakeOverlay(angledSrc, angledOut, false, 20, plateQuad)).hasBrakes).toBe(false);
+
+    // Red taillight pixels ABOVE the plate at the same x coordinates are preserved (2D quad exclusion)
+    const highTailSrc = path.join(dir, 'high-tail.png');
+    const highTailOut = path.join(dir, 'high-tail-brakes.webp');
+    await writeRawPng(highTailSrc, 100, 100, (x, y) => {
+      if (x >= 44 && x < 56 && y >= 32 && y < 40) return [230, 30, 30, 255];
+      return [190, 190, 190, 255];
+    });
+    expect((await extractBrakeOverlay(highTailSrc, highTailOut, false, 20, plateQuad)).hasBrakes).toBe(true);
   });
 
   it('extractPaintMask keeps large neutral metallic body components', async () => {

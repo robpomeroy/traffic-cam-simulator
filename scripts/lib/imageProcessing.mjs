@@ -135,6 +135,27 @@ export async function chromaKeyAndTrim(srcPath, outPath, targetWidth) {
   return { ...infoOut, cropWidth: trimmed.info.width };
 }
 
+function isPointInPaddedQuad(px, py, quad, pad = 0.015) {
+  const pts = [quad.tl, quad.tr, quad.br, quad.bl];
+  const cx = (pts[0][0] + pts[1][0] + pts[2][0] + pts[3][0]) * 0.25;
+  const cy = (pts[0][1] + pts[1][1] + pts[2][1] + pts[3][1]) * 0.25;
+  const expanded = pts.map(([qx, qy]) => {
+    const dx = qx - cx;
+    const dy = qy - cy;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-6) return [qx, qy];
+    return [qx + (dx / len) * pad, qy + (dy / len) * pad];
+  });
+  let inside = false;
+  for (let i = 0, j = expanded.length - 1; i < expanded.length; j = i++) {
+    const [xi, yi] = expanded[i];
+    const [xj, yj] = expanded[j];
+    const intersects = (yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-12) + xi;
+    if (intersects) inside = !inside;
+  }
+  return inside;
+}
+
 /**
  * Extract a blurred red taillight glow overlay from a rear vehicle sprite.
  * Skips writing an empty file and returns `{ hasBrakes: false, pixelCount }` when
@@ -155,14 +176,9 @@ export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, 
   const glow = Buffer.alloc(width * height * 4, 0);
   let pixelCount = 0;
 
-  let exclMinX = yawDeg === 0 ? 0.32 : null;
-  let exclMaxX = yawDeg === 0 ? 0.68 : null;
-  if (plateQuad && plateQuad.tl && plateQuad.tr && plateQuad.bl && plateQuad.br) {
-    const xs = [plateQuad.tl[0], plateQuad.tr[0], plateQuad.br[0], plateQuad.bl[0]];
-    const pad = 0.015;
-    exclMinX = Math.max(0, Math.min(...xs) - pad);
-    exclMaxX = Math.min(1, Math.max(...xs) + pad);
-  }
+  const hasPlateQuad = Boolean(plateQuad && plateQuad.tl && plateQuad.tr && plateQuad.bl && plateQuad.br);
+  const exclMinX = !hasPlateQuad && yawDeg === 0 ? 0.32 : null;
+  const exclMaxX = !hasPlateQuad && yawDeg === 0 ? 0.68 : null;
 
   for (let y = 0; y < height; y++) {
     const yn = y / height;
@@ -172,8 +188,10 @@ export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, 
       if (data[o + 3] < 180) continue;
       // On the red London bus, only sample the lower bumper taillight strip (yn > 0.80)
       if (isBus && (yn < 0.8 || yn > 0.94)) continue;
-      // Exclude the boot/plate centre region dynamically when plateQuad is known (or 0.32..0.68 at 0°)
-      const inCentreExclusion = exclMinX !== null && exclMaxX !== null && xn > exclMinX && xn < exclMaxX;
+      // Exclude the plate region using a padded 2D point-in-quad check (or 0.32..0.68 band at 0°)
+      const inCentreExclusion = hasPlateQuad
+        ? isPointInPaddedQuad(xn, yn, plateQuad, 0.015)
+        : exclMinX !== null && exclMaxX !== null && xn > exclMinX && xn < exclMaxX;
       if (!isBus && (yn < 0.28 || yn > 0.72 || inCentreExclusion)) continue;
       const r = data[o];
       const g = data[o + 1];

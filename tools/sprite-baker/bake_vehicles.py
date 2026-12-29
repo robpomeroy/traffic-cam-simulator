@@ -170,11 +170,14 @@ def fit_camera_distance(scene, cam_obj, target, min_dist, elev_deg, yaw_deg, foc
     return dist
 
 
-def project_plate_quad(scene, cam_obj, bbox_min, bbox_max, direction):
-    # Project a standard 0.52m x 0.111m UK plate at bumper centre
+def project_plate_quad(scene, cam_obj, bbox_min, bbox_max, direction, flip_180=False):
+    # Project a standard 0.52m x 0.111m UK plate at bumper centre.
+    # Keep the semantic direction's plate height, but flip bumper side & corner
+    # order when the camera orbits the opposite end (flip180Ids).
     plate_w = 0.52
     plate_h = 0.111
-    y_bumper = bbox_min.y if direction == "front" else bbox_max.y
+    effective_side = ("rear" if direction == "front" else "front") if flip_180 else direction
+    y_bumper = bbox_min.y if effective_side == "front" else bbox_max.y
     z_center = 0.45 if direction == "front" else 0.62
 
     corners_3d = [
@@ -184,8 +187,8 @@ def project_plate_quad(scene, cam_obj, bbox_min, bbox_max, direction):
         Vector((-plate_w / 2, y_bumper, z_center - plate_h / 2)),  # BL
     ]
 
-    # Flip TL/TR order for rear view so text reads left-to-right from behind
-    if direction == "rear":
+    # Flip TL/TR order when viewing the +Y side so text reads left-to-right
+    if effective_side == "rear":
         corners_3d = [corners_3d[1], corners_3d[0], corners_3d[3], corners_3d[2]]
 
     pts = []
@@ -287,7 +290,7 @@ def main():
             "canonicalYawDeg": round(canonical_yaw, 2),
             "anchorU": round(anchor_co.x, 4),
             "rawPng": out_png,
-            "plateQuad": project_plate_quad(scene, cam_obj, bbox_min, bbox_max, direction),
+            "plateQuad": project_plate_quad(scene, cam_obj, bbox_min, bbox_max, direction, flip_180),
         }
 
     meta_path = os.path.join(args["out_dir"], f"{args['vehicle_id']}-meta.json")

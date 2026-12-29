@@ -276,14 +276,28 @@ async function main() {
     }
   }
 
+  let outputCandidates = candidates;
+  if (onlySet && fs.existsSync(candidatesPath)) {
+    try {
+      const existing = JSON.parse(fs.readFileSync(candidatesPath, 'utf8'));
+      if (Array.isArray(existing)) {
+        const replacedIds = new Set(candidates.map((c) => c.id));
+        const preserved = existing.filter((c) => c && !replacedIds.has(c.id));
+        outputCandidates = [...preserved, ...candidates];
+      }
+    } catch {
+      // Fall back to freshly baked candidates if existing file is unreadable
+    }
+  }
+
   const tmpCandidates = `${candidatesPath}.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}.tmp`;
   try {
-    fs.writeFileSync(tmpCandidates, JSON.stringify(candidates, null, 2));
+    fs.writeFileSync(tmpCandidates, JSON.stringify(outputCandidates, null, 2));
     fs.renameSync(tmpCandidates, candidatesPath);
   } finally {
     if (fs.existsSync(tmpCandidates)) fs.rmSync(tmpCandidates, { force: true });
   }
-  console.log(`[baker] Wrote ${candidates.length} baked vehicle(s) to ${candidatesPath}. Inspect them at /review!`);
+  console.log(`[baker] Wrote ${candidates.length} baked vehicle(s) (${outputCandidates.length} total) to ${candidatesPath}. Inspect them at /review!`);
 }
 
 main().catch((err) => {
