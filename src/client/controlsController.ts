@@ -307,7 +307,7 @@ export class ControlsController {
   private async runScenePreload(
     sceneId: SceneId,
     seq: number,
-    options: { resolve?: boolean; retryModels?: boolean; onReady?: () => void } = {}
+    options: { resolve?: boolean; onReady?: () => void } = {}
   ): Promise<void> {
     this.sceneLoadFailed = false;
     const scene = SCENES[sceneId];
@@ -316,9 +316,6 @@ export class ControlsController {
         ? await this.opts.compositors.resolveActiveCompositor()
         : this.opts.compositors.getActiveCompositor();
       if (seq !== this.opts.getSceneLoadSeq()) return;
-      if (options.retryModels && 'retryFailedModels' in comp && typeof comp.retryFailedModels === 'function') {
-        comp.retryFailedModels();
-      }
       await comp.preloadSceneAndFleet(scene, this.opts.getActiveFleet());
       if (seq !== this.opts.getSceneLoadSeq()) return;
       if (options.onReady) {
@@ -391,8 +388,8 @@ export class ControlsController {
         onReady: () => {
           if (sceneChanged) {
             this.opts.onApplySimScene(scene.id);
-          } else if (scene.lanes[0]) {
-            this.opts.sim.spawnInLane(scene.lanes[0], 32);
+          } else {
+            this.opts.sim.spawnStarterVehicles();
           }
         },
       });
@@ -427,7 +424,6 @@ export class ControlsController {
       const targetSceneId = this.opts.getSettings().sceneId;
       await this.runScenePreload(targetSceneId, seq, {
         resolve: true,
-        retryModels: true,
         onReady: () => {
           if (targetSceneId !== this.opts.getAppliedSceneId()) {
             this.opts.onApplySimScene(targetSceneId);

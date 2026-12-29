@@ -47,11 +47,24 @@ export class SceneCompositor {
       if (a.paintMaskSrc) urls.add(a.paintMaskSrc);
       if (a.brakeOverlaySrc) urls.add(a.brakeOverlaySrc);
     };
+    const isCategoryAllowedInLane = (
+      lane: SceneDefinition['lanes'][number],
+      category: VehicleDefinition['category']
+    ) => !lane.allowedCategories?.length || lane.allowedCategories.includes(category);
+
+    const laneRefDepthM = computeLaneReferenceDepth(scene.camera);
     for (const v of fleet) {
+      // Skip vehicles whose category cannot spawn in any lane of this scene
+      const allowedLanes = scene.lanes.filter((lane) => isCategoryAllowedInLane(lane, v.category));
+      if (allowedLanes.length === 0) continue;
+      // Always preload 0° base views as guaranteed fallbacks
       enqueueAngle(v.front);
       enqueueAngle(v.rear);
-      if (v.frontViews) v.frontViews.forEach(enqueueAngle);
-      if (v.rearViews) v.rearViews.forEach(enqueueAngle);
+      // Only preload yaw views reachable in lanes where this vehicle category can actually spawn
+      for (const lane of allowedLanes) {
+        const view = selectSpriteView(v, lane.direction, lane.lateralXM, laneRefDepthM, false);
+        if (view.angle.yawDeg > 0) enqueueAngle(view.angle);
+      }
     }
     await Promise.allSettled([...urls].map((u) => this.loadImage(u)));
   }

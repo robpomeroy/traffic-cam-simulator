@@ -24,12 +24,15 @@ export default defineConfig({
     build: {
       target: 'es2022',
       chunkSizeWarningLimit: 600,
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          manualChunks(id) {
-            if (id.includes('node_modules/three')) {
-              return 'three-vendor';
-            }
+          codeSplitting: {
+            groups: [
+              {
+                name: 'three-vendor',
+                test: /node_modules[\\/]three/,
+              },
+            ],
           },
         },
       },

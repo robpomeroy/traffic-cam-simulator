@@ -153,6 +153,14 @@ describe('CompositorManager', () => {
     // Further 3d switch is ignored once permanently unavailable
     await mgr2.switchRenderMode('3d');
     expect(settings.renderMode).toBe('2.5d');
+    const vp = mgr2.getViewportSize(canvas2d);
+    expect(vp.width).toBe(0);
+    expect(vp.height).toBe(0);
+    const canvasBefore = mgr2.getCanvas3d();
+    mgr2.disposeCompositor3d();
+    expect(mgr2.getCanvas3d()).toBe(canvasBefore);
+    mgr2.recreateCanvas3dIfNeeded();
+    expect(mgr2.isWebglUnavailable()).toBe(true);
     mgr2.dispose();
   });
 });

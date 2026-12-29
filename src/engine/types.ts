@@ -33,18 +33,6 @@ export interface YawSpriteAngle extends VehicleSpriteAngle {
   widthScale?: number;
 }
 
-export interface VehicleModel3d {
-  /** Safe local path to a .glb/.gltf model under /assets/models/ */
-  glbSrc: string;
-  /** Normalized plate centre [x, y, z] in metres relative to the scaled model */
-  frontPlatePos: [number, number, number];
-  rearPlatePos: [number, number, number];
-  /** Optional material names to tint with vehicle paint colorHex */
-  bodyMaterialNames?: string[];
-  /** Optional material names whose emissiveIntensity tracks brakeIntensity */
-  brakeMaterialNames?: string[];
-}
-
 export interface VehicleDefinition {
   id: string;
   makeModel: string;
@@ -62,8 +50,6 @@ export interface VehicleDefinition {
   frontViews?: YawSpriteAngle[];
   /** Optional multi-yaw rear sprites (e.g. 10°, 20°) for wide multi-lane scenes. */
   rearViews?: YawSpriteAngle[];
-  /** Optional real 3D glTF model for ThreeSceneCompositor (eliminates crabbing at all angles). */
-  model3d?: VehicleModel3d;
 }
 
 export interface TrafficLane {
@@ -89,8 +75,8 @@ export interface TrafficLane {
   categoryWeights?: Partial<Record<VehicleDefinition['category'], number>>;
   /** Optional horizontal screen offset [normalized] to compensate for asymmetric backdrops */
   vpXOffset?: number;
-  /** When true, prefer vehicles with multi-yaw sprites (frontViews & rearViews) for wide outer lanes */
-  requireMultiYaw?: boolean;
+  /** When true, prefer vehicles with multi-yaw sprites within the chosen category (keeps heavy vehicles eligible) */
+  preferMultiYawWithinCategory?: boolean;
 }
 
 export interface SceneDefinition {

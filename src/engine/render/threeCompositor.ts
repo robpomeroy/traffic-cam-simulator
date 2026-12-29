@@ -25,7 +25,6 @@ import type {
   SceneDefinition,
   VehicleDefinition,
 } from '../types';
-import { GltfVehicleLoader } from './gltfVehicles';
 import { QUALITY_CONFIG } from './quality';
 import {
   buildVehicleMesh,
@@ -80,7 +79,6 @@ interface VehicleRenderEntry {
   baseFrontPlateZ: number;
   baseRearPlateZ: number;
   lastDepth: number;
-  isGltfFallback: boolean;
 }
 
 export class ThreeSceneCompositor {
@@ -92,7 +90,6 @@ export class ThreeSceneCompositor {
   private selectionRing: Mesh;
   private shadowTex: CanvasTexture;
   private assetPool = new ThreeAssetPool();
-  private gltfLoader = new GltfVehicleLoader();
   private envRenderTarget: WebGLRenderTarget | null = null;
   private platePool = new PlateCanvasPool();
   private pendingBackdropSrc: string | null = null;
@@ -160,18 +157,13 @@ export class ThreeSceneCompositor {
     this.shadowTex = makeShadowTexture();
   }
 
-  public retryFailedModels(): void {
-    this.gltfLoader.clearFailed();
-  }
-
   public async preloadSceneAndFleet(
     sceneDef: SceneDefinition,
-    fleet: VehicleDefinition[]
+    _fleet: VehicleDefinition[]
   ): Promise<void> {
-    const modelPreload = this.gltfLoader.preload(fleet);
     const versionedSrc = versionedAssetUrl(sceneDef.backdropSrc);
     if (this.pendingBackdropSrc === versionedSrc && this.pendingBackdropPromise) {
-      await Promise.all([this.pendingBackdropPromise, modelPreload]);
+      await this.pendingBackdropPromise;
       return;
     }
     if (
@@ -180,7 +172,6 @@ export class ThreeSceneCompositor {
       this.backdropImg.naturalWidth > 0 &&
       this.failedBackdropSrc !== versionedSrc
     ) {
-      await modelPreload;
       return;
     }
 
@@ -228,7 +219,7 @@ export class ThreeSceneCompositor {
       this.backdropImg.onerror = onError;
       this.backdropImg.src = versionedSrc;
     });
-    await Promise.all([this.pendingBackdropPromise, modelPreload]);
+    await this.pendingBackdropPromise;
   }
 
   private detachBackdropHandlers(): void {
@@ -259,18 +250,9 @@ export class ThreeSceneCompositor {
 
   private getOrCreateEntry(v: ActiveVehicle): VehicleRenderEntry {
     const existing = this.entries.get(v.uid);
-    if (existing) {
-      if (existing.isGltfFallback && this.gltfLoader.hasModel(v.def)) {
-        this.disposeEntry(existing);
-        this.entries.delete(v.uid);
-      } else {
-        return existing;
-      }
-    }
+    if (existing) return existing;
 
-    const gltfBuilt = this.gltfLoader.instantiate(v.def, v.colorHex, this.shadowTex);
-    const built = gltfBuilt ?? buildVehicleMesh(v.def, v.colorHex, this.shadowTex, this.assetPool);
-    const isGltfFallback = Boolean(v.def.model3d && !gltfBuilt);
+    const built = buildVehicleMesh(v.def, v.colorHex, this.shadowTex, this.assetPool);
     const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
 
     const plateCanvas = this.platePool.getOrRender(v);
@@ -301,7 +283,6 @@ export class ThreeSceneCompositor {
       baseFrontPlateZ: built.frontPlateMesh.position.z,
       baseRearPlateZ: built.rearPlateMesh.position.z,
       lastDepth: v.depthZM,
-      isGltfFallback,
     };
     this.entries.set(v.uid, entry);
     return entry;
@@ -339,7 +320,6 @@ export class ThreeSceneCompositor {
     this.selectionRing.geometry.dispose();
     (this.selectionRing.material as Material).dispose();
     this.platePool.dispose();
-    this.gltfLoader.dispose();
     this.assetPool.dispose();
     this.envRenderTarget?.dispose();
     this.envRenderTarget = null;

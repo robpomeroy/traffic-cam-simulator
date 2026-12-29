@@ -188,4 +188,114 @@ describe('ControlsController', () => {
 
     ctrl.destroy();
   });
+
+  it('keeps error banner visible on preload exception, retries scene load, and resets audio', async () => {
+    let settings: SimulatorSettings = {
+      ...DEFAULT_SETTINGS,
+      audioEnabled: true,
+      plateWeights: { ...DEFAULT_UK_PLATE_WEIGHTS },
+    };
+    let appliedSceneId: SceneId = settings.sceneId;
+    let seq = 0;
+    const sim = new TrafficSimulation(SCENES[settings.sceneId], UK_VEHICLE_CATALOG, settings);
+    const onAudioChange = vi.fn();
+    let shouldReject = true;
+    const preload = vi.fn(() =>
+      shouldReject ? Promise.reject(new Error('offline')) : Promise.resolve()
+    );
+    const comp = { preloadSceneAndFleet: preload };
+    const compositors = {
+      getCanvas3d: () => document.getElementById('cam-canvas-3d') as HTMLCanvasElement,
+      getActiveCanvas: () => document.getElementById('cam-canvas-2d') as HTMLCanvasElement,
+      getViewportSize: () => ({ width: 1280, height: 720 }),
+      isWebglUnavailable: () => false,
+      getActiveCompositor: () => comp,
+      resolveActiveCompositor: () => Promise.resolve(comp),
+      switchRenderMode: vi.fn(() => Promise.resolve()),
+      disposeCompositor3d: vi.fn(),
+      recreateCanvas3dIfNeeded: vi.fn(),
+    } as unknown as CompositorManager;
+
+    const ctrl = new ControlsController({
+      compositors,
+      sim,
+      getSettings: () => settings,
+      setSettings: (next) => { settings = next; },
+      getActiveFleet: () => UK_VEHICLE_CATALOG,
+      getAppliedSceneId: () => appliedSceneId,
+      onApplySimScene: (id) => { appliedSceneId = id; sim.setScene(SCENES[id]); },
+      nextSceneLoadSeq: () => ++seq,
+      getSceneLoadSeq: () => seq,
+      onAudioChange,
+    });
+
+    // Trigger preload failure via scene button
+    (document.querySelector('[data-scene="motorway"]') as HTMLButtonElement).click();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(document.getElementById('load-error-banner')!.hidden).toBe(false);
+    // Even if frame() passes hasBackdropError === false, banner stays visible
+    ctrl.setBackdropErrorVisible(false);
+    expect(document.getElementById('load-error-banner')!.hidden).toBe(false);
+
+    // Retry applies the pending scene once preload succeeds
+    shouldReject = false;
+    document.getElementById('btn-retry-load')!.click();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(appliedSceneId).toBe('motorway');
+    expect(document.getElementById('load-error-banner')!.hidden).toBe(true);
+
+    // Randomise button runs cleanly (both ok and failing)
+    document.getElementById('btn-random')!.click();
+    await new Promise((r) => setTimeout(r, 10));
+    shouldReject = true;
+    document.getElementById('btn-random')!.click();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(document.getElementById('load-error-banner')!.hidden).toBe(false);
+
+    // Reset synchronises audio engine back to default disabled state
+    shouldReject = false;
+    document.getElementById('btn-reset')!.click();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(onAudioChange).toHaveBeenCalledWith(DEFAULT_SETTINGS.audioEnabled, DEFAULT_SETTINGS.audioVolume);
+    expect(appliedSceneId).toBe(DEFAULT_SETTINGS.sceneId);
+
+    // Exit watch mode via button, close popup via button, missing vehicle popup, and Escape with nothing open
+    document.getElementById('btn-watch')!.click();
+    document.getElementById('btn-exit-watch')!.click();
+    expect(document.getElementById('app-shell')!.classList.contains('watch-mode')).toBe(false);
+    ctrl.showPopupForVehicle(999999);
+    expect(ctrl.getSelectedVehicleUid()).toBeNull();
+    sim.spawnInLane(SCENES['abbey-road'].lanes[0], 20);
+    ctrl.showPopupForVehicle(sim.vehicles[0].uid);
+    document.getElementById('btn-close-popup')!.click();
+    expect(ctrl.getSelectedVehicleUid()).toBeNull();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+    // Explicit setting selections and keyboard shortcuts update observable state
+    (document.querySelector('[data-side="right"]') as HTMLButtonElement).click();
+    expect(settings.drivingSide).toBe('right');
+    (document.querySelector('[data-side="left"]') as HTMLButtonElement).click();
+    expect(settings.drivingSide).toBe('left');
+    (document.querySelector('[data-speed="1"]') as HTMLButtonElement).click();
+    expect(settings.simSpeed).toBe(1);
+    (document.querySelector('[data-plate-scale="1.35"]') as HTMLButtonElement).click();
+    expect(settings.plateScale).toBe(1.35);
+    (document.querySelector('[data-audio="off"]') as HTMLButtonElement).click();
+    expect(settings.audioEnabled).toBe(false);
+
+    const shell = document.getElementById('app-shell')!;
+    document.getElementById('btn-watch')!.click();
+    expect(shell.classList.contains('watch-mode')).toBe(true);
+    document.getElementById('btn-exit-watch')!.click();
+    expect(shell.classList.contains('watch-mode')).toBe(false);
+    const wasPaused = settings.paused;
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+    expect(settings.paused).toBe(!wasPaused);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+    expect(settings.paused).toBe(wasPaused);
+    ctrl.checkPopupBounds(1280, 720);
+    expect(document.getElementById('plate-popup')!.hidden).toBe(true);
+
+    ctrl.destroy();
+  });
 });

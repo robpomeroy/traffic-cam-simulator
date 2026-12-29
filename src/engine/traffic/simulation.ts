@@ -41,7 +41,7 @@ function pickWeightedVehicle(
     }
   }
   // Prefer multi-yaw sprites within the chosen category so heavy vehicles (HGV/van/bus) stay eligible
-  if (lane?.requireMultiYaw) {
+  if (lane?.preferMultiYawWithinCategory) {
     const sameCatYaw = pool.filter(
       (v) =>
         v.category === chosen.category &&
@@ -97,13 +97,37 @@ export class TrafficSimulation {
     this.resetLaneTimers();
   }
 
+  public spawnStarterVehicles(includeSecondLane = false): void {
+    const { nearZ, farZ } = this.getActiveCamera();
+    if (this.fleet.length === 0 || this.scene.lanes.length === 0) return;
+    const spawnSafeInLane = (lane: TrafficLane, baseZ: number) => {
+      const vMax = lane.cruiseSpeedMps * 1.08;
+      const marginM = Math.max(12, (vMax * vMax) / (2 * 5.8) + 4);
+      let z =
+        lane.direction === 'approaching'
+          ? Math.min(farZ - 10, Math.max(nearZ + 20, baseZ))
+          : Math.max(nearZ + 6, baseZ);
+      if (lane.stopZone) {
+        if (lane.direction === 'approaching') {
+          z = Math.min(farZ - 10, Math.max(z, lane.stopZone.depthZM + marginM));
+        } else {
+          const beforeStop = lane.stopZone.depthZM - marginM;
+          z = beforeStop >= nearZ + 4 ? beforeStop : Math.min(farZ - 10, lane.stopZone.depthZM + 4);
+        }
+      }
+      this.spawnInLane(lane, z);
+    };
+    spawnSafeInLane(this.scene.lanes[0], 32);
+    if (includeSecondLane && this.scene.lanes[1]) {
+      spawnSafeInLane(this.scene.lanes[1], 18);
+    }
+  }
+
   public setScene(scene: SceneDefinition): void {
     this.scene = scene;
     this.vehicles = [];
     this.resetLaneTimers();
-    if (this.fleet.length > 0 && this.scene.lanes.length > 0) {
-      this.spawnInLane(this.scene.lanes[0], 24);
-    }
+    this.spawnStarterVehicles(false);
   }
 
   private getActiveCamera(): RoadCameraConfig {

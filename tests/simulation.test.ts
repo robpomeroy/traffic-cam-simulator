@@ -107,7 +107,7 @@ describe('TrafficSimulation — Deadlock & Flow Regression', () => {
     expect(seen.size).toBeGreaterThan(20);
   });
 
-  it('keeps heavy-vehicle categories eligible on requireMultiYaw lanes', () => {
+  it('keeps heavy-vehicle categories eligible on preferMultiYawWithinCategory lanes', () => {
     const yawCar = {
       ...UK_VEHICLE_CATALOG[0],
       id: 'yaw-car',
@@ -129,7 +129,7 @@ describe('TrafficSimulation — Deadlock & Flow Regression', () => {
       renderMode: '2.5d',
     });
 
-    const outerLane = SCENES.motorway.lanes.find((l) => l.requireMultiYaw)!;
+    const outerLane = SCENES.motorway.lanes.find((l) => l.preferMultiYawWithinCategory)!;
     let sawHgv = false;
     for (let i = 0; i < 20; i++) {
       sim.vehicles = [];
@@ -140,5 +140,48 @@ describe('TrafficSimulation — Deadlock & Flow Regression', () => {
       }
     }
     expect(sawHgv).toBe(true);
+  });
+
+  it('spawns starter vehicles comfortably before stop zones in setScene()', () => {
+    const sim = new TrafficSimulation(SCENES.motorway, UK_VEHICLE_CATALOG, {
+      ...BASE_SETTINGS,
+      sceneId: 'motorway',
+    });
+    sim.setScene(SCENES['abbey-road']);
+    expect(sim.vehicles[0].depthZM).toBeGreaterThanOrEqual(30);
+    sim.setScene(SCENES.motorway);
+    expect(sim.vehicles[0].depthZM).toBe(SCENES.motorway.camera3d!.nearZ + 20);
+
+    // Departing lane with stopZone spawns before (less than) its stopZone depth
+    const depScene = {
+      ...SCENES['abbey-road'],
+      lanes: [
+        {
+          id: 'dep-stop',
+          direction: 'departing' as const,
+          lateralXM: -1.5,
+          cruiseSpeedMps: 8,
+          flipX: false,
+          stopZone: { depthZM: 28, stopProbability: 1, minWaitSec: 1, maxWaitSec: 2 },
+        },
+      ],
+    };
+    sim.setScene(depScene);
+    expect(sim.vehicles[0].depthZM).toBeLessThanOrEqual(16);
+
+    // Motorway approaching starter lanes stay well past nearZ in both 2.5d and 3d modes
+    for (const mode of ['2.5d', '3d'] as const) {
+      const mwSim = new TrafficSimulation(SCENES.motorway, UK_VEHICLE_CATALOG, {
+        ...BASE_SETTINGS,
+        sceneId: 'motorway',
+        renderMode: mode,
+      });
+      mwSim.spawnStarterVehicles(true);
+      const nearZ = (mode === '3d' ? SCENES.motorway.camera3d! : SCENES.motorway.camera).nearZ;
+      expect(mwSim.vehicles).toHaveLength(2);
+      for (const v of mwSim.vehicles) {
+        expect(v.depthZM).toBeGreaterThanOrEqual(nearZ + 20);
+      }
+    }
   });
 });

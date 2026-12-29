@@ -84,6 +84,9 @@ describe('scripts/lib/imageProcessing.mjs', () => {
     expect(meta.width).toBe(20);
     expect(meta.cropWidth).toBe(20);
     expect(fs.existsSync(out)).toBe(true);
+
+    const measured = await chromaKeyAndTrim(src, null, 10);
+    expect(measured.cropWidth).toBe(20);
   });
 
   it('extractBrakeOverlay writes taillight glow overlay for car and bus', async () => {
@@ -98,10 +101,30 @@ describe('scripts/lib/imageProcessing.mjs', () => {
       return [190, 190, 190, 255];
     });
 
-    await extractBrakeOverlay(carSrc, carOut, false);
-    await extractBrakeOverlay(carSrc, busOut, true);
+    const carRes = await extractBrakeOverlay(carSrc, carOut, false);
+    const busRes = await extractBrakeOverlay(carSrc, busOut, true);
+    expect(carRes.hasBrakes).toBe(true);
+    expect(busRes.hasBrakes).toBe(true);
     expect(fs.existsSync(carOut)).toBe(true);
     expect(fs.existsSync(busOut)).toBe(true);
+
+    // No red pixels -> skips writing empty overlay file
+    const greySrc = path.join(dir, 'grey.png');
+    const greyOut = path.join(dir, 'grey-brakes.webp');
+    await writeRawPng(greySrc, 40, 40, () => [180, 180, 180, 255]);
+    const greyRes = await extractBrakeOverlay(greySrc, greyOut, false);
+    expect(greyRes.hasBrakes).toBe(false);
+    expect(fs.existsSync(greyOut)).toBe(false);
+
+    // Angled rear sprite (yawDeg > 0) keeps inner red taillights inside 0.32..0.68
+    const angledSrc = path.join(dir, 'angled.png');
+    const angledOut = path.join(dir, 'angled-brakes.webp');
+    await writeRawPng(angledSrc, 100, 100, (x, y) => {
+      if (x >= 44 && x < 56 && y >= 45 && y < 55) return [230, 30, 30, 255];
+      return [190, 190, 190, 255];
+    });
+    expect((await extractBrakeOverlay(angledSrc, angledOut, false, 0)).hasBrakes).toBe(false);
+    expect((await extractBrakeOverlay(angledSrc, angledOut, false, 20)).hasBrakes).toBe(true);
   });
 
   it('extractPaintMask keeps large neutral metallic body components', async () => {
