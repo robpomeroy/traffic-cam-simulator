@@ -170,15 +170,17 @@ def fit_camera_distance(scene, cam_obj, target, min_dist, elev_deg, yaw_deg, foc
     return dist
 
 
-def project_plate_quad(scene, cam_obj, bbox_min, bbox_max, direction, flip_180=False):
+def project_plate_quad(scene, cam_obj, bbox_min, bbox_max, direction, flip_180=False, plate_heights=None):
     # Project a standard 0.52m x 0.111m UK plate at bumper centre.
-    # Keep the semantic direction's plate height, but flip bumper side & corner
-    # order when the camera orbits the opposite end (flip180Ids).
+    # Keep the semantic direction's plate height (with optional per-vehicle override),
+    # and flip bumper side & corner order when the camera orbits the opposite end (flip180Ids).
     plate_w = 0.52
     plate_h = 0.111
     effective_side = ("rear" if direction == "front" else "front") if flip_180 else direction
     y_bumper = bbox_min.y if effective_side == "front" else bbox_max.y
-    z_center = 0.45 if direction == "front" else 0.62
+    height_key = "frontZ" if direction == "front" else "rearZ"
+    default_z = 0.45 if direction == "front" else 0.62
+    z_center = float(plate_heights.get(height_key, default_z)) if plate_heights else default_z
 
     corners_3d = [
         Vector((-plate_w / 2, y_bumper, z_center + plate_h / 2)),  # TL
@@ -260,6 +262,7 @@ def main():
             cam_dist = d
     print(f"[baker] Camera distance for {args['vehicle_id']}: {cam_dist:.2f}m (bbox Z max={bbox_max.z:.2f}m, Y span={bbox_max.y - bbox_min.y:.2f}m)")
 
+    plate_heights = cfg.get("plateHeights", {}).get(args["vehicle_id"])
     meta = {"id": args["vehicle_id"], "widthMetres": args["width_m"], "flip180": flip_180, "cameraDistanceM": round(cam_dist, 2), "views": {}}
 
     for view_name, view_cfg in cfg["views"].items():
@@ -290,7 +293,7 @@ def main():
             "canonicalYawDeg": round(canonical_yaw, 2),
             "anchorU": round(anchor_co.x, 4),
             "rawPng": out_png,
-            "plateQuad": project_plate_quad(scene, cam_obj, bbox_min, bbox_max, direction, flip_180),
+            "plateQuad": project_plate_quad(scene, cam_obj, bbox_min, bbox_max, direction, flip_180, plate_heights),
         }
 
     meta_path = os.path.join(args["out_dir"], f"{args['vehicle_id']}-meta.json")

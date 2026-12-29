@@ -14,5 +14,11 @@
   "cyclesSamples": 48,
   "denoise": true,
   "flip180Ids": [],
-  "clearNormalsIds": ["london-bus-double-decker-aec-look-alike"]
+  "clearNormalsIds": ["london-bus-double-decker-aec-look-alike"],
+  "plateHeights": {
+    "audi-a3": { "rearZ": 0.84 },
+    "ford-fiesta": { "frontZ": 0.48, "rearZ": 0.72 },
+    "toyota-yaris": { "frontZ": 0.37, "rearZ": 0.86 },
+    "renault-clio": { "rearZ": 0.48 }
+  }
 }
