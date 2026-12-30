@@ -31,6 +31,9 @@ describe('selectSpriteView', () => {
   it('selects 0°, 10°, and 20° buckets by viewing angle magnitude', () => {
     // ~2.9° -> 0°
     expect(selectSpriteView(multiYawVehicle, 'approaching', 1.5, 30, false).angle.yawDeg).toBe(0);
+    // ~5.8° (e.g. Abbey Road departing lane) stays on 0° because cutoff is 7.0°
+    const abbeyRefDepth = computeLaneReferenceDepth(SCENES['abbey-road'].camera);
+    expect(selectSpriteView(multiYawVehicle, 'departing', -1.45, abbeyRefDepth, false).angle.yawDeg).toBe(0);
     // ~10.2° -> 10°
     const mid = selectSpriteView(multiYawVehicle, 'approaching', 5.4, 30, false);
     expect(mid.angle.yawDeg).toBe(10);
