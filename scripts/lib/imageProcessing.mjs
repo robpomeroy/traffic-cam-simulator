@@ -135,25 +135,29 @@ export async function chromaKeyAndTrim(srcPath, outPath, targetWidth) {
   return { ...infoOut, cropWidth: trimmed.info.width };
 }
 
-function isPointInPaddedQuad(px, py, quad, pad = 0.015) {
+function buildPaddedQuadTester(quad, padX = 0.015, padY = 0.015) {
   const pts = [quad.tl, quad.tr, quad.br, quad.bl];
   const cx = (pts[0][0] + pts[1][0] + pts[2][0] + pts[3][0]) * 0.25;
   const cy = (pts[0][1] + pts[1][1] + pts[2][1] + pts[3][1]) * 0.25;
-  const expanded = pts.map(([qx, qy]) => {
-    const dx = qx - cx;
-    const dy = qy - cy;
-    const len = Math.hypot(dx, dy);
-    if (len < 1e-6) return [qx, qy];
-    return [qx + (dx / len) * pad, qy + (dy / len) * pad];
-  });
-  let inside = false;
-  for (let i = 0, j = expanded.length - 1; i < expanded.length; j = i++) {
-    const [xi, yi] = expanded[i];
-    const [xj, yj] = expanded[j];
-    const intersects = (yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-12) + xi;
-    if (intersects) inside = !inside;
-  }
-  return inside;
+  const expanded = pts.map(([qx, qy]) => [
+    Math.max(0, Math.min(1, qx + (qx >= cx ? padX : -padX))),
+    Math.max(0, Math.min(1, qy + (qy >= cy ? padY : -padY))),
+  ]);
+  const minX = Math.min(...expanded.map((p) => p[0]));
+  const maxX = Math.max(...expanded.map((p) => p[0]));
+  const minY = Math.min(...expanded.map((p) => p[1]));
+  const maxY = Math.max(...expanded.map((p) => p[1]));
+  return (px, py) => {
+    if (px < minX || px > maxX || py < minY || py > maxY) return false;
+    let inside = false;
+    for (let i = 0, j = expanded.length - 1; i < expanded.length; j = i++) {
+      const [xi, yi] = expanded[i];
+      const [xj, yj] = expanded[j];
+      const intersects = (yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-12) + xi;
+      if (intersects) inside = !inside;
+    }
+    return inside;
+  };
 }
 
 /**
@@ -177,6 +181,7 @@ export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, 
   let pixelCount = 0;
 
   const hasPlateQuad = Boolean(plateQuad && plateQuad.tl && plateQuad.tr && plateQuad.bl && plateQuad.br);
+  const inPaddedQuad = hasPlateQuad ? buildPaddedQuadTester(plateQuad, 0.015, 0.015) : null;
   const exclMinX = !hasPlateQuad && yawDeg === 0 ? 0.32 : null;
   const exclMaxX = !hasPlateQuad && yawDeg === 0 ? 0.68 : null;
 
@@ -189,7 +194,7 @@ export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, 
       // On the red London bus, only sample the lower bumper taillight strip (yn > 0.80)
       if (isBus && (yn < 0.8 || yn > 0.94)) continue;
       // Exclude red pixels inside a supplied plateQuad for all vehicles (including buses)
-      if (hasPlateQuad && isPointInPaddedQuad(xn, yn, plateQuad, 0.015)) continue;
+      if (inPaddedQuad && inPaddedQuad(xn, yn)) continue;
       // For non-buses without a plateQuad, apply the vertical band and 0.32..0.68 fallback at 0°
       const inFallbackBand = !hasPlateQuad && exclMinX !== null && exclMaxX !== null && xn > exclMinX && xn < exclMaxX;
       if (!isBus && (yn < 0.28 || yn > 0.72 || inFallbackBand)) continue;

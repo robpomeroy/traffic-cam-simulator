@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
 
 /**
  * Validate a yaw widthScale ratio against the catalog contract (0, 4].
@@ -25,6 +26,7 @@ export function computeValidWidthScale(num, denom, label) {
  * @returns {boolean}
  */
 export function isStaleOrMissing(rawPath, outPath) {
+  if (!fs.existsSync(rawPath)) return false;
   if (!fs.existsSync(outPath)) return true;
   return fs.statSync(rawPath).mtimeMs > fs.statSync(outPath).mtimeMs;
 }
@@ -66,6 +68,7 @@ export function loadBatchState(statePath) {
  * @param {Record<string, Record<string, unknown>>} state
  */
 export function saveBatchState(statePath, state) {
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
   const tmpPath = `${statePath}.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}.tmp`;
   try {
     fs.writeFileSync(tmpPath, JSON.stringify(state, null, 2) + '\n', 'utf8');

@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
+import { computeValidWidthScale } from '../../scripts/lib/batchState.mjs';
 import { extractBrakeOverlay } from '../../scripts/lib/imageProcessing.mjs';
 
 const MODELS_DIR = path.resolve('tools/sprite-baker/models');
@@ -75,21 +76,35 @@ async function trimAndSaveWebp(rawPngPath, outWebpPath, targetWidth) {
   };
 }
 
-function remapQuadToCrop(quad, crop) {
+function remapQuadToCrop(quad, crop, label = 'quad') {
+  let clipped = false;
+  const clamp = (v) => {
+    const r = Number(v.toFixed(4));
+    if (r < 0) {
+      clipped = true;
+      return 0;
+    }
+    if (r > 1) {
+      clipped = true;
+      return 1;
+    }
+    return r;
+  };
   const remap = ([u, v]) => {
     const px = u * crop.origW;
     const py = v * crop.origH;
-    return [
-      Number(((px - crop.minX) / crop.cropW).toFixed(4)),
-      Number(((py - crop.minY) / crop.cropH).toFixed(4)),
-    ];
+    return [clamp((px - crop.minX) / crop.cropW), clamp((py - crop.minY) / crop.cropH)];
   };
-  return {
+  const out = {
     tl: remap(quad.tl),
     tr: remap(quad.tr),
     br: remap(quad.br),
     bl: remap(quad.bl),
   };
+  if (clipped) {
+    console.warn(`[baker] Warning: clamped out-of-bounds plateQuad coordinate(s) for ${label} to [0, 1]`);
+  }
+  return out;
 }
 
 async function main() {
@@ -151,6 +166,15 @@ async function main() {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'vehicle';
 
+  const seenIds = new Map();
+  for (const file of glbFiles) {
+    const id = slugify(path.basename(file, path.extname(file)));
+    if (seenIds.has(id)) {
+      throw new Error(`Slug collision: "${seenIds.get(id)}" and "${file}" both map to "${id}"`);
+    }
+    seenIds.set(id, file);
+  }
+
   for (const file of glbFiles) {
     const id = slugify(path.basename(file, path.extname(file)));
     const rosterMeta = rosterById.get(id);
@@ -191,7 +215,7 @@ async function main() {
           const finalName = `${id}-${revision}-${s.viewName}.webp`;
           const finalAbs = path.join(CANDIDATES_DIR, finalName);
           fs.renameSync(s.tmpFile, finalAbs);
-          const plateQuad = remapQuadToCrop(s.viewMeta.plateQuad, s.trim.crop);
+          const plateQuad = remapQuadToCrop(s.viewMeta.plateQuad, s.trim.crop, `${id}-${s.viewName}`);
           let brakeOverlaySrc = null;
           const dir = s.viewMeta.direction ?? (s.viewName.startsWith('front') ? 'front' : 'rear');
           if (dir === 'rear') {
@@ -223,26 +247,36 @@ async function main() {
           throw new Error(`Missing front/rear base views for ${id}`);
         }
 
-        const toYawEntry = (item, baseTrim) => ({
-          src: `/assets/vehicles/candidates/${item.finalName}`,
-          ...(item.brakeOverlaySrc ? { brakeOverlaySrc: item.brakeOverlaySrc } : {}),
-          width: item.trim.width,
-          height: item.trim.height,
-          yawDeg: item.viewMeta.canonicalYawDeg ?? 0,
-          widthScale: Number((item.trim.crop.cropW / baseTrim.crop.cropW).toFixed(3)),
-          plateQuad: item.plateQuad,
-        });
+        const toYawEntry = (item, baseTrim) => {
+          const widthScale = computeValidWidthScale(
+            item.trim.crop.cropW,
+            baseTrim.crop.cropW,
+            `${id}-${item.viewName}`
+          );
+          if (widthScale === null) return null;
+          return {
+            src: `/assets/vehicles/candidates/${item.finalName}`,
+            ...(item.brakeOverlaySrc ? { brakeOverlaySrc: item.brakeOverlaySrc } : {}),
+            width: item.trim.width,
+            height: item.trim.height,
+            yawDeg: item.viewMeta.canonicalYawDeg ?? 0,
+            widthScale,
+            plateQuad: item.plateQuad,
+          };
+        };
 
         const frontViews = staged
           .map((s) => builtByName.get(s.viewName))
           .filter((item) => item && item.finalName !== frontBase.finalName && (item.viewMeta.direction ?? (item.viewName.startsWith('front') ? 'front' : 'rear')) === 'front')
           .map((item) => toYawEntry(item, frontBase.trim))
+          .filter(Boolean)
           .sort((a, b) => a.yawDeg - b.yawDeg);
 
         const rearViews = staged
           .map((s) => builtByName.get(s.viewName))
           .filter((item) => item && item.finalName !== rearBase.finalName && (item.viewMeta.direction ?? (item.viewName.startsWith('front') ? 'front' : 'rear')) === 'rear')
           .map((item) => toYawEntry(item, rearBase.trim))
+          .filter(Boolean)
           .sort((a, b) => a.yawDeg - b.yawDeg);
 
         candidates.push({
@@ -303,6 +337,20 @@ async function main() {
     fs.renameSync(tmpCandidates, candidatesPath);
   } finally {
     if (fs.existsSync(tmpCandidates)) fs.rmSync(tmpCandidates, { force: true });
+  }
+
+  // Prune unreferenced candidate WebPs so superseded bakes never bloat public/ or dist/
+  const referenced = new Set();
+  for (const c of outputCandidates) {
+    for (const view of [c.front, c.rear, ...(c.frontViews ?? []), ...(c.rearViews ?? [])]) {
+      if (view?.src) referenced.add(path.basename(view.src));
+      if (view?.brakeOverlaySrc) referenced.add(path.basename(view.brakeOverlaySrc));
+    }
+  }
+  for (const f of fs.readdirSync(CANDIDATES_DIR)) {
+    if (f.endsWith('.webp') && !referenced.has(f)) {
+      fs.rmSync(path.join(CANDIDATES_DIR, f), { force: true });
+    }
   }
   console.log(`[baker] Wrote ${candidates.length} baked vehicle(s) (${outputCandidates.length} total) to ${candidatesPath}. Inspect them at /review!`);
 }

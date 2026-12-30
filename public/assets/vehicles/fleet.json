@@ -14,7 +14,6 @@
     "widthMetres": 1.88,
     "front": {
       "src": "/assets/vehicles/levc-tx-blackcab-front.webp",
-      "sha256": "6df5e40e70e3",
       "width": 640,
       "height": 685,
       "plateQuad": {
@@ -39,7 +38,6 @@
     "rear": {
       "src": "/assets/vehicles/levc-tx-blackcab-rear.webp",
       "brakeOverlaySrc": "/assets/vehicles/levc-tx-blackcab-rear-brakes.webp",
-      "sha256": "383c9f86afd7",
       "width": 640,
       "height": 693,
       "plateQuad": {
@@ -77,7 +75,6 @@
     "widthMetres": 1.92,
     "front": {
       "src": "/assets/vehicles/royal-mail-van-front.webp",
-      "sha256": "e96885e1c932",
       "width": 680,
       "height": 689,
       "plateQuad": {
@@ -102,7 +99,6 @@
     "rear": {
       "src": "/assets/vehicles/royal-mail-van-rear.webp",
       "brakeOverlaySrc": "/assets/vehicles/royal-mail-van-rear-brakes.webp",
-      "sha256": "d28be7f28638",
       "width": 680,
       "height": 876,
       "plateQuad": {
@@ -141,7 +137,6 @@
     "widthMetres": 2.15,
     "front": {
       "src": "/assets/vehicles/uk-ambulance-front.webp",
-      "sha256": "92ef383f2328",
       "width": 680,
       "height": 789,
       "plateQuad": {
@@ -166,7 +161,6 @@
     "rear": {
       "src": "/assets/vehicles/uk-ambulance-rear.webp",
       "brakeOverlaySrc": "/assets/vehicles/uk-ambulance-rear-brakes.webp",
-      "sha256": "1790caa2a06e",
       "width": 680,
       "height": 849,
       "plateQuad": {
@@ -204,7 +198,6 @@
     "widthMetres": 1.83,
     "front": {
       "src": "/assets/vehicles/uk-police-car-front.webp",
-      "sha256": "72c36f935d2a",
       "width": 640,
       "height": 589,
       "plateQuad": {
@@ -229,7 +222,6 @@
     "rear": {
       "src": "/assets/vehicles/uk-police-car-rear.webp",
       "brakeOverlaySrc": "/assets/vehicles/uk-police-car-rear-brakes.webp",
-      "sha256": "cee635aaabdd",
       "width": 640,
       "height": 538,
       "plateQuad": {
@@ -270,7 +262,6 @@
     "widthMetres": 2.55,
     "front": {
       "src": "/assets/vehicles/uk-hgv-lorry-front.webp",
-      "sha256": "5f38001c02d6",
       "width": 640,
       "height": 1021,
       "plateQuad": {
@@ -295,7 +286,6 @@
     "rear": {
       "src": "/assets/vehicles/uk-hgv-lorry-rear.webp",
       "brakeOverlaySrc": "/assets/vehicles/uk-hgv-lorry-rear-brakes.webp",
-      "sha256": "5ee8d251faf4",
       "width": 640,
       "height": 1032,
       "plateQuad": {

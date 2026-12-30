@@ -10,3 +10,4 @@ raw-assets/
 tools/sprite-baker/models/*.glb
 optix7cache.db
 __pycache__/
+scripts/.batch-state.json

@@ -116,10 +116,12 @@ async function main() {
     const rearRebuilt = !existing || shouldRebuild(rearRaw, rearOut, rearDerived);
     let rearBrakeChecked = storedRearBrakeChecked;
     let rearHasBrakes = Boolean(existing?.rear?.brakeOverlaySrc && fs.existsSync(rearBrakesOut));
+    let rearQuadResolved = null;
     if (rearRebuilt) {
       const meta = await chromaKeyAndTrim(rearRaw, rearOut, targetW);
       rearCropWidth = meta.cropWidth;
-      const brakeRes = await extractBrakeOverlay(rearOut, rearBrakesOut, item.category === 'bus');
+      rearQuadResolved = await detectPlateQuad(rearOut, true, { mode: 'bbox' });
+      const brakeRes = await extractBrakeOverlay(rearOut, rearBrakesOut, item.category === 'bus', 0, rearQuadResolved);
       rearBrakeChecked = true;
       rearHasBrakes = brakeRes.hasBrakes;
       if (!brakeRes.hasBrakes && fs.existsSync(rearBrakesOut)) {
@@ -158,7 +160,11 @@ async function main() {
       }
       const rearNeedsBrakeBackfill = !rearRebuilt && Boolean(existing && !storedRearBrakeChecked);
       if ((rearChanged || rearInterrupted || rearNeedsBrakeBackfill) && !rearRebuilt) {
-        const brakeRes = await extractBrakeOverlay(rearOut, rearBrakesOut, item.category === 'bus', 0);
+        rearQuadResolved =
+          !(rearChanged || rearInterrupted) && existing?.rear?.plateQuad
+            ? existing.rear.plateQuad
+            : await detectPlateQuad(rearOut, true, { mode: 'bbox' });
+        const brakeRes = await extractBrakeOverlay(rearOut, rearBrakesOut, item.category === 'bus', 0, rearQuadResolved);
         rearBrakeChecked = true;
         rearHasBrakes = brakeRes.hasBrakes;
         if (!brakeRes.hasBrakes && fs.existsSync(rearBrakesOut)) {
@@ -233,11 +239,13 @@ async function main() {
           let yawCropWidth = storedYawCropWidth;
           let yawBrakeChecked = storedYawBrakeChecked;
           let yawHasBrakes = Boolean(prev?.brakeOverlaySrc && fs.existsSync(yawBrakesOut));
+          let yQuadResolved = null;
           if (rebuilt) {
             const yInfo = await chromaKeyAndTrim(rawYaw, yawOut, targetW);
             yawCropWidth = yInfo.cropWidth;
             if (dir === 'rear') {
-              const brakeRes = await extractBrakeOverlay(yawOut, yawBrakesOut, item.category === 'bus', yawDeg);
+              yQuadResolved = await detectPlateQuad(yawOut, true, { mode: 'bbox' });
+              const brakeRes = await extractBrakeOverlay(yawOut, yawBrakesOut, item.category === 'bus', yawDeg, yQuadResolved);
               yawBrakeChecked = true;
               yawHasBrakes = brakeRes.hasBrakes;
               if (!brakeRes.hasBrakes && fs.existsSync(yawBrakesOut)) {
@@ -273,7 +281,11 @@ async function main() {
               yawCropWidth = yInfo.cropWidth;
             }
             if ((interrupted || needsBrakeBackfill) && !rebuilt && dir === 'rear') {
-              const brakeRes = await extractBrakeOverlay(yawOut, yawBrakesOut, item.category === 'bus', yawDeg);
+              yQuadResolved =
+                !interrupted && prev?.plateQuad
+                  ? prev.plateQuad
+                  : await detectPlateQuad(yawOut, true, { mode: 'bbox' });
+              const brakeRes = await extractBrakeOverlay(yawOut, yawBrakesOut, item.category === 'bus', yawDeg, yQuadResolved);
               yawBrakeChecked = true;
               yawHasBrakes = brakeRes.hasBrakes;
               if (!brakeRes.hasBrakes && fs.existsSync(yawBrakesOut)) {
@@ -290,9 +302,10 @@ async function main() {
               else rearCropWidth = resolvedBaseCropWidth;
             }
             const yQuad =
-              !(rebuilt || interrupted) && prev?.plateQuad
+              yQuadResolved ??
+              (!(rebuilt || interrupted) && prev?.plateQuad
                 ? prev.plateQuad
-                : await detectPlateQuad(yawOut, dir === 'rear', { mode: 'bbox' });
+                : await detectPlateQuad(yawOut, dir === 'rear', { mode: 'bbox' }));
             let widthScale;
             if (yawCropWidth && resolvedBaseCropWidth) {
               widthScale = computeValidWidthScale(yawCropWidth, resolvedBaseCropWidth, outName, yawBrakesOut);
@@ -348,9 +361,10 @@ async function main() {
           ? existing.front.plateQuad
           : await detectPlateQuad(frontOut, false, { mode: 'bbox' });
       const rQuad =
-        !(rearChanged || rearInterrupted) && existing?.rear?.plateQuad
+        rearQuadResolved ??
+        (!(rearChanged || rearInterrupted) && existing?.rear?.plateQuad
           ? existing.rear.plateQuad
-          : await detectPlateQuad(rearOut, true, { mode: 'bbox' });
+          : await detectPlateQuad(rearOut, true, { mode: 'bbox' }));
       const frontViews = frontYawRes.list;
       const rearViews = rearYawRes.list;
 
@@ -404,22 +418,29 @@ async function main() {
     }
   }
 
-  // Re-read fleet.json immediately before writing so concurrent edits to other vehicles are preserved
+  if (updatedEntries.size === 0 && staleBrakesToDelete.size === 0) {
+    console.log(`[batch] No changes detected (${processedCount} matched from roster); skipping rewrite.`);
+    return;
+  }
+
+  // Re-read fleet.json and batch state immediately before writing so concurrent edits are preserved
   const latestFleet = fs.existsSync(FLEET_JSON_PATH)
     ? JSON.parse(fs.readFileSync(FLEET_JSON_PATH, 'utf8'))
     : [];
   const merged = new Map(latestFleet.map((v) => [v.id, v]));
+  const latestBatchState = loadBatchState(BATCH_STATE_PATH);
   for (const [id, entry] of updatedEntries) {
     const current = merged.get(id);
     if (current && current.producer !== 'batch-2d') continue;
     merged.set(id, entry);
+    if (batchState[id]) latestBatchState[id] = batchState[id];
   }
   const fleet = [...merged.values()];
   const tmpPath = `${FLEET_JSON_PATH}.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}.tmp`;
   try {
     fs.writeFileSync(tmpPath, JSON.stringify(fleet, null, 2));
     fs.renameSync(tmpPath, FLEET_JSON_PATH);
-    saveBatchState(BATCH_STATE_PATH, batchState);
+    saveBatchState(BATCH_STATE_PATH, latestBatchState);
     const referencedBrakes = new Set();
     for (const v of fleet) {
       if (v.rear?.brakeOverlaySrc) {

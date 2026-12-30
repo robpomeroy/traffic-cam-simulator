@@ -167,6 +167,7 @@ def fit_camera_distance(scene, cam_obj, target, min_dist, elev_deg, yaw_deg, foc
         if fits:
             return dist
         dist *= 1.2
+    print(f"[baker] WARNING: fit_camera_distance exhausted retries at {dist:.2f}m; model may still clip")
     return dist
 
 
@@ -227,11 +228,13 @@ def main():
         print(f"[baker] Clearing custom split normals for {args['vehicle_id']}")
         for obj in bpy.context.scene.objects:
             if obj.type == "MESH":
+                bpy.ops.object.select_all(action="DESELECT")
+                obj.select_set(True)
                 bpy.context.view_layer.objects.active = obj
                 try:
                     bpy.ops.mesh.customdata_custom_splitnormals_clear()
-                except Exception:
-                    pass
+                except Exception as exc:
+                    print(f"[baker] WARNING: could not clear split normals on {obj.name}: {exc}")
                 for mat in obj.data.materials:
                     if mat and mat.use_nodes:
                         bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
