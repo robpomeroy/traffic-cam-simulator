@@ -184,4 +184,21 @@ describe('TrafficSimulation — Deadlock & Flow Regression', () => {
       }
     }
   });
+
+  it('excludes HGVs from narrow scenes and buses from car park / country lane', () => {
+    for (const lane of SCENES['abbey-road'].lanes) {
+      expect(lane.allowedCategories).toBeDefined();
+      expect(lane.allowedCategories).not.toContain('hgv');
+    }
+    for (const lane of SCENES['car-park'].lanes) {
+      expect(lane.allowedCategories).toBeDefined();
+      expect(lane.allowedCategories).not.toContain('hgv');
+      expect(lane.allowedCategories).not.toContain('bus');
+    }
+    for (const lane of SCENES['country-lane'].lanes) {
+      expect(lane.allowedCategories).toBeDefined();
+      expect(lane.allowedCategories).not.toContain('hgv');
+      expect(lane.allowedCategories).not.toContain('bus');
+    }
+  });
 });

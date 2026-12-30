@@ -158,6 +158,16 @@ describe('scripts/lib/imageProcessing.mjs', () => {
       return [190, 190, 190, 255];
     });
     expect((await extractBrakeOverlay(busOnlyRedSrc, busOnlyRedOut, true, 0, busPlateQuad)).hasBrakes).toBe(false);
+
+    // Non-bus red-body guard: >10% qualifying red opaque pixels skips writing a full-body glow
+    const redBodySrc = path.join(dir, 'red-van.png');
+    const redBodyOut = path.join(dir, 'red-van-brakes.webp');
+    await writeRawPng(redBodySrc, 100, 100, (x, y) => {
+      if (x >= 10 && x < 90 && y >= 35 && y < 65) return [220, 20, 20, 255];
+      return [190, 190, 190, 255];
+    });
+    expect((await extractBrakeOverlay(redBodySrc, redBodyOut, false, 0, null)).hasBrakes).toBe(false);
+    expect(fs.existsSync(redBodyOut)).toBe(false);
   });
 
   it('extractPaintMask keeps large neutral metallic body components', async () => {
