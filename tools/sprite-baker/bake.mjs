@@ -195,16 +195,23 @@ async function main() {
           let brakeOverlaySrc = null;
           const dir = s.viewMeta.direction ?? (s.viewName.startsWith('front') ? 'front' : 'rear');
           if (dir === 'rear') {
-            const brakeName = finalName.replace(/\.webp$/, '-brakes.webp');
-            const brakeRes = await extractBrakeOverlay(
-              finalAbs,
-              path.join(CANDIDATES_DIR, brakeName),
-              isBus,
-              s.viewMeta.canonicalYawDeg ?? 0,
-              plateQuad
-            );
-            if (brakeRes.hasBrakes) {
-              brakeOverlaySrc = `/assets/vehicles/candidates/${brakeName}`;
+            const tmpBrakeAbs = path.join(CANDIDATES_DIR, `${id}-${s.viewName}.${tmpSuffix}-brakes.webp`);
+            try {
+              const brakeRes = await extractBrakeOverlay(
+                finalAbs,
+                tmpBrakeAbs,
+                isBus,
+                s.viewMeta.canonicalYawDeg ?? 0,
+                plateQuad
+              );
+              if (brakeRes.hasBrakes && fs.existsSync(tmpBrakeAbs)) {
+                const brakeRev = hashFiles([tmpBrakeAbs]);
+                const brakeName = `${id}-${brakeRev}-${s.viewName}-brakes.webp`;
+                fs.renameSync(tmpBrakeAbs, path.join(CANDIDATES_DIR, brakeName));
+                brakeOverlaySrc = `/assets/vehicles/candidates/${brakeName}`;
+              }
+            } finally {
+              if (fs.existsSync(tmpBrakeAbs)) fs.rmSync(tmpBrakeAbs, { force: true });
             }
           }
           builtByName.set(s.viewName, { finalName, plateQuad, brakeOverlaySrc, ...s });

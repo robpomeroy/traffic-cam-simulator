@@ -268,7 +268,7 @@ async function main() {
               }
               continue;
             }
-            if (interrupted && !rebuilt && rawYaw) {
+            if ((interrupted || needsBrakeBackfill) && !rebuilt && rawYaw) {
               const yInfo = await chromaKeyAndTrim(rawYaw, null, targetW);
               yawCropWidth = yInfo.cropWidth;
             }
@@ -289,22 +289,23 @@ async function main() {
               if (dir === 'front') frontCropWidth = resolvedBaseCropWidth;
               else rearCropWidth = resolvedBaseCropWidth;
             }
-            if (yawCropWidth && !resolvedBaseCropWidth) {
-              console.warn(`[batch] Warning: ${outName} missing base cropWidth; defaulting widthScale to 1`);
-            }
             const yQuad =
               !(rebuilt || interrupted) && prev?.plateQuad
                 ? prev.plateQuad
                 : await detectPlateQuad(yawOut, dir === 'rear', { mode: 'bbox' });
-            const widthScale =
-              yawCropWidth && resolvedBaseCropWidth
-                ? computeValidWidthScale(yawCropWidth, resolvedBaseCropWidth, outName, yawBrakesOut)
-                : computeValidWidthScale(yMeta.width, baseMeta.width, outName, yawBrakesOut);
+            let widthScale;
+            if (yawCropWidth && resolvedBaseCropWidth) {
+              widthScale = computeValidWidthScale(yawCropWidth, resolvedBaseCropWidth, outName, yawBrakesOut);
+            } else if (!(rebuilt || interrupted) && typeof prev?.widthScale === 'number' && prev.widthScale > 0 && prev.widthScale <= 4) {
+              widthScale = prev.widthScale;
+            } else {
+              if (yawCropWidth && !resolvedBaseCropWidth) {
+                console.warn(`[batch] Warning: ${outName} missing base cropWidth; defaulting widthScale to 1`);
+              }
+              widthScale = computeValidWidthScale(yMeta.width, baseMeta.width, outName, yawBrakesOut);
+            }
             if (widthScale === null) continue;
-            nextYawState[yawKey] = {
-              ...(yawCropWidth ? { cropWidth: yawCropWidth } : {}),
-              ...(dir === 'rear' ? { brakeChecked: yawBrakeChecked } : {}),
-            };
+            recordYawState(yawKey, yawCropWidth, yawBrakeChecked);
             list.push({
               src: `/assets/vehicles/${outName}.webp`,
               ...(item.allowRecolor ? { paintMaskSrc: `/assets/vehicles/${outName}-mask.png` } : {}),
