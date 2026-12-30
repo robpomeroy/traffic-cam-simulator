@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { defineConfig } from 'astro/config';
 
 const devOnlyReviewRoute = {
@@ -10,6 +13,13 @@ const devOnlyReviewRoute = {
           entrypoint: './src/dev/review.astro',
         });
       }
+    },
+    'astro:build:done': ({ dir }) => {
+      const outDir = fileURLToPath(dir);
+      const candidatesDir = path.join(outDir, 'assets', 'vehicles', 'candidates');
+      const candidatesJson = path.join(outDir, 'assets', 'vehicles', 'candidates.json');
+      if (fs.existsSync(candidatesDir)) fs.rmSync(candidatesDir, { recursive: true, force: true });
+      if (fs.existsSync(candidatesJson)) fs.rmSync(candidatesJson, { force: true });
     },
   },
 };

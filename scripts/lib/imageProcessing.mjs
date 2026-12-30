@@ -136,13 +136,13 @@ export async function chromaKeyAndTrim(srcPath, outPath, targetWidth) {
 }
 
 function buildPaddedQuadTester(quad, padX = 0.015, padY = 0.015) {
-  const pts = [quad.tl, quad.tr, quad.br, quad.bl];
-  const cx = (pts[0][0] + pts[1][0] + pts[2][0] + pts[3][0]) * 0.25;
-  const cy = (pts[0][1] + pts[1][1] + pts[2][1] + pts[3][1]) * 0.25;
-  const expanded = pts.map(([qx, qy]) => [
-    Math.max(0, Math.min(1, qx + (qx >= cx ? padX : -padX))),
-    Math.max(0, Math.min(1, qy + (qy >= cy ? padY : -padY))),
-  ]);
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+  const expanded = [
+    [clamp(quad.tl[0] - padX), clamp(quad.tl[1] - padY)],
+    [clamp(quad.tr[0] + padX), clamp(quad.tr[1] - padY)],
+    [clamp(quad.br[0] + padX), clamp(quad.br[1] + padY)],
+    [clamp(quad.bl[0] - padX), clamp(quad.bl[1] + padY)],
+  ];
   const minX = Math.min(...expanded.map((p) => p[0]));
   const maxX = Math.max(...expanded.map((p) => p[0]));
   const minY = Math.min(...expanded.map((p) => p[1]));
@@ -179,6 +179,7 @@ export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, 
   const { width, height, channels } = info;
   const glow = Buffer.alloc(width * height * 4, 0);
   let pixelCount = 0;
+  let opaqueCount = 0;
 
   const hasPlateQuad = Boolean(plateQuad && plateQuad.tl && plateQuad.tr && plateQuad.bl && plateQuad.br);
   const inPaddedQuad = hasPlateQuad ? buildPaddedQuadTester(plateQuad, 0.015, 0.015) : null;
@@ -191,6 +192,7 @@ export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, 
       const xn = x / width;
       const o = (y * width + x) * channels;
       if (data[o + 3] < 180) continue;
+      opaqueCount++;
       // On the red London bus, only sample the lower bumper taillight strip (yn > 0.80)
       if (isBus && (yn < 0.8 || yn > 0.94)) continue;
       // Exclude red pixels inside a supplied plateQuad for all vehicles (including buses)
@@ -211,7 +213,8 @@ export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, 
     }
   }
 
-  if (pixelCount < 10) {
+  // Guard against red-painted vehicles (e.g. Royal Mail van) turning into a full-body glow
+  if (pixelCount < 10 || (!isBus && opaqueCount > 0 && pixelCount / opaqueCount > 0.1)) {
     return { hasBrakes: false, pixelCount };
   }
 

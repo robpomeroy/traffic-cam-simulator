@@ -14,7 +14,7 @@
   "cyclesSamples": 48,
   "denoise": true,
   "flip180Ids": [],
-  "clearNormalsIds": ["london-bus-double-decker-aec-look-alike"],
+  "clearNormalsIds": ["london-aec-bus"],
   "plateHeights": {
     "audi-a3": { "rearZ": 0.84 },
     "ford-fiesta": { "frontZ": 0.48, "rearZ": 0.72 },

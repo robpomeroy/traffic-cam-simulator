@@ -202,7 +202,7 @@ async function main() {
       const staged = [];
       try {
         for (const [viewName, viewMeta] of viewEntries) {
-          const tmpFile = path.join(CANDIDATES_DIR, `${id}-${viewName}.${tmpSuffix}.webp`);
+          const tmpFile = path.join(CANDIDATES_DIR, `${id}-${viewName}.${tmpSuffix}.webp.tmp`);
           const trim = await trimAndSaveWebp(viewMeta.rawPng, tmpFile, 640);
           staged.push({ viewName, viewMeta, tmpFile, trim });
         }
@@ -219,7 +219,7 @@ async function main() {
           let brakeOverlaySrc = null;
           const dir = s.viewMeta.direction ?? (s.viewName.startsWith('front') ? 'front' : 'rear');
           if (dir === 'rear') {
-            const tmpBrakeAbs = path.join(CANDIDATES_DIR, `${id}-${s.viewName}.${tmpSuffix}-brakes.webp`);
+            const tmpBrakeAbs = path.join(CANDIDATES_DIR, `${id}-${s.viewName}.${tmpSuffix}-brakes.webp.tmp`);
             try {
               const brakeRes = await extractBrakeOverlay(
                 finalAbs,

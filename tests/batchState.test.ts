@@ -42,7 +42,11 @@ describe('scripts/lib/batchState.mjs', () => {
     const derived = path.join(dir, 'out-mask.png');
     fs.writeFileSync(raw, 'raw');
 
+    const missingRaw = path.join(dir, 'missing-raw.png');
     expect(shouldRebuild(null, out)).toBe(false);
+    expect(isStaleOrMissing(missingRaw, out)).toBe(false);
+    expect(shouldRebuild(missingRaw, out, [derived], false)).toBe(false);
+    expect(shouldRebuild(missingRaw, out, [derived], true)).toBe(false);
     expect(isStaleOrMissing(raw, out)).toBe(true);
     expect(shouldRebuild(raw, out)).toBe(true);
 
@@ -70,6 +74,12 @@ describe('scripts/lib/batchState.mjs', () => {
     saveBatchState(statePath, { 'test-car': { rearBrakeChecked: true, frontCropWidth: 910 } });
     expect(loadBatchState(statePath)).toEqual({
       'test-car': { rearBrakeChecked: true, frontCropWidth: 910 },
+    });
+
+    const nestedStatePath = path.join(dir, 'nested', 'sub', '.batch-state.json');
+    saveBatchState(nestedStatePath, { 'nested-car': { rearBrakeChecked: false } });
+    expect(loadBatchState(nestedStatePath)).toEqual({
+      'nested-car': { rearBrakeChecked: false },
     });
 
     fs.writeFileSync(statePath, '{not json');

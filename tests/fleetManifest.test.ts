@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { isValidVehicleDefinition } from '../src/engine/vehicles/catalog';
 
 const PUBLIC_DIR = path.resolve('public');
 const FLEET_PATH = path.join(PUBLIC_DIR, 'assets/vehicles/fleet.json');
@@ -82,8 +83,9 @@ describe('public/assets/vehicles/fleet.json integrity', () => {
     }
   });
 
-  it('validates all referenced files, plateQuads, widthScales, and excludes leaked build fields', () => {
+  it('validates all entries with isValidVehicleDefinition, file existence, quad winding, and no leaked build fields', () => {
     for (const v of fleet) {
+      expect(isValidVehicleDefinition(v), `${v.id} must satisfy catalog contract`).toBe(true);
       assertAngleValid(`${v.id}.front`, v.front, false);
       assertAngleValid(`${v.id}.rear`, v.rear, false);
       for (const y of v.frontViews ?? []) {

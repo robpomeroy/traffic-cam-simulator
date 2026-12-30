@@ -40,10 +40,12 @@ export function isStaleOrMissing(rawPath, outPath) {
  * @returns {boolean}
  */
 export function shouldRebuild(rawPath, outPath, derivedPaths = [], force = false) {
-  if (!rawPath) return false;
+  if (!rawPath || !fs.existsSync(rawPath)) return false;
   if (force || isStaleOrMissing(rawPath, outPath)) return true;
   return derivedPaths.some(
-    (p) => isStaleOrMissing(rawPath, p) || fs.statSync(outPath).mtimeMs > fs.statSync(p).mtimeMs
+    (p) =>
+      isStaleOrMissing(rawPath, p) ||
+      (fs.existsSync(outPath) && fs.existsSync(p) && fs.statSync(outPath).mtimeMs > fs.statSync(p).mtimeMs)
   );
 }
 

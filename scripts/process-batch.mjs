@@ -158,7 +158,8 @@ async function main() {
         const rInfo = await chromaKeyAndTrim(rearRaw, null, targetW);
         rearCropWidth = rInfo.cropWidth;
       }
-      const rearNeedsBrakeBackfill = !rearRebuilt && Boolean(existing && !storedRearBrakeChecked);
+      const rearNeedsBrakeBackfill =
+        !rearRebuilt && Boolean(existing && !storedRearBrakeChecked && !rearHasBrakes);
       if ((rearChanged || rearInterrupted || rearNeedsBrakeBackfill) && !rearRebuilt) {
         rearQuadResolved =
           !(rearChanged || rearInterrupted) && existing?.rear?.plateQuad
@@ -261,7 +262,8 @@ async function main() {
           if (fs.existsSync(yawOut)) {
             const yMeta = await sharp(yawOut).metadata();
             const interrupted = fs.statSync(yawOut).mtimeMs > fleetJsonMtime;
-            const needsBrakeBackfill = dir === 'rear' && !rebuilt && !storedYawBrakeChecked;
+            const needsBrakeBackfill =
+              dir === 'rear' && !rebuilt && !storedYawBrakeChecked && !yawHasBrakes;
             if (!rebuilt && !interrupted && !needsBrakeBackfill && prev) {
               if (baseCropChanged && storedYawCropWidth && resolvedBaseCropWidth) {
                 changed = true;
