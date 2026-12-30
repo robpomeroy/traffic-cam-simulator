@@ -185,6 +185,14 @@ async function main() {
         let resolvedBaseCropWidth = baseCropWidth;
         const baseCropChanged =
           Boolean(baseCropWidth && prevBaseCropWidth && baseCropWidth !== prevBaseCropWidth);
+        const recordYawState = (yawKey, cropWidth, brakeChecked) => {
+          if (cropWidth || dir === 'rear') {
+            nextYawState[yawKey] = {
+              ...(cropWidth ? { cropWidth } : {}),
+              ...(dir === 'rear' ? { brakeChecked } : {}),
+            };
+          }
+        };
         for (const yawDeg of [10, 20]) {
           const yawKey = `${dir}-${yawDeg}`;
           const outName = `${item.id}-${yawKey}`;
@@ -204,9 +212,11 @@ async function main() {
                 changed = true;
                 const widthScale = computeValidWidthScale(storedYawCropWidth, resolvedBaseCropWidth, outName, prevBrakePath);
                 if (widthScale !== null) {
+                  recordYawState(yawKey, storedYawCropWidth, storedYawBrakeChecked);
                   list.push(stripAngleBuildFields({ ...prev, widthScale }));
                 }
               } else {
+                recordYawState(yawKey, storedYawCropWidth, storedYawBrakeChecked);
                 list.push(stripAngleBuildFields(prev));
               }
             }
@@ -249,9 +259,11 @@ async function main() {
                 changed = true;
                 const widthScale = computeValidWidthScale(storedYawCropWidth, resolvedBaseCropWidth, outName, yawBrakesOut);
                 if (widthScale !== null) {
+                  recordYawState(yawKey, storedYawCropWidth, storedYawBrakeChecked);
                   list.push(stripAngleBuildFields({ ...prev, widthScale }));
                 }
               } else {
+                recordYawState(yawKey, storedYawCropWidth, storedYawBrakeChecked);
                 list.push(stripAngleBuildFields(prev));
               }
               continue;
