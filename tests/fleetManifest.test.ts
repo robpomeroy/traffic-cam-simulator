@@ -27,6 +27,7 @@ interface AngleEntry {
 }
 interface FleetEntry {
   id: string;
+  producer?: string;
   makeModel: string;
   category: string;
   widthMetres: number;
@@ -93,6 +94,23 @@ describe('public/assets/vehicles/fleet.json integrity', () => {
       }
       for (const y of v.rearViews ?? []) {
         assertAngleValid(`${v.id}.rear-${y.yawDeg}`, y, true);
+      }
+    }
+  });
+
+  it('includes a CC-BY attribution in src/data/credits.json for every blender vehicle', () => {
+    const creditsPath = path.resolve('src/data/credits.json');
+    const credits = JSON.parse(fs.readFileSync(creditsPath, 'utf8')) as Array<{
+      id: string;
+      sourceName: string;
+      sourceUrl: string;
+      author: string;
+      authorUrl: string;
+    }>;
+    const creditIds = new Set(credits.map((c) => c.id));
+    for (const v of fleet) {
+      if (v.producer === 'blender') {
+        expect(creditIds.has(v.id), `missing credit entry in src/data/credits.json for "${v.id}"`).toBe(true);
       }
     }
   });

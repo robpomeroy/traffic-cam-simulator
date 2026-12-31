@@ -40,33 +40,59 @@ export class SceneCompositor {
     scene: SceneDefinition,
     fleet: VehicleDefinition[]
   ): Promise<void> {
-    const urls = new Set<string>([scene.backdropSrc]);
-    if (scene.occlusionSrc) urls.add(scene.occlusionSrc);
-    const enqueueAngle = (a: { src: string; paintMaskSrc?: string; brakeOverlaySrc?: string }) => {
-      urls.add(a.src);
-      if (a.paintMaskSrc) urls.add(a.paintMaskSrc);
-      if (a.brakeOverlaySrc) urls.add(a.brakeOverlaySrc);
+    const priorityUrls = new Set<string>([scene.backdropSrc]);
+    if (scene.occlusionSrc) priorityUrls.add(scene.occlusionSrc);
+    const backgroundUrls = new Set<string>();
+    const enqueueAngle = (
+      target: Set<string>,
+      a: { src: string; paintMaskSrc?: string; brakeOverlaySrc?: string }
+    ) => {
+      target.add(a.src);
+      if (a.paintMaskSrc) target.add(a.paintMaskSrc);
+      if (a.brakeOverlaySrc) target.add(a.brakeOverlaySrc);
     };
     const isCategoryAllowedInLane = (
       lane: SceneDefinition['lanes'][number],
       category: VehicleDefinition['category']
     ) => !lane.allowedCategories?.length || lane.allowedCategories.includes(category);
 
+    const STARTER_POOL_LIMIT = 18;
     const laneRefDepthM = computeLaneReferenceDepth(scene.camera);
+    let loadedVehicles = 0;
     for (const v of fleet) {
       // Skip vehicles whose category cannot spawn in any lane of this scene
       const allowedLanes = scene.lanes.filter((lane) => isCategoryAllowedInLane(lane, v.category));
       if (allowedLanes.length === 0) continue;
+      const target = loadedVehicles < STARTER_POOL_LIMIT ? priorityUrls : backgroundUrls;
+      loadedVehicles++;
       // Always preload 0° base views as guaranteed fallbacks
-      enqueueAngle(v.front);
-      enqueueAngle(v.rear);
+      enqueueAngle(target, v.front);
+      enqueueAngle(target, v.rear);
       // Only preload yaw views reachable in lanes where this vehicle category can actually spawn
       for (const lane of allowedLanes) {
         const view = selectSpriteView(v, lane.direction, lane.lateralXM, laneRefDepthM, false);
-        if (view.angle.yawDeg > 0) enqueueAngle(view.angle);
+        if (view.angle.yawDeg > 0) enqueueAngle(target, view.angle);
       }
     }
-    await Promise.allSettled([...urls].map((u) => this.loadImage(u)));
+    await Promise.allSettled([...priorityUrls].map((u) => this.loadImage(u)));
+
+    // Trickle-load remaining vehicles in the background so 100+ fleets never block startup
+    if (backgroundUrls.size > 0) {
+      const queue = [...backgroundUrls];
+      const concurrency = 6;
+      const worker = async () => {
+        while (queue.length > 0) {
+          const next = queue.shift();
+          if (!next) return;
+          try {
+            await this.loadImage(next);
+          } catch {
+            // Failed URL is tracked in failedUrls; ignore and continue queue
+          }
+        }
+      };
+      void Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, () => worker()));
+    }
   }
 
   private loadImage(src: string): Promise<HTMLImageElement> {
@@ -219,6 +245,9 @@ export class SceneCompositor {
         rawImg = this.imageCache.get(angle.src);
       }
       if (!rawImg || !rawImg.complete) {
+        if (!this.failedUrls.has(angle.src)) {
+          void this.loadImage(angle.src).catch(() => {});
+        }
         v.screenRect = { x: 0, y: 0, w: 0, h: 0 };
         continue;
       }
