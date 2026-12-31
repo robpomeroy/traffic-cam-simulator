@@ -13,6 +13,9 @@ Traffic Cam Simulator uses open-licensed 3D vehicle models (baked into multi-yaw
 | Renault Clio | [Renault Clio Williams](https://sketchfab.com/3d-models/1dad7e4438c74f3b8bac1ab72acd78ed) | [Mona x Supercars](https://sketchfab.com/Car2022) | CC Attribution |
 | Toyota Yaris | [2020 Toyota GR Yaris](https://sketchfab.com/3d-models/44cb958908b94aa5aad0d856994f35a3) | [DisneyCars](https://sketchfab.com/supercarmodels) | CC Attribution |
 | Volvo XC60 | [2023 Volvo XC60 Recharge](https://sketchfab.com/3d-models/c35ef02fd38b48adadc17f117a4a518c) | [Nazh Design](https://sketchfab.com/NazhDesign) | CC Attribution |
+| Mercedes-Benz Sprinter Van | [2019 Mercedes-Benz Sprinter](https://sketchfab.com/3d-models/5788a290ddb5483fbbd5831aeef829a1) | [tonielpro520](https://sketchfab.com/tonielpro520) | CC Attribution |
+| Scania Articulated HGV Lorry | [Scania truck semi trailer](https://sketchfab.com/3d-models/303ff150ea9b4a90bec60930e36da6d4) | [zairiqzairiq](https://sketchfab.com/zairiqzairiq) | CC Attribution |
+| London AEC RT Double-Decker Bus | [London Bus double-decker (AEC Look-alike)](https://sketchfab.com/3d-models/2e32927de49e42fe913ec01c097fb257) | [robinmikart](https://sketchfab.com/robinmikart) | CC Attribution |
 
 ## Typography
 

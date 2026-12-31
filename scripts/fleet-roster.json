@@ -99,6 +99,8 @@
   { "id": "royal-mail-van", "makeModel": "Royal Mail Delivery Van", "category": "van", "widthMetres": 1.92, "isElectric": false, "allowRecolor": false, "ukWeight": 8 },
   { "id": "uk-ambulance", "makeModel": "NHS Ambulance", "category": "van", "widthMetres": 2.15, "isElectric": false, "allowRecolor": false, "ukWeight": 4 },
   { "id": "uk-police-car", "makeModel": "UK Police Patrol Car", "category": "saloon", "widthMetres": 1.83, "isElectric": false, "allowRecolor": false, "ukWeight": 4 },
-  { "id": "uk-hgv-lorry", "makeModel": "UK Articulated HGV Lorry", "category": "hgv", "widthMetres": 2.55, "isElectric": false, "allowRecolor": false, "ukWeight": 12 },
+  { "id": "uk-hgv-lorry", "makeModel": "UK Articulated HGV Lorry", "category": "hgv", "widthMetres": 2.3, "isElectric": false, "allowRecolor": false, "ukWeight": 12 },
+  { "id": "scania-hgv-lorry", "makeModel": "Scania Articulated HGV Lorry", "category": "hgv", "widthMetres": 2.25, "isElectric": false, "allowRecolor": false, "ukWeight": 14 },
+  { "id": "london-aec-bus", "makeModel": "London AEC RT Double-Decker Bus", "category": "bus", "widthMetres": 2.44, "isElectric": false, "isClassic": true, "allowRecolor": false, "ukWeight": 8 },
   { "id": "classic-mini", "makeModel": "Classic Mini (1976)", "category": "supermini", "widthMetres": 1.48, "isElectric": false, "isClassic": true, "allowRecolor": true, "ukWeight": 5 }
 ]

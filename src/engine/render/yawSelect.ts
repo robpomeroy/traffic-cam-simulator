@@ -44,9 +44,12 @@ export function selectSpriteView(
 
   const extras = direction === 'approaching' ? def.frontViews : def.rearViews;
   let best = baseCandidate;
-  let bestDiff = Math.abs(absDeg - 0);
 
-  if (extras && extras.length > 0) {
+  // Keep slight viewing angles (< 7°) on the straight-on 0° sprite so 2-lane scenes
+  // (Abbey Road ~5.8°, Car Park ~5.3°, Country Lane ~5.4°) and Motorway lane 1 don't
+  // snap prematurely to the 10° yaw sprite and widen heavy vehicles.
+  if (absDeg >= 7.0 && extras && extras.length > 0) {
+    let bestDiff = Math.abs(absDeg - 0);
     for (const candidate of extras) {
       const diff = Math.abs(absDeg - candidate.yawDeg);
       if (diff < bestDiff) {

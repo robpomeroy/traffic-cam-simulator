@@ -32,6 +32,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
         lateralXM: 1.5,
         cruiseSpeedMps: 8.5,
         flipX: false,
+        allowedCategories: ['hatchback', 'supermini', 'saloon', 'suv', 'ev', 'van', 'taxi', 'bus'],
         stopZone: {
           depthZM: 18.8,
           stopProbability: 0.55,
@@ -45,6 +46,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
         lateralXM: -1.45,
         cruiseSpeedMps: 8.2,
         flipX: false,
+        allowedCategories: ['hatchback', 'supermini', 'saloon', 'suv', 'ev', 'van', 'taxi', 'bus'],
         stopZone: {
           depthZM: 8.4,
           stopProbability: 0.5,
@@ -85,6 +87,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
         lateralXM: 1.3,
         cruiseSpeedMps: 5.4,
         flipX: false,
+        allowedCategories: ['hatchback', 'supermini', 'saloon', 'suv', 'ev', 'van', 'taxi'],
         stopZone: {
           depthZM: 11.5,
           stopProbability: 0.42,
@@ -98,6 +101,7 @@ export const SCENES: Record<SceneId, SceneDefinition> = {
         lateralXM: -1.3,
         cruiseSpeedMps: 5.4,
         flipX: false,
+        allowedCategories: ['hatchback', 'supermini', 'saloon', 'suv', 'ev', 'van', 'taxi'],
         stopZone: {
           depthZM: 10.5,
           stopProbability: 0.42,

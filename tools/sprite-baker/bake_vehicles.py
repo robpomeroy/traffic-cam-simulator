@@ -147,12 +147,41 @@ def position_camera(cam_obj, target, distance_m, elev_deg, yaw_deg, focal_mm):
     cam_obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 
 
-def project_plate_quad(scene, cam_obj, bbox_min, bbox_max, direction):
-    # Project a standard 0.52m x 0.111m UK plate at bumper centre
+def fit_camera_distance(scene, cam_obj, target, min_dist, elev_deg, yaw_deg, focal_mm, bbox_min, bbox_max, margin=0.06):
+    corners = [
+        Vector((x, y, z))
+        for x in (bbox_min.x, bbox_max.x)
+        for y in (bbox_min.y, bbox_max.y)
+        for z in (bbox_min.z, bbox_max.z)
+    ]
+    dist = float(min_dist)
+    for _ in range(12):
+        position_camera(cam_obj, target, dist, elev_deg, yaw_deg, focal_mm)
+        bpy.context.view_layer.update()
+        fits = True
+        for c in corners:
+            co = world_to_camera_view(scene, cam_obj, c)
+            if co.z <= 0.1 or co.x < margin or co.x > 1.0 - margin or co.y < margin or co.y > 1.0 - margin:
+                fits = False
+                break
+        if fits:
+            return dist
+        dist *= 1.2
+    print(f"[baker] WARNING: fit_camera_distance exhausted retries at {dist:.2f}m; model may still clip")
+    return dist
+
+
+def project_plate_quad(scene, cam_obj, bbox_min, bbox_max, direction, flip_180=False, plate_heights=None):
+    # Project a standard 0.52m x 0.111m UK plate at bumper centre.
+    # Keep the semantic direction's plate height (with optional per-vehicle override),
+    # and flip bumper side & corner order when the camera orbits the opposite end (flip180Ids).
     plate_w = 0.52
     plate_h = 0.111
-    y_bumper = bbox_min.y if direction == "front" else bbox_max.y
-    z_center = 0.45 if direction == "front" else 0.62
+    effective_side = ("rear" if direction == "front" else "front") if flip_180 else direction
+    y_bumper = bbox_min.y if effective_side == "front" else bbox_max.y
+    height_key = "frontZ" if direction == "front" else "rearZ"
+    default_z = 0.45 if direction == "front" else 0.62
+    z_center = float(plate_heights.get(height_key, default_z)) if plate_heights else default_z
 
     corners_3d = [
         Vector((-plate_w / 2, y_bumper, z_center + plate_h / 2)),  # TL
@@ -161,8 +190,8 @@ def project_plate_quad(scene, cam_obj, bbox_min, bbox_max, direction):
         Vector((-plate_w / 2, y_bumper, z_center - plate_h / 2)),  # BL
     ]
 
-    # Flip TL/TR order for rear view so text reads left-to-right from behind
-    if direction == "rear":
+    # Flip TL/TR order when viewing the +Y side so text reads left-to-right
+    if effective_side == "rear":
         corners_3d = [corners_3d[1], corners_3d[0], corners_3d[3], corners_3d[2]]
 
     pts = []
@@ -194,7 +223,50 @@ def main():
     scene.camera = cam_obj
 
     target = Vector((0.0, 0.0, bbox_max.z * 0.45))
-    meta = {"id": args["vehicle_id"], "widthMetres": args["width_m"], "views": {}}
+    clear_normals = args["vehicle_id"] in set(cfg.get("clearNormalsIds", []))
+    if clear_normals:
+        print(f"[baker] Clearing custom split normals for {args['vehicle_id']}")
+        for obj in bpy.context.scene.objects:
+            if obj.type == "MESH":
+                bpy.ops.object.select_all(action="DESELECT")
+                obj.select_set(True)
+                bpy.context.view_layer.objects.active = obj
+                try:
+                    bpy.ops.mesh.customdata_custom_splitnormals_clear()
+                except Exception as exc:
+                    print(f"[baker] WARNING: could not clear split normals on {obj.name}: {exc}")
+                for mat in obj.data.materials:
+                    if mat and mat.use_nodes:
+                        bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+                        if bsdf and bsdf.inputs["Normal"].is_linked:
+                            for lk in list(bsdf.inputs["Normal"].links):
+                                mat.node_tree.links.remove(lk)
+
+    flip_180 = args["vehicle_id"] in set(cfg.get("flip180Ids", []))
+    if flip_180:
+        print(f"[baker] Applying 180° orientation override for {args['vehicle_id']}")
+    # Compute a single camera distance for all views of this vehicle so widthScale stays exact
+    cam_dist = float(cfg["cameraDistanceM"])
+    for view_name, view_cfg in cfg["views"].items():
+        yaw_deg = float(view_cfg["yawDeg"])
+        cam_yaw_deg = (yaw_deg + 180.0) % 360.0 if flip_180 else yaw_deg
+        d = fit_camera_distance(
+            scene,
+            cam_obj,
+            target,
+            cfg["cameraDistanceM"],
+            cfg["cameraElevationDeg"],
+            cam_yaw_deg,
+            cfg["focalLengthMm"],
+            bbox_min,
+            bbox_max,
+        )
+        if d > cam_dist:
+            cam_dist = d
+    print(f"[baker] Camera distance for {args['vehicle_id']}: {cam_dist:.2f}m (bbox Z max={bbox_max.z:.2f}m, Y span={bbox_max.y - bbox_min.y:.2f}m)")
+
+    plate_heights = cfg.get("plateHeights", {}).get(args["vehicle_id"])
+    meta = {"id": args["vehicle_id"], "widthMetres": args["width_m"], "flip180": flip_180, "cameraDistanceM": round(cam_dist, 2), "views": {}}
 
     for view_name, view_cfg in cfg["views"].items():
         direction = view_cfg.get("direction", "front" if view_name.startswith("front") else "rear")
@@ -203,13 +275,14 @@ def main():
         # Front uses +yaw (camera right of centreline) and rear uses 180 - yaw so the
         # same screen-left flank is visible for canonical right-side lanes.
         canonical_yaw = abs(yaw_deg - (0.0 if direction == "front" else 180.0))
+        cam_yaw_deg = (yaw_deg + 180.0) % 360.0 if flip_180 else yaw_deg
 
         position_camera(
             cam_obj,
             target,
-            cfg["cameraDistanceM"],
+            cam_dist,
             cfg["cameraElevationDeg"],
-            yaw_deg,
+            cam_yaw_deg,
             cfg["focalLengthMm"],
         )
         out_png = os.path.join(args["out_dir"], f"{args['vehicle_id']}-{view_name}-raw.png")
@@ -223,7 +296,7 @@ def main():
             "canonicalYawDeg": round(canonical_yaw, 2),
             "anchorU": round(anchor_co.x, 4),
             "rawPng": out_png,
-            "plateQuad": project_plate_quad(scene, cam_obj, bbox_min, bbox_max, direction),
+            "plateQuad": project_plate_quad(scene, cam_obj, bbox_min, bbox_max, direction, flip_180, plate_heights),
         }
 
     meta_path = os.path.join(args["out_dir"], f"{args['vehicle_id']}-meta.json")

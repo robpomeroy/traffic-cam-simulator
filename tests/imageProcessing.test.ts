@@ -125,6 +125,49 @@ describe('scripts/lib/imageProcessing.mjs', () => {
     });
     expect((await extractBrakeOverlay(angledSrc, angledOut, false, 0)).hasBrakes).toBe(false);
     expect((await extractBrakeOverlay(angledSrc, angledOut, false, 20)).hasBrakes).toBe(true);
+
+    // When plateQuad is provided on an angled sprite, red pixels inside the plate region are excluded
+    const plateQuad = {
+      tl: [0.42, 0.44] as [number, number],
+      tr: [0.58, 0.44] as [number, number],
+      br: [0.58, 0.56] as [number, number],
+      bl: [0.42, 0.56] as [number, number],
+    };
+    expect((await extractBrakeOverlay(angledSrc, angledOut, false, 20, plateQuad)).hasBrakes).toBe(false);
+
+    // Red taillight pixels ABOVE the plate at the same x coordinates are preserved (2D quad exclusion)
+    const highTailSrc = path.join(dir, 'high-tail.png');
+    const highTailOut = path.join(dir, 'high-tail-brakes.webp');
+    await writeRawPng(highTailSrc, 100, 100, (x, y) => {
+      if (x >= 44 && x < 56 && y >= 32 && y < 40) return [230, 30, 30, 255];
+      return [190, 190, 190, 255];
+    });
+    expect((await extractBrakeOverlay(highTailSrc, highTailOut, false, 20, plateQuad)).hasBrakes).toBe(true);
+
+    // Bus plateQuad exclusion: red pixels inside a bus's plateQuad are excluded too
+    const busPlateQuad = {
+      tl: [0.75, 0.81] as [number, number],
+      tr: [0.92, 0.81] as [number, number],
+      br: [0.92, 0.91] as [number, number],
+      bl: [0.75, 0.91] as [number, number],
+    };
+    const busOnlyRedSrc = path.join(dir, 'bus-plate-red.png');
+    const busOnlyRedOut = path.join(dir, 'bus-plate-red-brakes.webp');
+    await writeRawPng(busOnlyRedSrc, 100, 100, (x, y) => {
+      if (x >= 78 && x < 90 && y >= 82 && y < 90) return [230, 30, 30, 255];
+      return [190, 190, 190, 255];
+    });
+    expect((await extractBrakeOverlay(busOnlyRedSrc, busOnlyRedOut, true, 0, busPlateQuad)).hasBrakes).toBe(false);
+
+    // Non-bus red-body guard: >10% qualifying red opaque pixels skips writing a full-body glow
+    const redBodySrc = path.join(dir, 'red-van.png');
+    const redBodyOut = path.join(dir, 'red-van-brakes.webp');
+    await writeRawPng(redBodySrc, 100, 100, (x, y) => {
+      if (x >= 10 && x < 90 && y >= 35 && y < 65) return [220, 20, 20, 255];
+      return [190, 190, 190, 255];
+    });
+    expect((await extractBrakeOverlay(redBodySrc, redBodyOut, false, 0, null)).hasBrakes).toBe(false);
+    expect(fs.existsSync(redBodyOut)).toBe(false);
   });
 
   it('extractPaintMask keeps large neutral metallic body components', async () => {

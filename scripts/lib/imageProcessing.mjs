@@ -135,6 +135,31 @@ export async function chromaKeyAndTrim(srcPath, outPath, targetWidth) {
   return { ...infoOut, cropWidth: trimmed.info.width };
 }
 
+function buildPaddedQuadTester(quad, padX = 0.015, padY = 0.015) {
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+  const expanded = [
+    [clamp(quad.tl[0] - padX), clamp(quad.tl[1] - padY)],
+    [clamp(quad.tr[0] + padX), clamp(quad.tr[1] - padY)],
+    [clamp(quad.br[0] + padX), clamp(quad.br[1] + padY)],
+    [clamp(quad.bl[0] - padX), clamp(quad.bl[1] + padY)],
+  ];
+  const minX = Math.min(...expanded.map((p) => p[0]));
+  const maxX = Math.max(...expanded.map((p) => p[0]));
+  const minY = Math.min(...expanded.map((p) => p[1]));
+  const maxY = Math.max(...expanded.map((p) => p[1]));
+  return (px, py) => {
+    if (px < minX || px > maxX || py < minY || py > maxY) return false;
+    let inside = false;
+    for (let i = 0, j = expanded.length - 1; i < expanded.length; j = i++) {
+      const [xi, yi] = expanded[i];
+      const [xj, yj] = expanded[j];
+      const intersects = (yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-12) + xi;
+      if (intersects) inside = !inside;
+    }
+    return inside;
+  };
+}
+
 /**
  * Extract a blurred red taillight glow overlay from a rear vehicle sprite.
  * Skips writing an empty file and returns `{ hasBrakes: false, pixelCount }` when
@@ -143,8 +168,9 @@ export async function chromaKeyAndTrim(srcPath, outPath, targetWidth) {
  * @param {string} brakePath
  * @param {boolean} [isBus]
  * @param {number} [yawDeg]
+ * @param {{ tl: [number, number]; tr: [number, number]; br: [number, number]; bl: [number, number] } | null} [plateQuad]
  */
-export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, yawDeg = 0) {
+export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, yawDeg = 0, plateQuad = null) {
   const { data, info } = await sharp(spritePath)
     .ensureAlpha()
     .raw()
@@ -153,6 +179,12 @@ export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, 
   const { width, height, channels } = info;
   const glow = Buffer.alloc(width * height * 4, 0);
   let pixelCount = 0;
+  let opaqueCount = 0;
+
+  const hasPlateQuad = Boolean(plateQuad && plateQuad.tl && plateQuad.tr && plateQuad.bl && plateQuad.br);
+  const inPaddedQuad = hasPlateQuad ? buildPaddedQuadTester(plateQuad, 0.015, 0.015) : null;
+  const exclMinX = !hasPlateQuad && yawDeg === 0 ? 0.32 : null;
+  const exclMaxX = !hasPlateQuad && yawDeg === 0 ? 0.68 : null;
 
   for (let y = 0; y < height; y++) {
     const yn = y / height;
@@ -160,11 +192,14 @@ export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, 
       const xn = x / width;
       const o = (y * width + x) * channels;
       if (data[o + 3] < 180) continue;
+      opaqueCount++;
       // On the red London bus, only sample the lower bumper taillight strip (yn > 0.80)
       if (isBus && (yn < 0.8 || yn > 0.94)) continue;
-      // On straight-on (0°) cars/vans, exclude the centre boot band so red badges/stickers aren't picked up.
-      // On angled (10°/20°) sprites the inner taillight shifts inside 0.32..0.68, so sample the full rear band.
-      if (!isBus && (yn < 0.28 || yn > 0.72 || (yawDeg === 0 && xn > 0.32 && xn < 0.68))) continue;
+      // Exclude red pixels inside a supplied plateQuad for all vehicles (including buses)
+      if (inPaddedQuad && inPaddedQuad(xn, yn)) continue;
+      // For non-buses without a plateQuad, apply the vertical band and 0.32..0.68 fallback at 0°
+      const inFallbackBand = !hasPlateQuad && exclMinX !== null && exclMaxX !== null && xn > exclMinX && xn < exclMaxX;
+      if (!isBus && (yn < 0.28 || yn > 0.72 || inFallbackBand)) continue;
       const r = data[o];
       const g = data[o + 1];
       const b = data[o + 2];
@@ -178,7 +213,8 @@ export async function extractBrakeOverlay(spritePath, brakePath, isBus = false, 
     }
   }
 
-  if (pixelCount < 10) {
+  // Guard against red-painted vehicles (e.g. Royal Mail van) turning into a full-body glow
+  if (pixelCount < 10 || (!isBus && opaqueCount > 0 && pixelCount / opaqueCount > 0.1)) {
     return { hasBrakes: false, pixelCount };
   }
 
