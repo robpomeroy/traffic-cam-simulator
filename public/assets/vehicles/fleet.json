@@ -10893,7 +10893,7 @@
     "ukWeight": 12,
     "widthMetres": 1.89,
     "front": {
-      "src": "/assets/vehicles/ford-f-250-a5f8733573c8-front-0.webp",
+      "src": "/assets/vehicles/ford-f-250-53133a824f13-front-0.webp",
       "width": 340,
       "height": 344,
       "plateQuad": {
@@ -10916,7 +10916,7 @@
       }
     },
     "rear": {
-      "src": "/assets/vehicles/ford-f-250-a5f8733573c8-rear-0.webp",
+      "src": "/assets/vehicles/ford-f-250-53133a824f13-rear-0.webp",
       "width": 296,
       "height": 328,
       "plateQuad": {
@@ -10940,32 +10940,32 @@
     },
     "frontViews": [
       {
-        "src": "/assets/vehicles/ford-f-250-a5f8733573c8-front-10.webp",
-        "width": 362,
+        "src": "/assets/vehicles/ford-f-250-53133a824f13-front-10.webp",
+        "width": 355,
         "height": 347,
         "yawDeg": 10,
-        "widthScale": 1.065,
+        "widthScale": 1.044,
         "plateQuad": {
           "tl": [
-            0.4819,
+            0.4914,
             0.7776
           ],
           "tr": [
-            0.7663,
+            0.7814,
             0.7605
           ],
           "br": [
-            0.7652,
+            0.7803,
             0.8213
           ],
           "bl": [
-            0.4817,
+            0.4912,
             0.839
           ]
         }
       },
       {
-        "src": "/assets/vehicles/ford-f-250-a5f8733573c8-front-20.webp",
+        "src": "/assets/vehicles/ford-f-250-53133a824f13-front-20.webp",
         "width": 459,
         "height": 346,
         "yawDeg": 20,
@@ -10992,7 +10992,7 @@
     ],
     "rearViews": [
       {
-        "src": "/assets/vehicles/ford-f-250-a5f8733573c8-rear-10.webp",
+        "src": "/assets/vehicles/ford-f-250-53133a824f13-rear-10.webp",
         "width": 381,
         "height": 326,
         "yawDeg": 10,
@@ -11017,26 +11017,26 @@
         }
       },
       {
-        "src": "/assets/vehicles/ford-f-250-a5f8733573c8-rear-20.webp",
-        "width": 475,
+        "src": "/assets/vehicles/ford-f-250-53133a824f13-rear-20.webp",
+        "width": 468,
         "height": 323,
         "yawDeg": 20,
-        "widthScale": 1.605,
+        "widthScale": 1.581,
         "plateQuad": {
           "tl": [
-            0.6461,
+            0.6408,
             0.7414
           ],
           "tr": [
-            0.8473,
+            0.845,
             0.7074
           ],
           "br": [
-            0.8461,
+            0.8438,
             0.7726
           ],
           "bl": [
-            0.6456,
+            0.6403,
             0.8075
           ]
         }
