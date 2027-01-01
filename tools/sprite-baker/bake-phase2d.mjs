@@ -82,7 +82,7 @@ async function trimAndSaveWebp(rawPngPath, outWebpPath, targetWidth = 640) {
   const res = await sharp(rawPngPath)
     .extract({ left: minX, top: minY, width: cropW, height: cropH })
     .resize({ width: targetWidth, height: 960, fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 86, alphaQuality: 90, effort: 4 })
+    .webp({ quality: 86, alphaQuality: 90, effort: 5 })
     .toFile(outWebpPath);
   return {
     width: res.width,

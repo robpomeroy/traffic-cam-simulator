@@ -1,7 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const MANIFEST_PATH = path.resolve('tools/sprite-baker/phase2d-manifest.json');
+const manifestArg = process.argv.find((a) => a.startsWith('--manifest='));
+const MANIFEST_PATH = manifestArg
+  ? path.resolve(manifestArg.slice('--manifest='.length))
+  : path.resolve('tools/sprite-baker/phase2d-manifest.json');
 const MODELS_DIR = path.resolve('tools/sprite-baker/models');
 const BASE_URL = 'https://raw.githubusercontent.com/pedrosoandre/carros/main/assets';
 
