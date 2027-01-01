@@ -27,6 +27,7 @@ interface AngleEntry {
 }
 interface FleetEntry {
   id: string;
+  producer?: string;
   makeModel: string;
   category: string;
   widthMetres: number;
@@ -93,6 +94,33 @@ describe('public/assets/vehicles/fleet.json integrity', () => {
       }
       for (const y of v.rearViews ?? []) {
         assertAngleValid(`${v.id}.rear-${y.yawDeg}`, y, true);
+      }
+    }
+  });
+
+  it('includes a valid CC-BY attribution in src/data/credits.json for every blender vehicle', () => {
+    const creditsPath = path.resolve('src/data/credits.json');
+    const credits = JSON.parse(fs.readFileSync(creditsPath, 'utf8')) as Array<{
+      id: string;
+      vehicle: string;
+      sourceName: string;
+      sourceUrl: string;
+      author: string;
+      authorUrl: string;
+      license: string;
+    }>;
+    const creditsById = new Map(credits.map((c) => [c.id, c]));
+    expect(creditsById.size, 'duplicate id in src/data/credits.json').toBe(credits.length);
+    for (const v of fleet) {
+      if (v.producer === 'blender') {
+        const credit = creditsById.get(v.id);
+        expect(credit, `missing credit entry in src/data/credits.json for "${v.id}"`).toBeDefined();
+        expect(credit!.vehicle?.trim().length, `${v.id} credit.vehicle`).toBeGreaterThan(0);
+        expect(credit!.sourceName?.trim().length, `${v.id} credit.sourceName`).toBeGreaterThan(0);
+        expect(credit!.author?.trim().length, `${v.id} credit.author`).toBeGreaterThan(0);
+        expect(credit!.sourceUrl, `${v.id} credit.sourceUrl`).toMatch(/^https:\/\//);
+        expect(credit!.authorUrl, `${v.id} credit.authorUrl`).toMatch(/^https:\/\//);
+        expect(credit!.license, `${v.id} credit.license`).toMatch(/CC Attribution|CC-BY/i);
       }
     }
   });

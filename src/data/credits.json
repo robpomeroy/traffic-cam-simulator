@@ -1,0 +1,1199 @@
+[
+  {
+    "id": "audi-a3",
+    "vehicle": "Audi A3",
+    "sourceName": "Audi A3 3.2 DSG Quattro (Type 8P)",
+    "sourceUrl": "https://sketchfab.com/3d-models/070e6a27527a433baae83f55a40df536",
+    "author": "Mona x Supercars",
+    "authorUrl": "https://sketchfab.com/Car2022",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "bmw-320i",
+    "vehicle": "BMW 320i",
+    "sourceName": "BMW 320i E90",
+    "sourceUrl": "https://sketchfab.com/3d-models/28f0bc2f0083417a8e521150529034d6",
+    "author": "rifdanzz",
+    "authorUrl": "https://sketchfab.com/rifdanzz",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "ford-fiesta",
+    "vehicle": "Ford Fiesta",
+    "sourceName": "Ford Fiesta Mk5",
+    "sourceUrl": "https://sketchfab.com/3d-models/f3a9d5d1fc9142d297f8d3c4d9b91431",
+    "author": "Ruletă",
+    "authorUrl": "https://sketchfab.com/nebunu.de.ruleta",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "ford-focus",
+    "vehicle": "Ford Focus",
+    "sourceName": "Ford Focus Sedan",
+    "sourceUrl": "https://sketchfab.com/3d-models/ed2e9355b8a64e6a8700973df1a5b8f0",
+    "author": "Luquita",
+    "authorUrl": "https://sketchfab.com/speedmodel",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "hyundai-tucson",
+    "vehicle": "Hyundai Tucson",
+    "sourceName": "2015 Hyundai Tucson",
+    "sourceUrl": "https://sketchfab.com/3d-models/7674a3bd168a451daf73fc0a33d39589",
+    "author": "razor24",
+    "authorUrl": "https://sketchfab.com/razor24",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "kia-sportage",
+    "vehicle": "Kia Sportage",
+    "sourceName": "KIA Sportage",
+    "sourceUrl": "https://sketchfab.com/3d-models/212016fe1b8b47fda3d0c30e1a22af2f",
+    "author": "xnova360",
+    "authorUrl": "https://sketchfab.com/xnova360",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "renault-clio",
+    "vehicle": "Renault Clio",
+    "sourceName": "Renault Clio Williams",
+    "sourceUrl": "https://sketchfab.com/3d-models/1dad7e4438c74f3b8bac1ab72acd78ed",
+    "author": "Mona x Supercars",
+    "authorUrl": "https://sketchfab.com/Car2022",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "toyota-yaris",
+    "vehicle": "Toyota Yaris",
+    "sourceName": "2020 Toyota GR Yaris",
+    "sourceUrl": "https://sketchfab.com/3d-models/44cb958908b94aa5aad0d856994f35a3",
+    "author": "DisneyCars",
+    "authorUrl": "https://sketchfab.com/supercarmodels",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "volvo-xc60",
+    "vehicle": "Volvo XC60",
+    "sourceName": "2023 Volvo XC60 Recharge",
+    "sourceUrl": "https://sketchfab.com/3d-models/c35ef02fd38b48adadc17f117a4a518c",
+    "author": "Nazh Design",
+    "authorUrl": "https://sketchfab.com/NazhDesign",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "mercedes-sprinter",
+    "vehicle": "Mercedes-Benz Sprinter Van",
+    "sourceName": "2019 Mercedes-Benz Sprinter",
+    "sourceUrl": "https://sketchfab.com/3d-models/5788a290ddb5483fbbd5831aeef829a1",
+    "author": "tonielpro520",
+    "authorUrl": "https://sketchfab.com/tonielpro520",
+    "license": "CC Attribution"
+  },
+  {
+    "id": "scania-hgv-lorry",
+    "vehicle": "Scania Articulated HGV Lorry",
+    "sourceName": "Scania truck semi trailer",
+    "sourceUrl": "https://sketchfab.com/3d-models/303ff150ea9b4a90bec60930e36da6d4",
+    "author": "zairiqzairiq",
+    "authorUrl": "https://sketchfab.com/zairiqzairiq",
+    "license": "CC Attribution"
+  },
+  {
+    "id": "london-aec-bus",
+    "vehicle": "London AEC RT Double-Decker Bus",
+    "sourceName": "London Bus double-decker (AEC Look-alike)",
+    "sourceUrl": "https://sketchfab.com/3d-models/2e32927de49e42fe913ec01c097fb257",
+    "author": "robinmikart",
+    "authorUrl": "https://sketchfab.com/robinmikart",
+    "license": "CC Attribution"
+  },
+  {
+    "id": "volkswagen-fox",
+    "vehicle": "Volkswagen Fox",
+    "sourceName": "Fox Mk1 (Volkswagen Golf Mk1)",
+    "sourceUrl": "https://sketchfab.com/3d-models/8dc118c3e2ce40a2b7d550b0ae404949",
+    "author": "ImperialBlue3D",
+    "authorUrl": "https://sketchfab.com/ImperialBlue3D",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "land-rover-freelander",
+    "vehicle": "Land Rover Freelander",
+    "sourceName": "land rover Freelander",
+    "sourceUrl": "https://sketchfab.com/3d-models/053e35b3c3e54ff8a0d480204d331a59",
+    "author": "zairiq zairiq 8",
+    "authorUrl": "https://sketchfab.com/zairiqzairiq8",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "peugeot-205",
+    "vehicle": "Peugeot 205",
+    "sourceName": "Vehicle - Peugeot 205",
+    "sourceUrl": "https://sketchfab.com/3d-models/527949cddab34ea4b3b334b9a137d1be",
+    "author": "Thcyrax",
+    "authorUrl": "https://sketchfab.com/thcyrax",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "volkswagen-bora",
+    "vehicle": "Volkswagen Bora",
+    "sourceName": "Volkswagen Bora",
+    "sourceUrl": "https://sketchfab.com/3d-models/a2d7282bb67745b296861fece9385827",
+    "author": "Nieve5677",
+    "authorUrl": "https://sketchfab.com/niev",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "fiat-linea",
+    "vehicle": "Fiat Linea",
+    "sourceName": "Fiat Linea",
+    "sourceUrl": "https://sketchfab.com/3d-models/3503e4b22af7448392c646c70fecce56",
+    "author": "Nieve5677",
+    "authorUrl": "https://sketchfab.com/niev",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "citroen-xsara",
+    "vehicle": "Citroen Xsara",
+    "sourceName": "1999 Citroën Xsara Picasso",
+    "sourceUrl": "https://sketchfab.com/3d-models/5d5d0e7172d94a43ab43be4139f98f14",
+    "author": "tonielpro520",
+    "authorUrl": "https://sketchfab.com/tonielpro520",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "jeep-wrangler",
+    "vehicle": "Jeep Wrangler",
+    "sourceName": "VEHICLE - JEEP WRANGLER",
+    "sourceUrl": "https://sketchfab.com/3d-models/5c090410ea544b72a6d265d1ede55795",
+    "author": "Thcyrax",
+    "authorUrl": "https://sketchfab.com/thcyrax",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "honda-civic",
+    "vehicle": "Honda Civic",
+    "sourceName": "1991 Honda Civic EG6",
+    "sourceUrl": "https://sketchfab.com/3d-models/f81da34570b145deb463fa091604d251",
+    "author": "rifdanzz",
+    "authorUrl": "https://sketchfab.com/rifdanzz",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "volkswagen-apollo",
+    "vehicle": "Volkswagen Apollo",
+    "sourceName": "VOLSWAGEN APOLLO GSL FORD VERONA",
+    "sourceUrl": "https://sketchfab.com/3d-models/93426b6c81584b2289a5e834eb9d4953",
+    "author": "kmbawuazo",
+    "authorUrl": "https://sketchfab.com/kmbawuazo",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "toyota-corolla",
+    "vehicle": "Toyota Corolla",
+    "sourceName": "Toyota Corolla (KE80)",
+    "sourceUrl": "https://sketchfab.com/3d-models/2b30faa611e64177a94a69098d27d1fb",
+    "author": "PHAC",
+    "authorUrl": "https://sketchfab.com/phac",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "mercedes-benz-190",
+    "vehicle": "Mercedes-Benz 190",
+    "sourceName": "Mercedes Benz 190",
+    "sourceUrl": "https://sketchfab.com/3d-models/f379fc4d8efb4754abbab933b4c94e3d",
+    "author": "wallon",
+    "authorUrl": "https://sketchfab.com/realwallon",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "toyota-camry",
+    "vehicle": "Toyota Camry",
+    "sourceName": "Toyota Camry 40",
+    "sourceUrl": "https://sketchfab.com/3d-models/560c174d073f4a10bb153ded41ada8c9",
+    "author": "Ford mondeo",
+    "authorUrl": "https://sketchfab.com/tnikita",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "hyundai-santa-fe",
+    "vehicle": "Hyundai Santa Fe",
+    "sourceName": "2020 Hyundai Santafe",
+    "sourceUrl": "https://sketchfab.com/3d-models/97dedc4d430b47b7b61333c052a45495",
+    "author": "asian3dmodel",
+    "authorUrl": "https://sketchfab.com/nguyenhoanglam20100609",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "nissan-200sx-silvia",
+    "vehicle": "Nissan 200SX Silvia",
+    "sourceName": "Nissan 200SX Silvia S14",
+    "sourceUrl": "https://sketchfab.com/3d-models/f2a917a924734a89a020e7f970e55e7c",
+    "author": "Lexyc16",
+    "authorUrl": "https://sketchfab.com/Lexyc16",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "lexus-rx",
+    "vehicle": "Lexus RX",
+    "sourceName": "Lexus RX 350 MK2 2003-2008",
+    "sourceUrl": "https://sketchfab.com/3d-models/3c232be56b1b44e2aa6000a0f626680c",
+    "author": "Merc_TV",
+    "authorUrl": "https://sketchfab.com/szymonpasterczyk",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "ford-escort",
+    "vehicle": "Ford Escort",
+    "sourceName": "1986 Ford Escort XR3",
+    "sourceUrl": "https://sketchfab.com/3d-models/69eb711566834234b5dfbde3c6d4ee0a",
+    "author": "Ezo",
+    "authorUrl": "https://sketchfab.com/EzoYEAHH",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "mercedes-gclass",
+    "vehicle": "Mercedes-Benz Classe G",
+    "sourceName": "Mercedes Benz G-class W263",
+    "sourceUrl": "https://sketchfab.com/3d-models/1a2a52b16cad4e618af347461817895c",
+    "author": "Lexyc16",
+    "authorUrl": "https://sketchfab.com/Lexyc16",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "mitsubishi-minicab",
+    "vehicle": "Mitsubishi Minicab",
+    "sourceName": "Mitsubishi Minicab 2005",
+    "sourceUrl": "https://sketchfab.com/3d-models/0203f5e1bda44380914a2280e4d99689",
+    "author": "own.guest",
+    "authorUrl": "https://sketchfab.com/own.guest",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "citroen-aircross",
+    "vehicle": "Citroen Aircross",
+    "sourceName": "3D Scanned Citroën C5 Aircross (2017) [Free]",
+    "sourceUrl": "https://sketchfab.com/3d-models/c28a8a33dc224c7bb297e2a658a62d5f",
+    "author": "agent",
+    "authorUrl": "https://sketchfab.com/agentmooshroom5",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "audi-q3",
+    "vehicle": "Audi Q3",
+    "sourceName": "AUDI Q3 SPORTBACK",
+    "sourceUrl": "https://sketchfab.com/3d-models/a0159b9bee094c2d8f9b9d5694c94f45",
+    "author": "3DCars4U",
+    "authorUrl": "https://sketchfab.com/3dcarsforyou",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "citroen-picasso",
+    "vehicle": "Citroen Picasso",
+    "sourceName": "Citroen PICASSO  3D model",
+    "sourceUrl": "https://sketchfab.com/3d-models/2fbf653e4e6c438b95a290928137cf9d",
+    "author": "ziedarchi",
+    "authorUrl": "https://sketchfab.com/ziedjemai83",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "toyota-corolla-cross",
+    "vehicle": "Toyota Corolla Cross",
+    "sourceName": "Toyota Corolla Cross",
+    "sourceUrl": "https://sketchfab.com/3d-models/cc503d26ea694dce85e7d0f1491b0e30",
+    "author": "Nieve5677",
+    "authorUrl": "https://sketchfab.com/niev",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "subaru-forester",
+    "vehicle": "Subaru Forester",
+    "sourceName": "Subaru Forester 2009",
+    "sourceUrl": "https://sketchfab.com/3d-models/925112ae29514dcf89ccf2fc7020338e",
+    "author": "Nieve5677",
+    "authorUrl": "https://sketchfab.com/niev",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "hyundai-veloster",
+    "vehicle": "Hyundai Veloster",
+    "sourceName": "hyundai veloster turbo",
+    "sourceUrl": "https://sketchfab.com/3d-models/ab41362f67fe4904aaff7e62882b5aec",
+    "author": "amogusstrikesback2",
+    "authorUrl": "https://sketchfab.com/amogusstrikesback2",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "renault-megane",
+    "vehicle": "Renault Megane",
+    "sourceName": "Renault Megane Sedan",
+    "sourceUrl": "https://sketchfab.com/3d-models/0c0d6c54a2424feb95447400a5c5e50e",
+    "author": "Mona x Supercars",
+    "authorUrl": "https://sketchfab.com/Car2022",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "toyota-sw4",
+    "vehicle": "Toyota SW4",
+    "sourceName": "Toyota SW4 Fortuner",
+    "sourceUrl": "https://sketchfab.com/3d-models/379e4180f137480b9a8578e7da9184e2",
+    "author": "Nieve5677",
+    "authorUrl": "https://sketchfab.com/niev",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "audi-a1",
+    "vehicle": "Audi A1",
+    "sourceName": "Audi A1 Clubsport Quattro",
+    "sourceUrl": "https://sketchfab.com/3d-models/3f582a018306464ea501aaaec29efd2c",
+    "author": "Mona x Supercars",
+    "authorUrl": "https://sketchfab.com/Car2022",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "bmw-x1",
+    "vehicle": "BMW X1",
+    "sourceName": "BMW X1 2013",
+    "sourceUrl": "https://sketchfab.com/3d-models/302b32456b054dbdb5b72a08aca2bb80",
+    "author": "Merc_TV",
+    "authorUrl": "https://sketchfab.com/szymonpasterczyk",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "mini-countryman",
+    "vehicle": "Mini Countryman",
+    "sourceName": "2017 Mini Countryman",
+    "sourceUrl": "https://sketchfab.com/3d-models/8d5fd459a54d4a529c2be4c7ac444b01",
+    "author": "razor24",
+    "authorUrl": "https://sketchfab.com/razor24",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "peugeot-405",
+    "vehicle": "Peugeot 405",
+    "sourceName": "1994 Peugeot 405 GLX (facelift version)",
+    "sourceUrl": "https://sketchfab.com/3d-models/b9b69099434c45bdb3265417dd720752",
+    "author": "Mehrdad995",
+    "authorUrl": "https://sketchfab.com/Mehrdad995GTa",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "audi-q7",
+    "vehicle": "Audi Q7",
+    "sourceName": "2015 Audi Q7",
+    "sourceUrl": "https://sketchfab.com/3d-models/65917c52e0b24f1289126128600ed7aa",
+    "author": "razor24",
+    "authorUrl": "https://sketchfab.com/razor24",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "kia-picanto",
+    "vehicle": "Kia Picanto",
+    "sourceName": "Kia Picanto Morning GT-Line",
+    "sourceUrl": "https://sketchfab.com/3d-models/b4fd928f3e814ef29900c706bccc344d",
+    "author": "Nieve5677",
+    "authorUrl": "https://sketchfab.com/niev",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "vw-transporter",
+    "vehicle": "Volkswagen Transporter T1",
+    "sourceName": "Volkswagen Transporter T1 - Panel Van",
+    "sourceUrl": "https://sketchfab.com/3d-models/882d41cabe7644a6b53d6760282bf2eb",
+    "author": "Render at Night",
+    "authorUrl": "https://sketchfab.com/Render_at_Night",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "toyota-ae86",
+    "vehicle": "Toyota Corolla AE86",
+    "sourceName": "Toyota Corolla AE86 Trueno",
+    "sourceUrl": "https://sketchfab.com/3d-models/fe02fba6302e450ea8424591493341ea",
+    "author": "Lexyc16",
+    "authorUrl": "https://sketchfab.com/Lexyc16",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "nissan-silvia-s13",
+    "vehicle": "Nissan Silvia S13",
+    "sourceName": "1992 Nissan Silvia S13",
+    "sourceUrl": "https://sketchfab.com/3d-models/6fa8f1948f954e3b980b5e96f203815a",
+    "author": "bagged_ls",
+    "authorUrl": "https://sketchfab.com/lstance",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "mercedes-benz-190e-evo",
+    "vehicle": "Mercedes-Benz 190E EVO",
+    "sourceName": "Mercedes 190E EVO 1982 3D Model Free",
+    "sourceUrl": "https://sketchfab.com/3d-models/15e5576f4b724f2db357165caed3492b",
+    "author": "Betier Models",
+    "authorUrl": "https://sketchfab.com/betier",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "porsche-911",
+    "vehicle": "Porsche 911 Turbo",
+    "sourceName": "Porsche 911 (930) Turbo 1975",
+    "sourceUrl": "https://sketchfab.com/3d-models/de1ffd344c41481892511f7fd332c136",
+    "author": "Lexyc16",
+    "authorUrl": "https://sketchfab.com/Lexyc16",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "toyota-supra-mk4-ff",
+    "vehicle": "Toyota Supra Mk4 F&F",
+    "sourceName": "Toyota Supra Mk4 [FREE], Fast and Furious.",
+    "sourceUrl": "https://sketchfab.com/3d-models/toyota-supra-mk4-free-fast-and-furious-172e4b0b890a463e80e4dc483fffe7a6",
+    "author": "sudhakar2378",
+    "authorUrl": "https://sketchfab.com/sudhakar2378",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "ford-mustang-convertible",
+    "vehicle": "Ford Mustang Convertible",
+    "sourceName": "1965 Ford Mustang Convertible",
+    "sourceUrl": "https://sketchfab.com/3d-models/05f2a294087541ab82f681136d134344",
+    "author": "Kristian LaGrange",
+    "authorUrl": "https://sketchfab.com/kristian123",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "lamborghini-countach-25th",
+    "vehicle": "Lamborghini Countach 25th",
+    "sourceName": "1989 Lamborghini Countach 25th Anniversary",
+    "sourceUrl": "https://sketchfab.com/3d-models/75acd9a580574e128c0886d2bc5a2b21",
+    "author": "Ddiaz Design",
+    "authorUrl": "https://sketchfab.com/ddiaz-design",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "jaguar-xj220",
+    "vehicle": "Jaguar XJ220",
+    "sourceName": "Jaguar XJ220 1991",
+    "sourceUrl": "https://sketchfab.com/3d-models/d99bb7b0fc0e4e3c9553246679dd067f",
+    "author": "Comrade1280",
+    "authorUrl": "https://sketchfab.com/comrade1280",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "audi-rs3",
+    "vehicle": "Audi RS3",
+    "sourceName": "[Real Racing 3] 2021 Audi RS3 Sportback",
+    "sourceUrl": "https://sketchfab.com/3d-models/19c892aa76a7435a994b001d726ffdcf",
+    "author": "VuckyZ",
+    "authorUrl": "https://sketchfab.com/VuckyZ123",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "aston-martin-db11",
+    "vehicle": "Aston Martin DB11",
+    "sourceName": "Aston Martin db11",
+    "sourceUrl": "https://sketchfab.com/3d-models/0ce56f01b1ff40b3a4e36bc56873dbc7",
+    "author": "Black Snow",
+    "authorUrl": "https://sketchfab.com/BlackSnow02",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "audi-tt",
+    "vehicle": "Audi TT",
+    "sourceName": "2015 Audi TT Convertible",
+    "sourceUrl": "https://sketchfab.com/3d-models/80cc29628e1b407d8e14d5ae0710f6fe",
+    "author": "razor24",
+    "authorUrl": "https://sketchfab.com/razor24",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "ferrari-f40",
+    "vehicle": "Ferrari F40",
+    "sourceName": "Ferrari f40",
+    "sourceUrl": "https://sketchfab.com/3d-models/52a66c41cfcd4f999fb1b1c49bf24d70",
+    "author": "Black Snow",
+    "authorUrl": "https://sketchfab.com/BlackSnow02",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "mclaren-720s",
+    "vehicle": "McLaren 720S",
+    "sourceName": "2017 Mclaren 720s",
+    "sourceUrl": "https://sketchfab.com/3d-models/f7bece69400f4640a4a3be746b44998b",
+    "author": "_shobh19",
+    "authorUrl": "https://sketchfab.com/s0h1o9b",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "mclaren-spider",
+    "vehicle": "McLaren Spider",
+    "sourceName": "McLaren Spider",
+    "sourceUrl": "https://sketchfab.com/3d-models/10b474f26b2643be82ee26417ca78a0a",
+    "author": "SINNIK",
+    "authorUrl": "https://sketchfab.com/sinnik",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "porsche-911-c4s",
+    "vehicle": "Porsche 911 C4S",
+    "sourceName": "Porsche 911 C4S 2020 Aerokit",
+    "sourceUrl": "https://sketchfab.com/3d-models/ee69c474a1cc4085944cde4cb7ae87db",
+    "author": "JK3Dstudios",
+    "authorUrl": "https://sketchfab.com/JK3Dstudio",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "ford-mustang-roush",
+    "vehicle": "Ford Mustang ROUSH",
+    "sourceName": "Ford Mustang ROUSH 2019 - Stage 3",
+    "sourceUrl": "https://sketchfab.com/3d-models/c3be292e50774be98bac9de749579d80",
+    "author": "_the.render.box_",
+    "authorUrl": "https://sketchfab.com/_the.render.box_",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "vw-up",
+    "vehicle": "Volkswagen up!",
+    "sourceName": "VolksWagen UP!",
+    "sourceUrl": "https://sketchfab.com/3d-models/65d0be2f60fe49e6bb7a016efc8e5cb3",
+    "author": "esprit3d.website",
+    "authorUrl": "https://sketchfab.com/Shogos_esprit",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "ford-f-250",
+    "vehicle": "Ford F-250",
+    "sourceName": "Ford f-250",
+    "sourceUrl": "https://sketchfab.com/3d-models/870e97c1d9804427a6dbb1101260d1ae",
+    "author": "Res1n",
+    "authorUrl": "https://sketchfab.com/Res1n",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "renault-duster",
+    "vehicle": "Renault Duster",
+    "sourceName": "2011 Dacia (Renault) Duster",
+    "sourceUrl": "https://sketchfab.com/3d-models/30bc2e09de66426bb67be72c95fa2476",
+    "author": "razor24",
+    "authorUrl": "https://sketchfab.com/razor24",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "fiat-ducato",
+    "vehicle": "Fiat Ducato",
+    "sourceName": "2014 Fiat Ducato",
+    "sourceUrl": "https://sketchfab.com/3d-models/8a651ad182414bb0a8b6c6d8d5bd7c01",
+    "author": "razor24",
+    "authorUrl": "https://sketchfab.com/razor24",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "honda-fit",
+    "vehicle": "Honda Fit",
+    "sourceName": "2016 Honda Fit DBA GK3",
+    "sourceUrl": "https://sketchfab.com/3d-models/1acb615324254e53a04860e786ade136",
+    "author": "Maroi Mister Let Me Think Official 3D Studio",
+    "authorUrl": "https://sketchfab.com/homicivan53",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "mitsubishi-l200",
+    "vehicle": "Mitsubishi L200",
+    "sourceName": "Mitsubishi L200",
+    "sourceUrl": "https://sketchfab.com/3d-models/372e50454f3246239a5a1551f839f862",
+    "author": "David_Holiday",
+    "authorUrl": "https://sketchfab.com/David_Holiday",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "lamborghini-aventador-svj",
+    "vehicle": "Lamborghini Aventador SVJ",
+    "sourceName": "Lamborghini Aventador SVJ SDC ( FREE )",
+    "sourceUrl": "https://sketchfab.com/3d-models/784e4656aca649cca55d6b18740a19b2",
+    "author": "SDC PERFORMANCE™️",
+    "authorUrl": "https://sketchfab.com/Lambo_SC04",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "honda-cr-v",
+    "vehicle": "Honda CR-V",
+    "sourceName": "2025 Honda CR-V 1.5 VTEC Turbo CVT",
+    "sourceUrl": "https://sketchfab.com/3d-models/91c6673859444597bf006a0ef8570005",
+    "author": "Palma123 JAAT",
+    "authorUrl": "https://sketchfab.com/palma123.jaat",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "mercedes-benz-cls",
+    "vehicle": "Mercedes-Benz CLS",
+    "sourceName": "Mercedes-Benz CLS [w219]",
+    "sourceUrl": "https://sketchfab.com/3d-models/3b11611c6d06415b82b96495f5f249ce",
+    "author": "Black Snow",
+    "authorUrl": "https://sketchfab.com/BlackSnow02",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "rolls-royce-cullinan",
+    "vehicle": "Rolls-Royce Cullinan",
+    "sourceName": "Rolls Royce Cullinan",
+    "sourceUrl": "https://sketchfab.com/3d-models/61f16a1d5be2403abcdd8fa552f730f7",
+    "author": "NewViStudios",
+    "authorUrl": "https://sketchfab.com/newvistudios",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "aston-martin-vantage",
+    "vehicle": "Aston Martin Vantage",
+    "sourceName": "Aston Martin Vantage Roadster | www.vecarz.com",
+    "sourceUrl": "https://sketchfab.com/3d-models/dbdd5aadc1d64df289f65fc0f6da3c07",
+    "author": "vecarz",
+    "authorUrl": "https://sketchfab.com/heynic",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "nissan-tiida",
+    "vehicle": "Nissan Tiida",
+    "sourceName": "2011 Nissan Tiida Hatchback",
+    "sourceUrl": "https://sketchfab.com/3d-models/c5967683515b415583e871b290c6f5b8",
+    "author": "Jean Wally's™",
+    "authorUrl": "https://sketchfab.com/JeanWallace10",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "jaguar-xj-sport",
+    "vehicle": "Jaguar XJ Sport",
+    "sourceName": "2000 Jaguar XJ Sport (X308 XJ8)",
+    "sourceUrl": "https://sketchfab.com/3d-models/192011ef37994e8ca2f09cd1d73ca166",
+    "author": "Fishboe",
+    "authorUrl": "https://sketchfab.com/ministephen",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "volkswagen-gol",
+    "vehicle": "Volkswagen Gol",
+    "sourceName": "Volkswagen Golf mk1 [Tuning]",
+    "sourceUrl": "https://sketchfab.com/3d-models/191d4905f1274cee8539a39a0a672fd9",
+    "author": "Black Snow",
+    "authorUrl": "https://sketchfab.com/BlackSnow02",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "mitsubishi-lancer",
+    "vehicle": "Mitsubishi Lancer",
+    "sourceName": "Mitsubishi Lancer Evolution 6  | www.vecarz.com",
+    "sourceUrl": "https://sketchfab.com/3d-models/c3d5dcd8ff724bc88c46760d92fc5188",
+    "author": "vecarz",
+    "authorUrl": "https://sketchfab.com/heynic",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "bmw-g82-m4",
+    "vehicle": "BMW G82 M4",
+    "sourceName": "BMW G82 M4 with Adro Kit 2022 | www.vecarz.com",
+    "sourceUrl": "https://sketchfab.com/3d-models/bdea1df6c22e4efd9b01a52034789fd7",
+    "author": "vecarz",
+    "authorUrl": "https://sketchfab.com/heynic",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "toyota-hilux",
+    "vehicle": "Toyota Hilux",
+    "sourceName": "Toyota Hilux 2007",
+    "sourceUrl": "https://sketchfab.com/3d-models/0234ebed01ee4b87affed0e58673247e",
+    "author": "David_Holiday",
+    "authorUrl": "https://sketchfab.com/David_Holiday",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "suzuki-swift",
+    "vehicle": "Suzuki Swift",
+    "sourceName": "Suzuki Swift",
+    "sourceUrl": "https://sketchfab.com/3d-models/218c3c0c6afd4d0eb343bd50d8868fd0",
+    "author": "Casacade Models",
+    "authorUrl": "https://sketchfab.com/CasacadeOperations",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "porsche-macan",
+    "vehicle": "Porsche Macan",
+    "sourceName": "Porsche Macan - Kaban",
+    "sourceUrl": "https://sketchfab.com/3d-models/5d57f6dcabe7473f91b160595a3eb0cc",
+    "author": "animanyarty",
+    "authorUrl": "https://sketchfab.com/animanyarty",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "honda-integra-db8",
+    "vehicle": "Honda Integra DB8",
+    "sourceName": "Honda Integra (DB8) Type-R",
+    "sourceUrl": "https://sketchfab.com/3d-models/06f0eba84e9745e9aec41a985ccac915",
+    "author": "Myedsu",
+    "authorUrl": "https://sketchfab.com/myedsu",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "honda-wr-v",
+    "vehicle": "Honda WR-V",
+    "sourceName": "2023 Honda WR-VRS",
+    "sourceUrl": "https://sketchfab.com/3d-models/7a93db5cac864d92b3656c677416be22",
+    "author": "tonielpro520",
+    "authorUrl": "https://sketchfab.com/tonielpro520",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "lamborghini-gallardo-lp560",
+    "vehicle": "Lamborghini Gallardo Lp560",
+    "sourceName": "Lamborghini Gallardo lp560",
+    "sourceUrl": "https://sketchfab.com/3d-models/86691e28bae34cffa896b148c895e58d",
+    "author": "Black Snow",
+    "authorUrl": "https://sketchfab.com/BlackSnow02",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "mazda-rx-7-fc",
+    "vehicle": "Mazda RX-7 FC",
+    "sourceName": "Mazda RX-7 FC",
+    "sourceUrl": "https://sketchfab.com/3d-models/8ac0df459f514950ab83ac37109a06ab",
+    "author": "Lexyc16",
+    "authorUrl": "https://sketchfab.com/Lexyc16",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "land-rover-range-rover-sport",
+    "vehicle": "Land Rover Range Rover Sport",
+    "sourceName": "Land Rover Range Rover Sport SVR",
+    "sourceUrl": "https://sketchfab.com/3d-models/5462d65acb0e4dca8c20da82360261db",
+    "author": "Mona x Supercars",
+    "authorUrl": "https://sketchfab.com/Car2022",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "hyundai-creta",
+    "vehicle": "Hyundai Creta",
+    "sourceName": "Hyundai Creta",
+    "sourceUrl": "https://sketchfab.com/3d-models/3204c8ebbc40450687a692c4c9c1de98",
+    "author": "Milan_reVel1",
+    "authorUrl": "https://sketchfab.com/Milan_reVel1",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "jeep-cherokee",
+    "vehicle": "Jeep Cherokee",
+    "sourceName": "Jeep Grand Cherokee Trackhawk",
+    "sourceUrl": "https://sketchfab.com/3d-models/f8024595e11c48119877c9c7cc554abc",
+    "author": "David_Holiday",
+    "authorUrl": "https://sketchfab.com/David_Holiday",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "toyota-prius",
+    "vehicle": "Toyota Prius",
+    "sourceName": "Toyota Prius 2012",
+    "sourceUrl": "https://sketchfab.com/3d-models/04eaf6b288cc466785365b7d985e3b29",
+    "author": "Doz3",
+    "authorUrl": "https://sketchfab.com/Doz3",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "mclaren-senna",
+    "vehicle": "McLaren Senna",
+    "sourceName": "McLaren Senna Free",
+    "sourceUrl": "https://sketchfab.com/3d-models/ea3e43a6eb004853a87fe9c58422eb96",
+    "author": "Black Snow",
+    "authorUrl": "https://sketchfab.com/BlackSnow02",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "fiat-147",
+    "vehicle": "Fiat 147",
+    "sourceName": "Fiat_147",
+    "sourceUrl": "https://sketchfab.com/3d-models/6c643d284d144dcb8db46ab11285ec0b",
+    "author": "lael.eugenio",
+    "authorUrl": "https://sketchfab.com/lael.eugenio",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "renault-logan",
+    "vehicle": "Renault Logan",
+    "sourceName": "Renault Logan",
+    "sourceUrl": "https://sketchfab.com/3d-models/f5ae16799df040d88ad155fb3fc7aacb",
+    "author": "tiunov.se",
+    "authorUrl": "https://sketchfab.com/tiunov.se",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "kia-soul",
+    "vehicle": "Kia Soul",
+    "sourceName": "Kia Soul 2023",
+    "sourceUrl": "https://sketchfab.com/3d-models/a29232f2dcba4424a8d62e5bf1474bc1",
+    "author": "slowpoly",
+    "authorUrl": "https://sketchfab.com/slowpoly",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "fiat-idea",
+    "vehicle": "Fiat Idea",
+    "sourceName": "Fiat idea 2005",
+    "sourceUrl": "https://sketchfab.com/3d-models/f93281a96ac44583822d011a31bf8884",
+    "author": "Merc_TV",
+    "authorUrl": "https://sketchfab.com/szymonpasterczyk",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "nissan-versa",
+    "vehicle": "Nissan Versa",
+    "sourceName": "[FREE] Nissan Versa 1.8 SL 2010",
+    "sourceUrl": "https://sketchfab.com/3d-models/3745e5e9b3ef4bacb1a9476b5f15c2c6",
+    "author": "Velrifea",
+    "authorUrl": "https://sketchfab.com/Velrifea",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "nissan-frontier",
+    "vehicle": "Nissan Frontier",
+    "sourceName": "Nissan Frontier/Navara",
+    "sourceUrl": "https://sketchfab.com/3d-models/144b72c190b54463a29e0fe0075824fa",
+    "author": "David_Holiday",
+    "authorUrl": "https://sketchfab.com/David_Holiday",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "nissan-proto",
+    "vehicle": "Nissan Proto",
+    "sourceName": "Nissan Z Proto",
+    "sourceUrl": "https://sketchfab.com/3d-models/db9a5f7ae9d84a0fb01cac96afe3e69c",
+    "author": "Lexyc16",
+    "authorUrl": "https://sketchfab.com/Lexyc16",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "subaru-impreza",
+    "vehicle": "Subaru Impreza",
+    "sourceName": "Subaru Impreza WRX STi 2004 Custom",
+    "sourceUrl": "https://sketchfab.com/3d-models/08296bc950364621b6174a3078bb19e0",
+    "author": "MAC ULT ARTS",
+    "authorUrl": "https://sketchfab.com/MACULTARTS",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "peugeot-206",
+    "vehicle": "Peugeot 206",
+    "sourceName": "Peugeot 206",
+    "sourceUrl": "https://sketchfab.com/3d-models/44ac8a85939f4e3089649d4712275886",
+    "author": "Mona x Supercars",
+    "authorUrl": "https://sketchfab.com/Car2022",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "bmw-serie-7",
+    "vehicle": "BMW Serie 7",
+    "sourceName": "Protótipo Autodesk 2014 BMW Serie 7.",
+    "sourceUrl": "https://sketchfab.com/3d-models/b089ed83b2974a81a00b5ac6330c07d0",
+    "author": "AFDesign",
+    "authorUrl": "https://sketchfab.com/afdesign",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "bmw-x7",
+    "vehicle": "BMW X7",
+    "sourceName": "2022 BMW X7 M60i LCI",
+    "sourceUrl": "https://sketchfab.com/3d-models/05fe5fcdec714aa7b23b226c0aec51ad",
+    "author": "Nazh Design ✔",
+    "authorUrl": "https://sketchfab.com/NazhDesign",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "volvo-v60",
+    "vehicle": "Volvo V60",
+    "sourceName": "Volvo V60 Polestar (2013)",
+    "sourceUrl": "https://sketchfab.com/3d-models/504ce39150fe49c7979f702d5f0f8580",
+    "author": "Myedsu",
+    "authorUrl": "https://sketchfab.com/myedsu",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "renault-twingo",
+    "vehicle": "Renault Twingo",
+    "sourceName": "Renault Twingo",
+    "sourceUrl": "https://sketchfab.com/3d-models/a96fb412e30f450c864f74e2124ac2de",
+    "author": "GraveDiggerMonsterTruck",
+    "authorUrl": "https://sketchfab.com/brentonmckey",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "volkswagen-beetle",
+    "vehicle": "Volkswagen Beetle",
+    "sourceName": "1963 Volkswagen Beetle",
+    "sourceUrl": "https://sketchfab.com/3d-models/f03e5ba5e81b4562958645fe27565f3a",
+    "author": "aleksey.matveenko",
+    "authorUrl": "https://sketchfab.com/aleksey.matveenko",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "lamborghini-countach-lp500s",
+    "vehicle": "Lamborghini Countach Lp500s",
+    "sourceName": "Lamborghini Countach lp500s - Special 500k views",
+    "sourceUrl": "https://sketchfab.com/3d-models/32e9ee8d129e4c2992e1753b4fc3094c",
+    "author": "SDC PERFORMANCE™️",
+    "authorUrl": "https://sketchfab.com/Lambo_SC04",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "alfa-romeo-4c",
+    "vehicle": "Alfa Romeo 4C",
+    "sourceName": "Alfa Romeo 4C",
+    "sourceUrl": "https://sketchfab.com/3d-models/93da1386a94744c5bd8a676a09f9d4e9",
+    "author": "Mona x Supercars",
+    "authorUrl": "https://sketchfab.com/Car2022",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "ford-ecosport",
+    "vehicle": "Ford EcoSport",
+    "sourceName": "Ford Ecosport",
+    "sourceUrl": "https://sketchfab.com/3d-models/3f06f5bc72274089b06e4bc838ea4223",
+    "author": "BHP3D",
+    "authorUrl": "https://sketchfab.com/BHP3D",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "nissan-sentra",
+    "vehicle": "Nissan Sentra",
+    "sourceName": "Nissan Sentra B17",
+    "sourceUrl": "https://sketchfab.com/3d-models/4e261bd2d93a438ebdabf8cc6b41cf58",
+    "author": "Davidson",
+    "authorUrl": "https://sketchfab.com/a0930582398",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "lamborghini-urus",
+    "vehicle": "Lamborghini Urus",
+    "sourceName": "Lamborghini Urus 2018",
+    "sourceUrl": "https://sketchfab.com/3d-models/32964087f5d24c3e90482724ddfc2fef",
+    "author": "Kai Xiang",
+    "authorUrl": "https://sketchfab.com/kirikom9000",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "land-rover-range-rover-velar",
+    "vehicle": "Land Rover Range Rover Velar",
+    "sourceName": "Land Rover Range Rover Velar",
+    "sourceUrl": "https://sketchfab.com/3d-models/494c03e056674423a8ca2e2af0c01eef",
+    "author": "Mona x Supercars",
+    "authorUrl": "https://sketchfab.com/Car2022",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "ferrari-288-gto",
+    "vehicle": "Ferrari 288 GTO",
+    "sourceName": "Ferrari 288 GTO",
+    "sourceUrl": "https://sketchfab.com/3d-models/e83da098149746b5a3ba6f1661645b09",
+    "author": "Randomness",
+    "authorUrl": "https://sketchfab.com/throwbackthursdaymodels",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "bmw-e39",
+    "vehicle": "BMW E39",
+    "sourceName": "BMW E39 Free",
+    "sourceUrl": "https://sketchfab.com/3d-models/531a5a93da5d493d9918eb36f011c20d",
+    "author": "Black Snow",
+    "authorUrl": "https://sketchfab.com/BlackSnow02",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "jaguar-xf",
+    "vehicle": "Jaguar XF",
+    "sourceName": "Jaguar XF",
+    "sourceUrl": "https://sketchfab.com/3d-models/f27d0e569b7a44fc8786f1d914bc687d",
+    "author": "Mona x Supercars",
+    "authorUrl": "https://sketchfab.com/Car2022",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "bmw-e34",
+    "vehicle": "BMW E34",
+    "sourceName": "BMW E34 [stance style]",
+    "sourceUrl": "https://sketchfab.com/3d-models/ffe1a3a1bcb34e0bb80f1aa41c9edb46",
+    "author": "Myedsu",
+    "authorUrl": "https://sketchfab.com/myedsu",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "skoda-superb",
+    "vehicle": "Skoda Superb",
+    "sourceName": "2017 Skoda Superb",
+    "sourceUrl": "https://sketchfab.com/3d-models/2da5059c3068448b9541eafb930a45a0",
+    "author": "BHP3D",
+    "authorUrl": "https://sketchfab.com/BHP3D",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "kia-carnival",
+    "vehicle": "Kia Carnival",
+    "sourceName": "Kia Carnival 2011",
+    "sourceUrl": "https://sketchfab.com/3d-models/855c464351f244cbaafa8269a5d472df",
+    "author": "Doz3",
+    "authorUrl": "https://sketchfab.com/Doz3",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "suzuki-s-cross",
+    "vehicle": "Suzuki S-Cross",
+    "sourceName": "Suzuki S Cross - Gris Claro",
+    "sourceUrl": "https://sketchfab.com/3d-models/dbcb4f3a32254017812904e39b2b2fc0",
+    "author": "leandrobello04",
+    "authorUrl": "https://sketchfab.com/leandrobello04",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "audi-q8",
+    "vehicle": "Audi Q8",
+    "sourceName": "2023 Audi RS Q8",
+    "sourceUrl": "https://sketchfab.com/3d-models/c30b4a6ec479473a814d030da10e97a8",
+    "author": "DisneyCars",
+    "authorUrl": "https://sketchfab.com/supercarmodels",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "bmw-e36-m3",
+    "vehicle": "BMW E36 M3",
+    "sourceName": "BMW E36 M3",
+    "sourceUrl": "https://sketchfab.com/3d-models/762b90efd3dc413cb61c3e3c8097b8ac",
+    "author": "Martin Trafas",
+    "authorUrl": "https://sketchfab.com/TinoD2",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "audi-a6",
+    "vehicle": "Audi A6",
+    "sourceName": "Audi A6 55 TFSI Quattro (C8)",
+    "sourceUrl": "https://sketchfab.com/3d-models/04925f2cea0c4090a58d13d88e3f16d9",
+    "author": "Mona x Supercars",
+    "authorUrl": "https://sketchfab.com/Car2022",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  },
+  {
+    "id": "vw-tcross",
+    "vehicle": "Volkswagen T-Cross",
+    "sourceName": "Volkswagen T-Cross TSI LEGEND 2026",
+    "sourceUrl": "https://sketchfab.com/3d-models/d8417fa18b184b2d81174f81dfe131c6",
+    "author": "Levi",
+    "authorUrl": "https://sketchfab.com/Levi3DModels",
+    "license": "CC Attribution",
+    "via": "pedrosoandre/carros"
+  }
+]
