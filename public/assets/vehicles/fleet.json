@@ -2198,9 +2198,9 @@
     "ukWeight": 8,
     "widthMetres": 2.44,
     "front": {
-      "src": "/assets/vehicles/london-aec-bus-0b6f7ad37777-front-0.webp",
-      "width": 640,
-      "height": 1248,
+      "src": "/assets/vehicles/london-aec-bus-14b6f90943af-front-0.webp",
+      "width": 223,
+      "height": 436,
       "plateQuad": {
         "tl": [
           0.43,
@@ -2221,9 +2221,9 @@
       }
     },
     "rear": {
-      "src": "/assets/vehicles/london-aec-bus-0b6f7ad37777-rear-0.webp",
-      "width": 640,
-      "height": 1312,
+      "src": "/assets/vehicles/london-aec-bus-14b6f90943af-rear-0.webp",
+      "width": 203,
+      "height": 416,
       "plateQuad": {
         "tl": [
           0.695,
@@ -2245,9 +2245,9 @@
     },
     "frontViews": [
       {
-        "src": "/assets/vehicles/london-aec-bus-0b6f7ad37777-front-10.webp",
-        "width": 640,
-        "height": 1027,
+        "src": "/assets/vehicles/london-aec-bus-14b6f90943af-front-10.webp",
+        "width": 273,
+        "height": 439,
         "yawDeg": 10,
         "widthScale": 1.224,
         "plateQuad": {
@@ -2270,11 +2270,11 @@
         }
       },
       {
-        "src": "/assets/vehicles/london-aec-bus-0b6f7ad37777-front-20.webp",
-        "width": 640,
-        "height": 794,
+        "src": "/assets/vehicles/london-aec-bus-14b6f90943af-front-20.webp",
+        "width": 351,
+        "height": 440,
         "yawDeg": 20,
-        "widthScale": 1.587,
+        "widthScale": 1.574,
         "plateQuad": {
           "tl": [
             0.695,
@@ -2297,9 +2297,9 @@
     ],
     "rearViews": [
       {
-        "src": "/assets/vehicles/london-aec-bus-0b6f7ad37777-rear-10.webp",
-        "width": 640,
-        "height": 978,
+        "src": "/assets/vehicles/london-aec-bus-14b6f90943af-rear-10.webp",
+        "width": 273,
+        "height": 417,
         "yawDeg": 10,
         "widthScale": 1.345,
         "plateQuad": {
@@ -2322,9 +2322,9 @@
         }
       },
       {
-        "src": "/assets/vehicles/london-aec-bus-0b6f7ad37777-rear-20.webp",
-        "width": 640,
-        "height": 746,
+        "src": "/assets/vehicles/london-aec-bus-14b6f90943af-rear-20.webp",
+        "width": 355,
+        "height": 414,
         "yawDeg": 20,
         "widthScale": 1.749,
         "plateQuad": {
